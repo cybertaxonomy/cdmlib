@@ -29,7 +29,8 @@
 	     also on the webapp classpath (cdmlib-db). Protect them so the webapp uses the
 	     container loader — otherwise jetty:stop hits LinkageError / NoClassDefFoundError
 	     during H2 INFORMATION_SCHEMA.LOB_MAP cleanup (org.h2.engine.Session). -->
-	<Call class="org.eclipse.jetty.ee.WebAppClassLoading" name="addProtectedClasses">
+	<!-- Jetty 12.1: moved from org.eclipse.jetty.ee.WebAppClassLoading -->
+	<Call class="org.eclipse.jetty.ee.webapp.WebAppClassLoading" name="addProtectedClasses">
 		<Arg>
 			<Ref refid="Server" />
 		</Arg>

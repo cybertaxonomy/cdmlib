@@ -256,10 +256,10 @@
     <!-- PLUGINS -->
     <plugins>
       <plugin>
-        <!-- Jetty 10 = javax.servlet; Spring 6 needs jakarta.servlet (Servlet 6 / EE10) -->
-        <groupId>org.eclipse.jetty.ee10</groupId>
-        <artifactId>jetty-ee10-maven-plugin</artifactId>
-        <version>12.0.16</version>
+        <!-- Jetty 12.1 EE11 = Jakarta Servlet 6.1; ASM supports Java 25 class files -->
+        <groupId>org.eclipse.jetty.ee11</groupId>
+        <artifactId>jetty-ee11-maven-plugin</artifactId>
+        <version>12.1.15</version>
         <configuration>
           <stopKey>stop</stopKey>
           <stopPort>9199</stopPort>
