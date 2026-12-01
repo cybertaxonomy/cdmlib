@@ -21,14 +21,14 @@ import eu.etaxonomy.cdm.model.validation.EntityConstraintViolation;
 import eu.etaxonomy.cdm.model.validation.Severity;
 import eu.etaxonomy.cdm.persistence.dao.validation.IEntityConstraintViolationDao;
 import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
-import eu.etaxonomy.cdm.test.integration.spring.CdmSpringIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.holleman
  * @since 13.05.2014
  */
 @CdmDataSet("EntityValidationDaoHibernateImplTest.xml")
-public class EntityConstraintViolationDaoHibernateImplTest extends CdmSpringIntegrationTest {
+public class EntityConstraintViolationDaoHibernateImplTest extends CdmTransactionalSpringIntegrationTest {
 
 	private static final String MEDIA = "eu.etaxonomy.cdm.model.media.Media";
 	private static final String SYNONYM = "eu.etaxonomy.cdm.model.taxon.Synonym";
