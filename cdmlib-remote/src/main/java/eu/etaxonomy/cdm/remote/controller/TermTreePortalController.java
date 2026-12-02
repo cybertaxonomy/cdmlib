@@ -43,7 +43,8 @@ public class TermTreePortalController extends TermTreeController {
                     "representations",
                     "terms.$",
                     "terms.includes.$",
-                    "includes"
+                    "includes.$",
+                    "root.$"
             });
 
     private List<String> termTreeNodeInitStrategy = null;
@@ -52,7 +53,9 @@ public class TermTreePortalController extends TermTreeController {
         setInitializationStrategy(TERMTREE_INIT_STRATEGY);
 
         termTreeNodeInitStrategy = new ArrayList<>(2);
-        termTreeNodeInitStrategy.add("term");
+        termTreeNodeInitStrategy.add("terms.$");
+        termTreeNodeInitStrategy.add("graph.termRelations.$");
+        termTreeNodeInitStrategy.add("graph.termRelations.term.$");
     }
 
     @Override
