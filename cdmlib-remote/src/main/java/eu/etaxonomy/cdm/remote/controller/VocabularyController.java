@@ -24,9 +24,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import eu.etaxonomy.cdm.api.service.IVocabularyService;
 import eu.etaxonomy.cdm.api.service.pager.Pager;
+import eu.etaxonomy.cdm.model.common.IPublishable;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
+import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -45,14 +48,21 @@ public class VocabularyController extends AbstractIdentifiableController<TermVoc
     @Override
     public void setService(IVocabularyService service) {
         this.service = service;
+        
+    }
+    
+    public VocabularyController() {
+    	super();
+    	setInitializationStrategy(TERM_INIT_STRATEGY);
     }
 
     private static final List<String> TERM_INIT_STRATEGY = Arrays.asList(
             new String[]{
                 "terms.$",
                 "terms.includes.$",
-                "includes"
+                "includes.$"
             });
+    
 
     @RequestMapping(value="terms", method=RequestMethod.GET, params="orderBy")
     public Pager<DefinedTermBase> terms(
@@ -69,4 +79,19 @@ public class VocabularyController extends AbstractIdentifiableController<TermVoc
 
         return pager;
     }
+    
+//    @RequestMapping(method = RequestMethod.GET)
+//    public TermVocabulary doGet(@PathVariable("uuid") UUID uuid,
+//                HttpServletRequest request,
+//                HttpServletResponse response) throws IOException {
+//        if(request != null) {
+//            logger.info("doGet() " + request.getRequestURI());
+//        }
+//        TermVocabulary obj = getCdmBaseInstance(uuid, response, TERM_INIT_STRATEGY);
+//        if (obj instanceof IPublishable){
+//            obj = (TermVocabulary)checkExistsAndAccess((IPublishable)obj, NO_UNPUBLISHED, response);
+//        }
+//        return obj;
+//    }
+
 }
