@@ -144,6 +144,9 @@ public class CategoricalData
 
     @Deprecated
     protected void setStateData(List<StateData> stateData){
+        if (stateData == null) {
+            throw new NullPointerException("StateData must never be null. Use empty list instead");
+        }
         this.stateData = stateData;
     }
 
