@@ -78,20 +78,6 @@ public class VocabularyController extends AbstractIdentifiableController<TermVoc
         Pager<DefinedTermBase> pager = service.getTerms(vocabulary, null, 0, orderBy.checkSuitableFor(vocabulary.getClass()).orderHints(), TERM_INIT_STRATEGY);
 
         return pager;
-    }
-    
-//    @RequestMapping(method = RequestMethod.GET)
-//    public TermVocabulary doGet(@PathVariable("uuid") UUID uuid,
-//                HttpServletRequest request,
-//                HttpServletResponse response) throws IOException {
-//        if(request != null) {
-//            logger.info("doGet() " + request.getRequestURI());
-//        }
-//        TermVocabulary obj = getCdmBaseInstance(uuid, response, TERM_INIT_STRATEGY);
-//        if (obj instanceof IPublishable){
-//            obj = (TermVocabulary)checkExistsAndAccess((IPublishable)obj, NO_UNPUBLISHED, response);
-//        }
-//        return obj;
-//    }
+    }    
 
 }
