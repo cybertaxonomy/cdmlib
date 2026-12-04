@@ -436,16 +436,23 @@ public class PrintPubDtoMapperTest extends TermTestBase {
     @Test
     public void testMapNodeToDto_FeatureTreeFiltersAndOrdersFacts() {
 
-        TaxonDescription factSet = taxonNode.getTaxon().getDescriptions().iterator().next();
-        TextData ecology = TextData.NewInstance(Feature.ECOLOGY(), "Grows on limestone", Language.DEFAULT(), null);
-        TextData habitat = TextData.NewInstance(Feature.HABITAT(), "Open woodland", Language.DEFAULT(), null);
-        TextData description = TextData.NewInstance(Feature.DESCRIPTION(), "Tall tree", Language.DEFAULT(), null);
-        factSet.addElement(ecology);
-        factSet.addElement(habitat);
-        factSet.addElement(description);
+        // Local features with fixed UUIDs — avoid vocabulary Feature.*() terms that can be
+        // missing or unstable when this unit test runs inside the full Maven suite.
+        UUID habitatUuid = UUID.fromString("a1000000-0000-4000-8000-000000000001");
+        UUID ecologyUuid = UUID.fromString("a1000000-0000-4000-8000-000000000002");
+        UUID otherUuid = UUID.fromString("a1000000-0000-4000-8000-000000000003");
 
-        UUID habitatUuid = Feature.HABITAT().getUuid();
-        UUID ecologyUuid = Feature.ECOLOGY().getUuid();
+        Feature habitat = Feature.NewInstance("Habitat feat", "Habitat", "Hab");
+        habitat.setUuid(habitatUuid);
+        Feature ecology = Feature.NewInstance("Ecology feat", "Ecology", "Eco");
+        ecology.setUuid(ecologyUuid);
+        Feature other = Feature.NewInstance("Other feat", "Other", "Oth");
+        other.setUuid(otherUuid);
+
+        TaxonDescription factSet = TaxonDescription.NewInstance(taxonNode.getTaxon());
+        factSet.addElement(TextData.NewInstance(ecology, "Grows on limestone", Language.DEFAULT(), null));
+        factSet.addElement(TextData.NewInstance(habitat, "Open woodland", Language.DEFAULT(), null));
+        factSet.addElement(TextData.NewInstance(other, "Tall tree", Language.DEFAULT(), null));
 
         config.setFeatureSortMode(PrintPubExportConfigurator.FeatureSortMode.FEATURE_TREE);
         config.setFactSortMode(PrintPubExportConfigurator.FactSortMode.ALPHABETICAL);
@@ -453,9 +460,10 @@ public class PrintPubDtoMapperTest extends TermTestBase {
 
         PrintPubTaxonSummaryDTO taxonDto = mapper.mapNodeToDto(taxonNode, 1, state);
 
-        assertEquals(2, taxonDto.facts.size());
-        assertEquals(List.of(habitatUuid, ecologyUuid),
-                taxonDto.facts.stream().map(f -> f.featureUuid).toList());
+        List<UUID> orderedFeatureUuids = taxonDto.facts.stream().map(f -> f.featureUuid).toList();
+        assertEquals(List.of(habitatUuid, ecologyUuid), orderedFeatureUuids,
+                "Expected habitat then ecology from feature-tree index; facts=" + taxonDto.facts.stream()
+                        .map(f -> f.featureUuid + ":" + f.text).toList());
         assertTrue(taxonDto.facts.stream().noneMatch(f -> "Tall tree".equals(f.text)));
     }
 
