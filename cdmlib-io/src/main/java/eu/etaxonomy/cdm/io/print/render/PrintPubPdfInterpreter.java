@@ -1,0 +1,227 @@
+/**
+ * Copyright (C) 2026 EDIT
+ * European Distributed Institute of Taxonomy
+ * http://www.e-taxonomy.eu
+ *
+ * The contents of this file are subject to the Mozilla Public License Version 1.1
+ * See LICENSE.TXT at the top of this package for the full license terms.
+ */
+package eu.etaxonomy.cdm.io.print.render;
+
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.Chunk;
+import com.itextpdf.text.Document;
+import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Font;
+import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.PdfWriter;
+
+import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+
+/**
+ * Document interpreter rendering Print/Publication output as PDF via iText 5.
+ *
+ * Page backlinks for the scientific name index use destinations recorded when
+ * {@link RunType#REFERENCE_MARK} is written; {@link RunType#PAGE_REFERENCE}
+ * then emits the known page number (index is rendered after the body).
+ */
+public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
+
+    private static final float INDENT_CM = 28.35f * 0.8f; // ~0.8 cm in points
+
+    private final Document document;
+    private final ByteArrayOutputStream output;
+    private final PdfWriter writer;
+
+    private final Font fontBody;
+    private final Font fontBold;
+    private final Font fontItalic;
+    private final Font fontBoldItalic;
+    private final Font[] headingFonts;
+
+    private final Map<UUID, Integer> destinationPages = new HashMap<>();
+
+    public PrintPubPdfInterpreter() throws DocumentException {
+        this.output = new ByteArrayOutputStream();
+        this.document = new Document();
+        this.writer = PdfWriter.getInstance(document, output);
+        this.document.open();
+
+        this.fontBody = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.NORMAL, BaseColor.BLACK);
+        this.fontBold = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.BOLD, BaseColor.BLACK);
+        this.fontItalic = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.ITALIC, BaseColor.BLACK);
+        this.fontBoldItalic = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.BOLDITALIC, BaseColor.BLACK);
+
+        float[] sizes = { 20f, 16f, 14f, 12f, 11f, 10f };
+        this.headingFonts = new Font[sizes.length];
+        for (int i = 0; i < sizes.length; i++) {
+            headingFonts[i] = FontFactory.getFont(FontFactory.HELVETICA, sizes[i], Font.BOLD, BaseColor.BLACK);
+        }
+    }
+
+    @Override
+    public void visit(IPrintPubDocumentElement element) {
+        try {
+            if (element instanceof PrintPubSectionHeaderElement) {
+                renderSectionHeader((PrintPubSectionHeaderElement) element);
+            } else if (element instanceof PrintPubParagraphElement) {
+                renderParagraph((PrintPubParagraphElement) element);
+            } else if (element instanceof PrintPubLabeledTextElement) {
+                renderLabeledText((PrintPubLabeledTextElement) element);
+            } else if (element instanceof PrintPubPageBreakElement) {
+                document.newPage();
+            } else if (element instanceof PrintPubTextRunElement) {
+                renderTextRun((PrintPubTextRunElement) element);
+            }
+        } catch (DocumentException e) {
+            throw new RuntimeException("Failed to render PDF element: " + e.getMessage(), e);
+        }
+    }
+
+    private void renderSectionHeader(PrintPubSectionHeaderElement header) throws DocumentException {
+        int level = Math.max(1, Math.min(6, header.getLevel()));
+        Paragraph p = new Paragraph(header.getTitle() == null ? "" : header.getTitle(), headingFonts[level - 1]);
+        p.setSpacingBefore(10f);
+        p.setSpacingAfter(6f);
+        document.add(p);
+    }
+
+    private void renderParagraph(PrintPubParagraphElement para) throws DocumentException {
+        Paragraph p = new Paragraph(para.getText() == null ? "" : para.getText(), fontBody);
+        if (para.isIndented()) {
+            p.setIndentationLeft(INDENT_CM);
+        }
+        p.setSpacingAfter(4f);
+        document.add(p);
+    }
+
+    private void renderLabeledText(PrintPubLabeledTextElement labeled) throws DocumentException {
+        Paragraph p = new Paragraph();
+        p.setSpacingAfter(4f);
+        p.add(new Chunk((labeled.getLabel() == null ? "" : labeled.getLabel()) + ": ", fontBold));
+        p.add(new Chunk(labeled.getText() == null ? "" : labeled.getText(), fontBody));
+        document.add(p);
+    }
+
+    private void renderTextRun(PrintPubTextRunElement element) throws DocumentException {
+
+        Paragraph paragraph = new Paragraph();
+        paragraph.setSpacingAfter(3f);
+        applyRoleLayout(paragraph, element.getRole());
+
+        if (element.getLabel() != null) {
+            paragraph.add(new Chunk(element.getLabel() + ": ", fontBold));
+        }
+
+        for (Run run : element.getRuns()) {
+            if (run.type == RunType.LINE_BREAK) {
+                paragraph.add(Chunk.NEWLINE);
+                continue;
+            }
+            if (run.type == RunType.REFERENCE_MARK) {
+                if (run.uuid != null) {
+                    destinationPages.put(run.uuid, writer.getPageNumber());
+                    Chunk dest = new Chunk("\u200B"); // zero-width space as destination anchor
+                    dest.setLocalDestination(run.uuid.toString());
+                    paragraph.add(dest);
+                }
+                continue;
+            }
+            if (run.type == RunType.PAGE_REFERENCE) {
+                String pageText = "?";
+                if (run.uuid != null) {
+                    Integer page = destinationPages.get(run.uuid);
+                    if (page != null) {
+                        pageText = String.valueOf(page);
+                    }
+                }
+                Chunk pageChunk = new Chunk(pageText, fontBody);
+                if (run.uuid != null) {
+                    pageChunk.setLocalGoto(run.uuid.toString());
+                }
+                paragraph.add(pageChunk);
+                continue;
+            }
+
+            Font font = fontBody;
+            if (run.type == RunType.BOLD) {
+                font = fontBold;
+            } else if (run.type == RunType.ITALIC || run.type == RunType.CDM_REFERENCE) {
+                font = fontItalic;
+            } else if (run.type == RunType.BOLD_ITALIC) {
+                font = fontBoldItalic;
+            }
+
+            paragraph.add(new Chunk(run.text == null ? "" : run.text, font));
+        }
+
+        document.add(paragraph);
+    }
+
+    private void applyRoleLayout(Paragraph paragraph, PrintPubTextRole role) {
+        switch (role) {
+        case TAXON_NAME_HIGHER:
+            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 18, Font.BOLD));
+            paragraph.setSpacingBefore(10f);
+            break;
+        case TAXON_NAME_INTERMEDIATE:
+            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 16, Font.BOLD));
+            paragraph.setSpacingBefore(8f);
+            break;
+        case TAXON_NAME_LOWER:
+            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 14, Font.BOLD));
+            paragraph.setSpacingBefore(6f);
+            break;
+        case FACT_GROUP_INDENT:
+            paragraph.setIndentationLeft(INDENT_CM * 0.6f);
+            paragraph.setFirstLineIndent(-INDENT_CM * 0.6f);
+            break;
+        case TYPE_DESIGNATION_INDENT:
+        case SYNONYM_INDENT:
+            paragraph.setIndentationLeft(INDENT_CM);
+            paragraph.setFirstLineIndent(-INDENT_CM);
+            break;
+        case BIBLIOGRAPHY:
+            paragraph.setIndentationLeft(INDENT_CM);
+            paragraph.setFirstLineIndent(-INDENT_CM);
+            break;
+        case TYPE_DESIGNATION:
+        case SYNONYM:
+        case FACT_GROUP:
+        case BODY:
+        default:
+            break;
+        }
+    }
+
+    @Override
+    public byte[] getResultBytes() {
+        try {
+            if (document.isOpen()) {
+                document.close();
+            }
+            return output.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to serialize PDF document", e);
+        }
+    }
+
+    @Override
+    public String getTimestampedFileName() {
+        return "printpub_" + System.currentTimeMillis() + ".pdf";
+    }
+}

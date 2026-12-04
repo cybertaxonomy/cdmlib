@@ -1,0 +1,49 @@
+/**
+ * Copyright (C) 2026 EDIT
+ * European Distributed Institute of Taxonomy
+ * http://www.e-taxonomy.eu
+ *
+ * The contents of this file are subject to the Mozilla Public License Version 1.1
+ * See LICENSE.TXT at the top of this package for the full license terms.
+ */
+package eu.etaxonomy.cdm.io.print.render;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+
+public class PrintPubPdfInterpreterTest {
+
+    @Test
+    public void rendersPdfWithPageBacklink() throws Exception {
+
+        UUID nameUuid = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        PrintPubPdfInterpreter interpreter = new PrintPubPdfInterpreter();
+
+        interpreter.visit(new PrintPubSectionHeaderElement("Taxa", 1));
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.REFERENCE_MARK, nameUuid),
+                new Run(RunType.ITALIC, "Abies alba")
+        )));
+        interpreter.visit(new PrintPubPageBreakElement());
+        interpreter.visit(new PrintPubSectionHeaderElement("Index", 1));
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.ITALIC, "Abies alba"),
+                new Run(RunType.TEXT, "..."),
+                new Run(RunType.PAGE_REFERENCE, nameUuid)
+        )));
+
+        byte[] pdf = interpreter.getResultBytes();
+        assertTrue(pdf.length > 100);
+        assertTrue(pdf[0] == '%' && pdf[1] == 'P' && pdf[2] == 'D' && pdf[3] == 'F');
+    }
+}

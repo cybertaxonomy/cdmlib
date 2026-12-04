@@ -70,6 +70,9 @@ public class PrintPubExportConfigurator
     // 6. Monitoring
     private boolean monitorNameLabels = false;
 
+    // 7. Output format
+    private PrintPubOutputFormat outputFormat = PrintPubOutputFormat.ODT;
+
     public enum FeatureSortMode {
         FEATURE_TREE, ALPHABETICAL
     }
@@ -323,5 +326,13 @@ public class PrintPubExportConfigurator
 
     public void setIndentSynonyms(boolean indentSynonyms) {
         this.indentSynonyms = indentSynonyms;
+    }
+
+    public PrintPubOutputFormat getOutputFormat() {
+        return outputFormat == null ? PrintPubOutputFormat.ODT : outputFormat;
+    }
+
+    public void setOutputFormat(PrintPubOutputFormat outputFormat) {
+        this.outputFormat = outputFormat == null ? PrintPubOutputFormat.ODT : outputFormat;
     }
 }
