@@ -559,6 +559,85 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void statisticsAppendixShowsTotalsAndOmitsZeroOptionalCounts() {
+
+        PrintPubTaxonSummaryDTO taxon = taxonWithSynonyms();
+        PrintPubConceptRelationDTO man = new PrintPubConceptRelationDTO();
+        man.kind = PrintPubConceptRelationDTO.Kind.MISAPPLIED;
+        man.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        man.nameDTO.rankLabel = "spec.";
+        man.nameDTO.rankOrderIndex = 70;
+        taxon.conceptRelations.add(man);
+
+        PrintPubNameDTO original = nameDto(ORIGINAL_UUID, "Abies albe");
+        original.rankLabel = "spec.";
+        original.rankOrderIndex = 70;
+        taxon.nameDTO.originalSpellings.add(original);
+        taxon.nameDTO.rankLabel = "spec.";
+        taxon.nameDTO.rankOrderIndex = 70;
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeSynonyms(true)
+                        .includeStatisticsAppendix(true)
+                        .build());
+
+        int stats = indexOfSection(layout, "Appendix: Statistics");
+        assertTrue(stats > 0);
+        assertInstanceOf(PrintPubPageBreakElement.class, layout.get(stats - 1));
+
+        List<String> paragraphs = paragraphsAfter(layout, stats);
+        assertTrue(paragraphs.contains("Accepted taxa: 1"), paragraphs.toString());
+        assertTrue(paragraphs.contains("Synonyms: 3"), paragraphs.toString());
+        assertTrue(paragraphs.contains("Misapplications: 1"), paragraphs.toString());
+        assertFalse(paragraphs.stream().anyMatch(p -> p.startsWith("Pro parte synonyms:")), paragraphs.toString());
+        assertTrue(paragraphs.contains("Original spellings: 1"), paragraphs.toString());
+    }
+
+    @Test
+    public void statisticsAppendixByRankSplitsCounts() {
+
+        PrintPubTaxonSummaryDTO speciesTaxon = acceptedTaxon();
+        speciesTaxon.nameDTO.rankLabel = "spec.";
+        speciesTaxon.nameDTO.rankOrderIndex = 70;
+
+        PrintPubTaxonSummaryDTO genusTaxon = new PrintPubTaxonSummaryDTO();
+        genusTaxon.uuid = TAXON2_UUID;
+        genusTaxon.nameDTO = nameDto(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab"), "Abies");
+        genusTaxon.nameDTO.rankLabel = "gen.";
+        genusTaxon.nameDTO.rankOrderIndex = 50;
+
+        PrintPubConceptRelationDTO pp = new PrintPubConceptRelationDTO();
+        pp.kind = PrintPubConceptRelationDTO.Kind.PRO_PARTE;
+        pp.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        pp.nameDTO.rankLabel = "spec.";
+        pp.nameDTO.rankOrderIndex = 70;
+        speciesTaxon.conceptRelations.add(pp);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(genusTaxon, speciesTaxon))
+                        .includeStatisticsAppendix(true)
+                        .statisticsByRank(true)
+                        .build());
+
+        assertTrue(indexOfSection(layout, "Overall") > 0);
+        assertTrue(indexOfSection(layout, "By rank") > 0);
+
+        List<String> paragraphs = paragraphsAfter(layout, indexOfSection(layout, "Appendix: Statistics"));
+        assertTrue(paragraphs.contains("Accepted taxa: 2"), paragraphs.toString());
+        assertTrue(paragraphs.contains("Pro parte synonyms: 1"), paragraphs.toString());
+        assertTrue(paragraphs.contains("gen.:"), paragraphs.toString());
+        assertTrue(paragraphs.contains("spec.:"), paragraphs.toString());
+
+        // ranks ordered by orderIndex: gen. before spec.
+        int genIdx = paragraphs.indexOf("gen.:");
+        int specIdx = paragraphs.indexOf("spec.:");
+        assertTrue(genIdx >= 0 && specIdx > genIdx, paragraphs.toString());
+    }
+
+    @Test
     public void commonNameIndexIsSortedUniqueAndSkippedWhenEmpty() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
@@ -821,5 +900,15 @@ public class PrintPubDocumentBuilderTest {
                         .map(r -> r.text)
                         .collect(Collectors.joining()))
                 .toList();
+    }
+
+    private static List<String> paragraphsAfter(List<IPrintPubDocumentElement> layout, int sectionIndex) {
+        List<String> paragraphs = new ArrayList<>();
+        for (int i = sectionIndex + 1; i < layout.size(); i++) {
+            if (layout.get(i) instanceof PrintPubParagraphElement paragraph) {
+                paragraphs.add(paragraph.getText());
+            }
+        }
+        return paragraphs;
     }
 }

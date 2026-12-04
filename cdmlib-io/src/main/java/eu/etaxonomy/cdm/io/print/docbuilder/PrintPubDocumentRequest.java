@@ -39,6 +39,8 @@ public record PrintPubDocumentRequest(
         boolean includeWfoId,
         boolean includeIpniId,
         boolean includeProtologueUris,
+        boolean includeStatisticsAppendix,
+        boolean statisticsByRank,
         boolean indentFacts,
         boolean indentTypeDesignations,
         boolean indentSynonyms
@@ -106,6 +108,9 @@ public record PrintPubDocumentRequest(
         private boolean includeWfoId;
         private boolean includeIpniId;
         private boolean includeProtologueUris;
+
+        private boolean includeStatisticsAppendix;
+        private boolean statisticsByRank;
 
         private boolean indentFacts;
         private boolean indentTypeDesignations;
@@ -211,6 +216,16 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder includeStatisticsAppendix(boolean value) {
+            this.includeStatisticsAppendix = value;
+            return this;
+        }
+
+        public Builder statisticsByRank(boolean value) {
+            this.statisticsByRank = value;
+            return this;
+        }
+
         public Builder featureSortMode(
                 FeatureSortMode value) {
 
@@ -244,8 +259,8 @@ public record PrintPubDocumentRequest(
 			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, includeSynonyms,
 					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
 					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
-					includeWfoId, includeIpniId, includeProtologueUris, indentFacts, indentTypeDesignations,
-					indentSynonyms);
+					includeWfoId, includeIpniId, includeProtologueUris, includeStatisticsAppendix, statisticsByRank,
+					indentFacts, indentTypeDesignations, indentSynonyms);
         }
     }
 }

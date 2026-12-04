@@ -19,9 +19,17 @@ import eu.etaxonomy.cdm.strategy.cache.TaggedText;
  */
 public class PrintPubConceptRelationDTO {
 
+    public enum Kind {
+        MISAPPLIED,
+        PRO_PARTE
+    }
+
     /** Related name (for index backlinks / appendix). Never {@code null}. */
     public PrintPubNameDTO nameDTO = new PrintPubNameDTO();
 
     /** Full formatted relation label including symbol, sensu/sec, etc. */
     public List<TaggedText> taggedLabel = new ArrayList<>();
+
+    /** Distinguishes misapplied names from pro parte / partial synonyms. */
+    public Kind kind;
 }

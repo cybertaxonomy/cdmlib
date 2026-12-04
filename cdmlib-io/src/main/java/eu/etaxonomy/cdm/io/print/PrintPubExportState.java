@@ -246,7 +246,9 @@ public class PrintPubExportState extends TaxonTreeExportStateBase<PrintPubExport
                 .includeCommonNameIndex(config.isGenerateCommonNameIndex())
                 .includeAppendix(config.isAppendIdentifierList()).includeEmptyIds(config.isIncludeEmptyIds())
                 .includeWfoId(config.isIncludeWfoId()).includeIpniId(config.isIncludeIpniId())
-                .includeProtologueUris(config.isIncludeProtologueUris()).featureSortMode(config.getFeatureSortMode())
+                .includeProtologueUris(config.isIncludeProtologueUris())
+                .includeStatisticsAppendix(config.isIncludeStatisticsAppendix())
+                .statisticsByRank(config.isStatisticsByRank()).featureSortMode(config.getFeatureSortMode())
                 .factSortMode(config.getFactSortMode()).indentFacts(config.isIndentFacts())
                 .indentTypeDesignations(config.isIndentTypeDesignations()).indentSynonyms(config.isIndentSynonyms())
                 .build();

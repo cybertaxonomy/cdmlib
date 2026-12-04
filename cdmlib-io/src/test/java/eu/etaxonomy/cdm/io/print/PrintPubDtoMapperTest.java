@@ -414,7 +414,7 @@ public class PrintPubDtoMapperTest extends TermTestBase {
      * feature is absent from the order index are dropped, remaining facts follow the index.
      */
     @Test
-    public void testMapNodeToDto_OriginalSpellingsExtractedWhenEnabled() {
+    public void testMapNodeToDto_OriginalSpellingsAlwaysExtracted() {
 
         TaxonName accepted = taxonNode.getTaxon().getName();
         TaxonName originalSpelling = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
@@ -422,18 +422,15 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         originalSpelling.setSpecificEpithet("spezies");
         accepted.setOriginalSpelling(originalSpelling);
 
-        config.setIncludeOriginalSpellingsInIndex(true);
+        config.setIncludeOriginalSpellingsInIndex(false);
 
-        PrintPubTaxonSummaryDTO enabled = mapper.mapNodeToDto(taxonNode, 1, state);
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
 
-        assertEquals(1, enabled.nameDTO.originalSpellings.size());
-        PrintPubNameDTO originalDto = enabled.nameDTO.originalSpellings.get(0);
+        assertEquals(1, dto.nameDTO.originalSpellings.size());
+        PrintPubNameDTO originalDto = dto.nameDTO.originalSpellings.get(0);
         assertEquals(originalSpelling.getUuid(), originalDto.uuid);
         assertTrue(originalDto.scientificName.contains("spezies"), originalDto.scientificName);
-
-        config.setIncludeOriginalSpellingsInIndex(false);
-        PrintPubTaxonSummaryDTO disabled = mapper.mapNodeToDto(taxonNode, 1, state);
-        assertTrue(disabled.nameDTO.originalSpellings.isEmpty());
+        assertNotNull(dto.nameDTO.rankLabel);
     }
 
     @Test

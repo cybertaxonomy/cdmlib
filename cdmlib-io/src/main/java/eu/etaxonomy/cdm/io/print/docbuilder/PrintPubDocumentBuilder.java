@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -40,6 +41,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRol
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubConceptRelationDTO;
+import eu.etaxonomy.cdm.io.print.dto.PrintPubConceptRelationDTO.Kind;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubFactDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubNameDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubSynonymDTO;
@@ -99,6 +101,10 @@ public class PrintPubDocumentBuilder {
 
         if (request.includeIdentifierAppendix()) {
             elements.addAll(buildIdentifierAppendix(request));
+        }
+
+        if (request.includeStatisticsAppendix()) {
+            elements.addAll(buildStatisticsAppendix(request));
         }
 
         return List.copyOf(elements);
@@ -730,6 +736,125 @@ public class PrintPubDocumentBuilder {
         return elements;
     }
 
+    /**
+     * Optional statistics appendix: accepted taxa, synonyms, misapplications,
+     * pro parte synonyms and original spellings (the latter three only when
+     * count &gt; 0). Optionally broken down by rank.
+     */
+    protected List<IPrintPubDocumentElement> buildStatisticsAppendix(PrintPubDocumentRequest request) {
+
+        StatisticsTotals totals = collectStatistics(request.taxa());
+
+        List<IPrintPubDocumentElement> elements = new ArrayList<>();
+        elements.add(new PrintPubPageBreakElement());
+        elements.add(new PrintPubSectionHeaderElement("Appendix: Statistics", 1));
+
+        if (request.statisticsByRank()) {
+            elements.add(new PrintPubSectionHeaderElement("Overall", 2));
+        }
+        elements.addAll(statisticLines(totals));
+
+        if (request.statisticsByRank() && !totals.byRank.isEmpty()) {
+            elements.add(new PrintPubSectionHeaderElement("By rank", 2));
+            for (Map.Entry<RankKey, StatisticsTotals> entry : totals.byRank.entrySet()) {
+                elements.add(new PrintPubParagraphElement(entry.getKey().label() + ":"));
+                elements.addAll(statisticLines(entry.getValue()));
+            }
+        }
+
+        return elements;
+    }
+
+    private List<IPrintPubDocumentElement> statisticLines(StatisticsTotals totals) {
+
+        List<IPrintPubDocumentElement> lines = new ArrayList<>();
+        lines.add(new PrintPubParagraphElement("Accepted taxa: " + totals.accepted));
+        lines.add(new PrintPubParagraphElement("Synonyms: " + totals.synonyms));
+        if (totals.misapplied > 0) {
+            lines.add(new PrintPubParagraphElement("Misapplications: " + totals.misapplied));
+        }
+        if (totals.proParte > 0) {
+            lines.add(new PrintPubParagraphElement("Pro parte synonyms: " + totals.proParte));
+        }
+        if (totals.originalSpellings > 0) {
+            lines.add(new PrintPubParagraphElement("Original spellings: " + totals.originalSpellings));
+        }
+        return lines;
+    }
+
+    private StatisticsTotals collectStatistics(List<PrintPubTaxonSummaryDTO> taxa) {
+
+        StatisticsTotals totals = new StatisticsTotals();
+        if (taxa == null) {
+            return totals;
+        }
+
+        for (PrintPubTaxonSummaryDTO taxon : taxa) {
+            if (taxon == null) {
+                continue;
+            }
+
+            totals.accepted++;
+            incrementRank(totals, taxon.nameDTO, StatKind.ACCEPTED);
+
+            for (PrintPubNameDTO synonymName : synonymScientificNameDtos(taxon).toList()) {
+                totals.synonyms++;
+                incrementRank(totals, synonymName, StatKind.SYNONYM);
+                countOriginalSpellings(totals, synonymName);
+            }
+
+            if (taxon.conceptRelations != null) {
+                for (PrintPubConceptRelationDTO relation : taxon.conceptRelations) {
+                    if (relation == null) {
+                        continue;
+                    }
+                    if (relation.kind == Kind.PRO_PARTE) {
+                        totals.proParte++;
+                        incrementRank(totals, relation.nameDTO, StatKind.PRO_PARTE);
+                    } else {
+                        // default / MISAPPLIED
+                        totals.misapplied++;
+                        incrementRank(totals, relation.nameDTO, StatKind.MISAPPLIED);
+                    }
+                    if (relation.nameDTO != null) {
+                        countOriginalSpellings(totals, relation.nameDTO);
+                    }
+                }
+            }
+
+            countOriginalSpellings(totals, taxon.nameDTO);
+        }
+
+        return totals;
+    }
+
+    private void countOriginalSpellings(StatisticsTotals totals, PrintPubNameDTO nameDto) {
+
+        if (nameDto == null || nameDto.originalSpellings == null) {
+            return;
+        }
+        for (PrintPubNameDTO original : nameDto.originalSpellings) {
+            if (original == null) {
+                continue;
+            }
+            totals.originalSpellings++;
+            incrementRank(totals, original, StatKind.ORIGINAL_SPELLING);
+        }
+    }
+
+    private void incrementRank(StatisticsTotals totals, PrintPubNameDTO nameDto, StatKind kind) {
+
+        RankKey key = RankKey.from(nameDto);
+        StatisticsTotals rankTotals = totals.byRank.computeIfAbsent(key, k -> new StatisticsTotals());
+        switch (kind) {
+        case ACCEPTED -> rankTotals.accepted++;
+        case SYNONYM -> rankTotals.synonyms++;
+        case MISAPPLIED -> rankTotals.misapplied++;
+        case PRO_PARTE -> rankTotals.proParte++;
+        case ORIGINAL_SPELLING -> rankTotals.originalSpellings++;
+        }
+    }
+
     private boolean hasAnySelectedIdentifier(PrintPubNameDTO nameDto, PrintPubDocumentRequest request) {
 
         if (nameDto == null) {
@@ -893,6 +1018,43 @@ public class PrintPubDocumentBuilder {
             int index = counters.getOrDefault(key, 0);
             counters.put(key, index + 1);
             return occurrenceAnchor(nameUuid, taxonUuid, index);
+        }
+    }
+
+    private enum StatKind {
+        ACCEPTED, SYNONYM, MISAPPLIED, PRO_PARTE, ORIGINAL_SPELLING
+    }
+
+    private static final class StatisticsTotals {
+
+        private int accepted;
+        private int synonyms;
+        private int misapplied;
+        private int proParte;
+        private int originalSpellings;
+        private final Map<RankKey, StatisticsTotals> byRank = new TreeMap<>();
+    }
+
+    private record RankKey(int orderIndex, String label) implements Comparable<RankKey> {
+
+        private static final RankKey UNKNOWN = new RankKey(Integer.MAX_VALUE, "Unknown");
+
+        private static RankKey from(PrintPubNameDTO nameDto) {
+            if (nameDto == null) {
+                return UNKNOWN;
+            }
+            String label = StringUtils.isNotBlank(nameDto.rankLabel) ? nameDto.rankLabel.trim() : "Unknown";
+            int order = nameDto.rankOrderIndex != null ? nameDto.rankOrderIndex : Integer.MAX_VALUE;
+            return new RankKey(order, label);
+        }
+
+        @Override
+        public int compareTo(RankKey other) {
+            int byOrder = Integer.compare(this.orderIndex, other.orderIndex);
+            if (byOrder != 0) {
+                return byOrder;
+            }
+            return String.CASE_INSENSITIVE_ORDER.compare(this.label, other.label);
         }
     }
 

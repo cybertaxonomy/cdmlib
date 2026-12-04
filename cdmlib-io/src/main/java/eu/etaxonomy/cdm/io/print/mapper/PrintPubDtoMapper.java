@@ -148,7 +148,7 @@ public class PrintPubDtoMapper {
         extractTaxonSecReference(state, taxon, taxonDto);
 
         extractIdentifiers(taxon.getName(), taxonDto.nameDTO);
-        extractOriginalSpellings(state, name, taxonDto.nameDTO);
+        extractOriginalSpellings(name, taxonDto.nameDTO);
 
         return taxonDto;
     }
@@ -224,9 +224,26 @@ public class PrintPubDtoMapper {
             taxonDto.titleCache = name.getTitleCache();
 
             taxonDto.nameDTO.headingLevel = determineHeadingLevel(name);
+            fillRank(name, taxonDto.nameDTO);
         } else {
             taxonDto.titleCache = taxon.getTitleCache();
         }
+    }
+
+    private void fillRank(TaxonName name, PrintPubNameDTO nameDto) {
+
+        if (name == null || nameDto == null || name.getRank() == null) {
+            return;
+        }
+
+        Rank rank = HibernateProxyHelper.deproxy(name.getRank());
+        if (rank == null) {
+            return;
+        }
+
+        String abbreviation = rank.getAbbreviation();
+        nameDto.rankLabel = StringUtils.isNotBlank(abbreviation) ? abbreviation : rank.getTitleCache();
+        nameDto.rankOrderIndex = rank.getOrderIndex();
     }
 
     private PrintPubTaxonHeadingLevel determineHeadingLevel(TaxonName name) {
@@ -314,13 +331,15 @@ public class PrintPubDtoMapper {
 
         if (config.isIncludeMisappliedNames()) {
             for (TaxonRelationship rel : taxon.getMisappliedNameRelations()) {
-                addConceptRelation(state, formatter, languages, relations, rel);
+                addConceptRelation(state, formatter, languages, relations, rel,
+                        PrintPubConceptRelationDTO.Kind.MISAPPLIED);
             }
         }
 
         if (config.isIncludeProParteSynonyms()) {
             for (TaxonRelationship rel : taxon.getProParteAndPartialSynonymRelations()) {
-                addConceptRelation(state, formatter, languages, relations, rel);
+                addConceptRelation(state, formatter, languages, relations, rel,
+                        PrintPubConceptRelationDTO.Kind.PRO_PARTE);
             }
         }
 
@@ -332,7 +351,8 @@ public class PrintPubDtoMapper {
     }
 
     private void addConceptRelation(PrintPubExportState state, TaxonRelationshipFormatter formatter,
-            List<Language> languages, List<PrintPubConceptRelationDTO> relations, TaxonRelationship rel) {
+            List<Language> languages, List<PrintPubConceptRelationDTO> relations, TaxonRelationship rel,
+            PrintPubConceptRelationDTO.Kind kind) {
 
         if (rel == null) {
             return;
@@ -352,6 +372,7 @@ public class PrintPubDtoMapper {
         }
 
         PrintPubConceptRelationDTO dto = new PrintPubConceptRelationDTO();
+        dto.kind = kind;
         dto.taggedLabel = new ArrayList<>(tags);
 
         TaxonName relatedName = HibernateProxyHelper.deproxy(relatedTaxon.getName());
@@ -359,8 +380,9 @@ public class PrintPubDtoMapper {
             dto.nameDTO.uuid = relatedName.getUuid();
             dto.nameDTO.taggedNameList = relatedName.getTaggedName();
             dto.nameDTO.scientificName = TaggedTextFormatter.createString(relatedName.getTaggedName());
+            fillRank(relatedName, dto.nameDTO);
             extractIdentifiers(relatedName, dto.nameDTO);
-            extractOriginalSpellings(state, relatedName, dto.nameDTO);
+            extractOriginalSpellings(relatedName, dto.nameDTO);
             bibliographyCollector.collectSynonymNameSources(state, relatedName);
         } else if (StringUtils.isNotBlank(relatedTaxon.getTitleCache())) {
             dto.nameDTO.scientificName = relatedTaxon.getTitleCache();
@@ -423,6 +445,7 @@ public class PrintPubDtoMapper {
             synDto.nameDTO.taggedNameList = name.getTaggedFullTitle();
 
             synDto.nameDTO.scientificName = TaggedTextFormatter.createString(name.getTaggedName());
+            fillRank(name, synDto.nameDTO);
 
             synDto.titleCache = name.getTitleCache();
 
@@ -438,19 +461,19 @@ public class PrintPubDtoMapper {
         extractSynonymSecReference(state, synonym, synDto);
 
         extractIdentifiers(synonym.getName(), synDto.nameDTO);
-        extractOriginalSpellings(state, name, synDto.nameDTO);
+        extractOriginalSpellings(name, synDto.nameDTO);
 
         return synDto;
     }
 
     /**
      * Adds original spellings ({@link TaxonName#getOriginalSpelling()} /
-     * nomenclatural {@code nameUsedInSource}) for optional inclusion in the
-     * scientific name index. Page backlinks use the corrected name's UUID.
+     * nomenclatural {@code nameUsedInSource}) for the scientific name index and
+     * statistics appendix.
      */
-    private void extractOriginalSpellings(PrintPubExportState state, TaxonName name, PrintPubNameDTO nameDto) {
+    private void extractOriginalSpellings(TaxonName name, PrintPubNameDTO nameDto) {
 
-        if (name == null || nameDto == null || !state.getConfig().isIncludeOriginalSpellingsInIndex()) {
+        if (name == null || nameDto == null) {
             return;
         }
 
@@ -466,6 +489,7 @@ public class PrintPubDtoMapper {
         originalDto.uuid = originalSpelling.getUuid();
         originalDto.taggedNameList = originalSpelling.getTaggedName();
         originalDto.scientificName = TaggedTextFormatter.createString(originalSpelling.getTaggedName());
+        fillRank(originalSpelling, originalDto);
 
         if (StringUtils.isBlank(originalDto.scientificName) && StringUtils.isNotBlank(originalSpelling.getTitleCache())) {
             originalDto.scientificName = originalSpelling.getTitleCache();

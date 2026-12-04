@@ -36,5 +36,14 @@ public class PrintPubNameDTO {
      */
     public List<PrintPubNameDTO> originalSpellings = new ArrayList<>();
 
+    /** Rank label for statistics (abbreviation or title), may be {@code null}. */
+    public String rankLabel;
+
+    /**
+     * Rank order index (lower = higher rank). Used to sort rank-specific
+     * statistics; {@code null} if unknown.
+     */
+    public Integer rankOrderIndex;
+
     public PrintPubTaxonHeadingLevel headingLevel = PrintPubTaxonHeadingLevel.LOWER;
 }

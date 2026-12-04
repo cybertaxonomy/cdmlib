@@ -62,6 +62,11 @@ public class PrintPubExportConfigurator
     private boolean includeProtologueUris = true;
     private boolean includeIpniId = true;
 
+    // 5. Appendix: Statistics
+    private boolean includeStatisticsAppendix = false;
+    /** When true, statistics are also broken down by taxonomic rank. */
+    private boolean statisticsByRank = false;
+
     private boolean indentFacts;
     private boolean indentTypeDesignations;
     private boolean indentSynonyms;
@@ -272,6 +277,22 @@ public class PrintPubExportConfigurator
 
     public void setIncludeIpniId(boolean includeIpniId) {
         this.includeIpniId = includeIpniId;
+    }
+
+    public boolean isIncludeStatisticsAppendix() {
+        return includeStatisticsAppendix;
+    }
+
+    public void setIncludeStatisticsAppendix(boolean includeStatisticsAppendix) {
+        this.includeStatisticsAppendix = includeStatisticsAppendix;
+    }
+
+    public boolean isStatisticsByRank() {
+        return statisticsByRank;
+    }
+
+    public void setStatisticsByRank(boolean statisticsByRank) {
+        this.statisticsByRank = statisticsByRank;
     }
 
     public UUID getFeatureTreeUuid() {
