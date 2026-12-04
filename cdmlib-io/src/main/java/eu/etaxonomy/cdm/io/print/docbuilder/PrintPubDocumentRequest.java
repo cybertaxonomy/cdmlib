@@ -32,6 +32,7 @@ public record PrintPubDocumentRequest(
         boolean includeSynonymConceptReferences,
         boolean oneLinePerHomotypicGroup,
         boolean includeScientificNameIndex,
+        boolean includeOriginalSpellingsInIndex,
         boolean includeCommonNameIndex,
         boolean includeIdentifierAppendix,
         boolean includeEmptyIds,
@@ -97,6 +98,7 @@ public record PrintPubDocumentRequest(
         private boolean oneLinePerHomotypicGroup = true;
 
         private boolean includeScientificNameIndex;
+        private boolean includeOriginalSpellingsInIndex;
         private boolean includeCommonNameIndex;
 
         private boolean includeAppendix;
@@ -170,6 +172,11 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder includeOriginalSpellingsInIndex(boolean value) {
+            this.includeOriginalSpellingsInIndex = value;
+            return this;
+        }
+
         public Builder includeCommonNameIndex(
                 boolean value) {
 
@@ -236,8 +243,9 @@ public record PrintPubDocumentRequest(
 
 			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, includeSynonyms,
 					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
-					includeCommonNameIndex, includeAppendix, includeEmptyIds, includeWfoId, includeIpniId,
-					includeProtologueUris, indentFacts, indentTypeDesignations, indentSynonyms);
+					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
+					includeWfoId, includeIpniId, includeProtologueUris, indentFacts, indentTypeDesignations,
+					indentSynonyms);
         }
     }
 }

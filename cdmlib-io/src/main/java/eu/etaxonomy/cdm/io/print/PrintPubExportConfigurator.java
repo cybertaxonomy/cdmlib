@@ -52,6 +52,8 @@ public class PrintPubExportConfigurator
     // 3. Indices
     private boolean generateCommonNameIndex = false;
     private boolean generateScientificNameIndex = true;
+    /** Include original spellings ({@code nameUsedInSource} / nomenclatural source) in the scientific name index. */
+    private boolean includeOriginalSpellingsInIndex = false;
 
     // 4. Appendix: Digital Identifiers
     private boolean appendIdentifierList = true;
@@ -222,6 +224,14 @@ public class PrintPubExportConfigurator
 
     public void setGenerateScientificNameIndex(boolean generateScientificNameIndex) {
         this.generateScientificNameIndex = generateScientificNameIndex;
+    }
+
+    public boolean isIncludeOriginalSpellingsInIndex() {
+        return includeOriginalSpellingsInIndex;
+    }
+
+    public void setIncludeOriginalSpellingsInIndex(boolean includeOriginalSpellingsInIndex) {
+        this.includeOriginalSpellingsInIndex = includeOriginalSpellingsInIndex;
     }
 
     public boolean isAppendIdentifierList() {

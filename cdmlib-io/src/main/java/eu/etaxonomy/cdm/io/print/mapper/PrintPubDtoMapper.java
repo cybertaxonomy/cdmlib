@@ -148,6 +148,7 @@ public class PrintPubDtoMapper {
         extractTaxonSecReference(state, taxon, taxonDto);
 
         extractIdentifiers(taxon.getName(), taxonDto.nameDTO);
+        extractOriginalSpellings(state, name, taxonDto.nameDTO);
 
         return taxonDto;
     }
@@ -359,6 +360,7 @@ public class PrintPubDtoMapper {
             dto.nameDTO.taggedNameList = relatedName.getTaggedName();
             dto.nameDTO.scientificName = TaggedTextFormatter.createString(relatedName.getTaggedName());
             extractIdentifiers(relatedName, dto.nameDTO);
+            extractOriginalSpellings(state, relatedName, dto.nameDTO);
             bibliographyCollector.collectSynonymNameSources(state, relatedName);
         } else if (StringUtils.isNotBlank(relatedTaxon.getTitleCache())) {
             dto.nameDTO.scientificName = relatedTaxon.getTitleCache();
@@ -436,8 +438,39 @@ public class PrintPubDtoMapper {
         extractSynonymSecReference(state, synonym, synDto);
 
         extractIdentifiers(synonym.getName(), synDto.nameDTO);
+        extractOriginalSpellings(state, name, synDto.nameDTO);
 
         return synDto;
+    }
+
+    /**
+     * Adds original spellings ({@link TaxonName#getOriginalSpelling()} /
+     * nomenclatural {@code nameUsedInSource}) for optional inclusion in the
+     * scientific name index. Page backlinks use the corrected name's UUID.
+     */
+    private void extractOriginalSpellings(PrintPubExportState state, TaxonName name, PrintPubNameDTO nameDto) {
+
+        if (name == null || nameDto == null || !state.getConfig().isIncludeOriginalSpellingsInIndex()) {
+            return;
+        }
+
+        TaxonName originalSpelling = HibernateProxyHelper.deproxy(name.getOriginalSpelling());
+
+        if (originalSpelling == null || originalSpelling.equals(name)) {
+            return;
+        }
+
+        PrintPubNameDTO originalDto = new PrintPubNameDTO();
+        // Point to the corrected name so the index page reference matches the body mark
+        originalDto.uuid = nameDto.uuid != null ? nameDto.uuid : name.getUuid();
+        originalDto.taggedNameList = originalSpelling.getTaggedName();
+        originalDto.scientificName = TaggedTextFormatter.createString(originalSpelling.getTaggedName());
+
+        if (StringUtils.isBlank(originalDto.scientificName) && StringUtils.isNotBlank(originalSpelling.getTitleCache())) {
+            originalDto.scientificName = originalSpelling.getTitleCache();
+        }
+
+        nameDto.originalSpellings.add(originalDto);
     }
 
     private void extractSynonymSecReference(PrintPubExportState state, Synonym synonym, PrintPubSynonymDTO synDto) {

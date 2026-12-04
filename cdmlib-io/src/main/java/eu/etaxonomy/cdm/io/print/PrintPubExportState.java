@@ -242,6 +242,7 @@ public class PrintPubExportState extends TaxonTreeExportStateBase<PrintPubExport
                 .includeSynonymConceptReferences(config.isIncludeSynonymConceptReference())
                 .oneLinePerHomotypicGroup(config.isOneLinePerHomotypicGroup())
                 .includeScientificNameIndex(config.isGenerateScientificNameIndex())
+                .includeOriginalSpellingsInIndex(config.isIncludeOriginalSpellingsInIndex())
                 .includeCommonNameIndex(config.isGenerateCommonNameIndex())
                 .includeAppendix(config.isAppendIdentifierList()).includeEmptyIds(config.isIncludeEmptyIds())
                 .includeWfoId(config.isIncludeWfoId()).includeIpniId(config.isIncludeIpniId())

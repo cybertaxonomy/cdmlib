@@ -31,6 +31,7 @@ import eu.etaxonomy.cdm.io.print.compare.FeatureTreeOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFactOrderStrategyResolver;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFeatureOrderStrategyResolver;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubConceptRelationDTO;
+import eu.etaxonomy.cdm.io.print.dto.PrintPubNameDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubSynonymDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubTaxonHeadingLevel;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubTaxonSummaryDTO;
@@ -412,6 +413,29 @@ public class PrintPubDtoMapperTest extends TermTestBase {
      * Feature-tree filtering/ordering lives in the mapper (see #10998); facts whose
      * feature is absent from the order index are dropped, remaining facts follow the index.
      */
+    @Test
+    public void testMapNodeToDto_OriginalSpellingsExtractedWhenEnabled() {
+
+        TaxonName accepted = taxonNode.getTaxon().getName();
+        TaxonName originalSpelling = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        originalSpelling.setGenusOrUninomial("Genus");
+        originalSpelling.setSpecificEpithet("spezies");
+        accepted.setOriginalSpelling(originalSpelling);
+
+        config.setIncludeOriginalSpellingsInIndex(true);
+
+        PrintPubTaxonSummaryDTO enabled = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        assertEquals(1, enabled.nameDTO.originalSpellings.size());
+        PrintPubNameDTO originalDto = enabled.nameDTO.originalSpellings.get(0);
+        assertEquals(accepted.getUuid(), originalDto.uuid);
+        assertTrue(originalDto.scientificName.contains("spezies"), originalDto.scientificName);
+
+        config.setIncludeOriginalSpellingsInIndex(false);
+        PrintPubTaxonSummaryDTO disabled = mapper.mapNodeToDto(taxonNode, 1, state);
+        assertTrue(disabled.nameDTO.originalSpellings.isEmpty());
+    }
+
     @Test
     public void testMapNodeToDto_FeatureTreeFiltersAndOrdersFacts() {
 

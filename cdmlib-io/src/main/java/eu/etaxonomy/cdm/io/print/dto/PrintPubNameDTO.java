@@ -29,5 +29,13 @@ public class PrintPubNameDTO {
     public List<String> wfoIds = new ArrayList<>();
     public List<String> ipniIds = new ArrayList<>();
 
+    /**
+     * Original spellings from the name's nomenclatural source
+     * ({@code nameUsedInSource}). Used for the scientific name index;
+     * {@link #uuid} on each entry points to the corrected name for page
+     * backlinks.
+     */
+    public List<PrintPubNameDTO> originalSpellings = new ArrayList<>();
+
     public PrintPubTaxonHeadingLevel headingLevel = PrintPubTaxonHeadingLevel.LOWER;
 }

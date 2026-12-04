@@ -77,7 +77,7 @@ public class PrintPubDocumentBuilder {
         }
 
         if (request.includeScientificNameIndex()) {
-            elements.addAll(buildScientificNameIndex(request.taxa()));
+            elements.addAll(buildScientificNameIndex(request));
         }
 
         if (request.includeCommonNameIndex()) {
@@ -447,9 +447,9 @@ public class PrintPubDocumentBuilder {
         return elements;
     }
 
-    protected List<IPrintPubDocumentElement> buildScientificNameIndex(List<PrintPubTaxonSummaryDTO> taxonDtos) {
+    protected List<IPrintPubDocumentElement> buildScientificNameIndex(PrintPubDocumentRequest request) {
 
-        List<PrintPubNameDTO> names = scientificNameDtosSorted(taxonDtos).toList();
+        List<PrintPubNameDTO> names = scientificNameIndexDtosSorted(request).toList();
 
         if (names.isEmpty()) {
             return List.of();
@@ -462,6 +462,9 @@ public class PrintPubDocumentBuilder {
 
         for (PrintPubNameDTO nameDto : names) {
             List<Run> nameRuns = runsFromTaggedName(nameDto.taggedNameList, TITLE_CACHE_TAGS);
+            if (nameRuns.isEmpty() && StringUtils.isNotBlank(nameDto.scientificName)) {
+                nameRuns.add(new Run(RunType.ITALIC, nameDto.scientificName.trim()));
+            }
             if (nameDto.uuid != null) {
                 nameRuns.add(new Run(RunType.TEXT, "..."));
                 nameRuns.add(new Run(RunType.PAGE_REFERENCE, nameDto.uuid));
@@ -470,6 +473,38 @@ public class PrintPubDocumentBuilder {
         }
 
         return elements;
+    }
+
+    /**
+     * Names for the scientific name index, optionally including original
+     * spellings. Appendix generation uses {@link #scientificNameDtosSorted}
+     * without original spellings.
+     */
+    private Stream<PrintPubNameDTO> scientificNameIndexDtosSorted(PrintPubDocumentRequest request) {
+
+        Stream<PrintPubNameDTO> baseNames = scientificNameDtosSorted(request.taxa());
+
+        if (!request.includeOriginalSpellingsInIndex()) {
+            return baseNames;
+        }
+
+        return baseNames
+                .flatMap(name -> Stream.concat(Stream.of(name), originalSpellingDtos(name)))
+                .filter(Objects::nonNull)
+                .filter(name -> name.uuid != null || StringUtils.isNotBlank(name.scientificName)
+                        || (name.taggedNameList != null && !name.taggedNameList.isEmpty()))
+                .sorted((n1, n2) -> String.CASE_INSENSITIVE_ORDER.compare(
+                        n1.scientificName == null ? "" : n1.scientificName,
+                        n2.scientificName == null ? "" : n2.scientificName));
+    }
+
+    private Stream<PrintPubNameDTO> originalSpellingDtos(PrintPubNameDTO name) {
+
+        if (name == null || name.originalSpellings == null || name.originalSpellings.isEmpty()) {
+            return Stream.empty();
+        }
+
+        return name.originalSpellings.stream().filter(Objects::nonNull);
     }
 
     private Stream<PrintPubNameDTO> scientificNameDtosSorted(List<PrintPubTaxonSummaryDTO> taxonDtos) {

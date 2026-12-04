@@ -412,6 +412,43 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void scientificNameIndexIncludesOriginalSpellingsWhenEnabled() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        PrintPubNameDTO original = nameDto(UUID.fromString("99999999-9999-9999-9999-999999999999"), "Abies albe");
+        // page backlink must target the corrected name
+        original.uuid = ACCEPTED_UUID;
+        taxon.nameDTO.originalSpellings.add(original);
+
+        List<IPrintPubDocumentElement> withOriginals = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeScientificNameIndex(true)
+                        .includeOriginalSpellingsInIndex(true)
+                        .build());
+
+        List<String> namesWith = scientificIndexNames(withOriginals);
+        assertTrue(namesWith.contains("Abies alba"), namesWith.toString());
+        assertTrue(namesWith.contains("Abies albe"), namesWith.toString());
+
+        PrintPubTextRunElement originalEntry = scientificIndexEntries(withOriginals).stream()
+                .filter(e -> e.getRuns().stream()
+                        .anyMatch(r -> r.text != null && r.text.contains("Abies albe")))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(originalEntry.getRuns().stream()
+                .anyMatch(r -> r.type == RunType.PAGE_REFERENCE && ACCEPTED_UUID.equals(r.uuid)));
+
+        List<IPrintPubDocumentElement> withoutOriginals = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeScientificNameIndex(true)
+                        .includeOriginalSpellingsInIndex(false)
+                        .build());
+        assertFalse(scientificIndexNames(withoutOriginals).contains("Abies albe"));
+    }
+
+    @Test
     public void commonNameIndexIsSortedUniqueAndSkippedWhenEmpty() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
@@ -650,5 +687,29 @@ public class PrintPubDocumentBuilderTest {
             }
         }
         return -1;
+    }
+
+    private static List<PrintPubTextRunElement> scientificIndexEntries(List<IPrintPubDocumentElement> layout) {
+        int indexStart = indexOfSection(layout, "Index to Scientific Names");
+        assertTrue(indexStart >= 0);
+        List<PrintPubTextRunElement> entries = new ArrayList<>();
+        for (int i = indexStart + 1; i < layout.size(); i++) {
+            if (!(layout.get(i) instanceof PrintPubTextRunElement textRun)
+                    || textRun.getRole() != PrintPubTextRole.BODY) {
+                break;
+            }
+            entries.add(textRun);
+        }
+        return entries;
+    }
+
+    private static List<String> scientificIndexNames(List<IPrintPubDocumentElement> layout) {
+        return scientificIndexEntries(layout).stream()
+                .map(e -> e.getRuns().stream()
+                        .filter(r -> r.type == RunType.ITALIC || r.type == RunType.TEXT)
+                        .filter(r -> r.text != null && !"...".equals(r.text))
+                        .map(r -> r.text)
+                        .collect(Collectors.joining()))
+                .toList();
     }
 }
