@@ -428,7 +428,7 @@ public class PrintPubDtoMapperTest extends TermTestBase {
 
         assertEquals(1, enabled.nameDTO.originalSpellings.size());
         PrintPubNameDTO originalDto = enabled.nameDTO.originalSpellings.get(0);
-        assertEquals(accepted.getUuid(), originalDto.uuid);
+        assertEquals(originalSpelling.getUuid(), originalDto.uuid);
         assertTrue(originalDto.scientificName.contains("spezies"), originalDto.scientificName);
 
         config.setIncludeOriginalSpellingsInIndex(false);

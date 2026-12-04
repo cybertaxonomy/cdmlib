@@ -8,14 +8,18 @@
 */
 package eu.etaxonomy.cdm.io.print.docbuilder;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -50,8 +54,17 @@ import eu.etaxonomy.cdm.strategy.cache.TaggedText;
 /**
  * Builds the Print/Publication document model.
  *
+ * <p>
  * This builder does not write elements to the state's processor. Instead, it
  * returns a list containing the complete document model.
+ * </p>
+ *
+ * <p>
+ * Scientific-name index backlinks use occurrence anchors
+ * ({@link #occurrenceAnchor(UUID, UUID, int)}) so that the same name can list
+ * multiple page numbers — under several accepted taxa, and also multiple times
+ * under one taxon (e.g. misapplied names with different sensu/sec).
+ * </p>
  */
 @Component("printPubDocumentBuilder")
 public class PrintPubDocumentBuilder {
@@ -102,10 +115,11 @@ public class PrintPubDocumentBuilder {
         elements.add(new PrintPubSectionHeaderElement("Taxonomic Hierarchy", 1));
 
         PrintPubCitationRegistry citations = new PrintPubCitationRegistry();
+        OccurrenceAnchorFactory anchors = new OccurrenceAnchorFactory();
 
         for (PrintPubTaxonSummaryDTO dto : request.taxa()) {
             if (dto != null) {
-                elements.addAll(renderTaxon(request, citations, dto));
+                elements.addAll(renderTaxon(request, citations, dto, anchors));
             }
         }
 
@@ -145,24 +159,26 @@ public class PrintPubDocumentBuilder {
     }
 
     private List<IPrintPubDocumentElement> renderTaxon(PrintPubDocumentRequest request,
-            PrintPubCitationRegistry citations, PrintPubTaxonSummaryDTO taxonDto) {
+            PrintPubCitationRegistry citations, PrintPubTaxonSummaryDTO taxonDto,
+            OccurrenceAnchorFactory anchors) {
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
 
-        elements.add(renderTaxonHeading(taxonDto));
+        elements.add(renderTaxonHeading(taxonDto, anchors));
 
         if (request.includeSynonyms()) {
-            elements.addAll(renderSynonyms(request, citations, taxonDto));
+            elements.addAll(renderSynonyms(request, citations, taxonDto, anchors));
         }
 
-        elements.addAll(renderConceptRelations(request, taxonDto));
+        elements.addAll(renderConceptRelations(request, taxonDto, anchors));
 
         elements.addAll(renderTaxonFacts(request, taxonDto));
 
         return elements;
     }
 
-    private PrintPubTextRunElement renderTaxonHeading(PrintPubTaxonSummaryDTO taxonDto) {
+    private PrintPubTextRunElement renderTaxonHeading(PrintPubTaxonSummaryDTO taxonDto,
+            OccurrenceAnchorFactory anchors) {
 
         List<Run> runs = new ArrayList<>();
 
@@ -170,8 +186,9 @@ public class PrintPubDocumentBuilder {
 
         if (nameDto != null) {
 
-            if (nameDto.uuid != null) {
-                runs.add(new Run(RunType.REFERENCE_MARK, nameDto.uuid));
+            UUID anchor = anchors.next(nameDto.uuid, taxonDto.uuid);
+            if (anchor != null) {
+                runs.add(new Run(RunType.REFERENCE_MARK, anchor));
             }
 
             runs.addAll(runsFromTaggedNameForTitle(nameDto.taggedNameList));
@@ -200,7 +217,8 @@ public class PrintPubDocumentBuilder {
     }
 
     private List<IPrintPubDocumentElement> renderSynonyms(PrintPubDocumentRequest request,
-            PrintPubCitationRegistry citations, PrintPubTaxonSummaryDTO taxonDto) {
+            PrintPubCitationRegistry citations, PrintPubTaxonSummaryDTO taxonDto,
+            OccurrenceAnchorFactory anchors) {
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
         boolean oneLinePerHomotypicGroup = request.oneLinePerHomotypicGroup();
@@ -210,14 +228,14 @@ public class PrintPubDocumentBuilder {
             PrintPubSynonymGroupDTO groupDto = taxonDto.homotypicSynonymGroup;
             boolean isHomotypicToAccepted = true;
             handleHomotypicGroup(request, groupDto, citations, elements, oneLinePerHomotypicGroup,
-                    isHomotypicToAccepted);
+                    isHomotypicToAccepted, taxonDto.uuid, anchors);
         }
 
         // heterotypic synonyms
         for (PrintPubSynonymGroupDTO groupDto : taxonDto.heterotypicSynonymGroups) {
             boolean isHomotypicToAccepted = false;
             handleHomotypicGroup(request, groupDto, citations, elements, oneLinePerHomotypicGroup,
-                    isHomotypicToAccepted);
+                    isHomotypicToAccepted, taxonDto.uuid, anchors);
         }
 
         return elements;
@@ -228,7 +246,7 @@ public class PrintPubDocumentBuilder {
      * using the pre-formatted {@link PrintPubConceptRelationDTO#taggedLabel}.
      */
     private List<IPrintPubDocumentElement> renderConceptRelations(PrintPubDocumentRequest request,
-            PrintPubTaxonSummaryDTO taxonDto) {
+            PrintPubTaxonSummaryDTO taxonDto, OccurrenceAnchorFactory anchors) {
 
         if (taxonDto.conceptRelations == null || taxonDto.conceptRelations.isEmpty()) {
             return List.of();
@@ -239,7 +257,7 @@ public class PrintPubDocumentBuilder {
                 : PrintPubTextRole.SYNONYM;
 
         for (PrintPubConceptRelationDTO relation : taxonDto.conceptRelations) {
-            List<Run> runs = conceptRelationRuns(relation);
+            List<Run> runs = conceptRelationRuns(relation, taxonDto.uuid, anchors);
             if (!runs.isEmpty()) {
                 elements.add(new PrintPubTextRunElement(null, runs, role));
             }
@@ -248,12 +266,16 @@ public class PrintPubDocumentBuilder {
         return elements;
     }
 
-    private List<Run> conceptRelationRuns(PrintPubConceptRelationDTO relation) {
+    private List<Run> conceptRelationRuns(PrintPubConceptRelationDTO relation, UUID taxonUuid,
+            OccurrenceAnchorFactory anchors) {
 
         List<Run> runs = new ArrayList<>();
 
-        if (relation.nameDTO != null && relation.nameDTO.uuid != null) {
-            runs.add(new Run(RunType.REFERENCE_MARK, relation.nameDTO.uuid));
+        if (relation.nameDTO != null) {
+            UUID anchor = anchors.next(relation.nameDTO.uuid, taxonUuid);
+            if (anchor != null) {
+                runs.add(new Run(RunType.REFERENCE_MARK, anchor));
+            }
         }
 
         List<Run> labelRuns = runsFromTaggedName(relation.taggedLabel, FULL_TITLE_CACHE_TAGS);
@@ -268,7 +290,8 @@ public class PrintPubDocumentBuilder {
 
     private void handleHomotypicGroup(PrintPubDocumentRequest request, PrintPubSynonymGroupDTO groupDto,
             PrintPubCitationRegistry citations, List<IPrintPubDocumentElement> elements,
-            boolean oneLinePerHomotypicGroup, boolean isHomotypicToAccepted) {
+            boolean oneLinePerHomotypicGroup, boolean isHomotypicToAccepted, UUID taxonUuid,
+            OccurrenceAnchorFactory anchors) {
 
         boolean firstInGroup = !isHomotypicToAccepted;
         List<Run> runs = new ArrayList<>();
@@ -276,7 +299,7 @@ public class PrintPubDocumentBuilder {
         for (PrintPubSynonymDTO synonym : groupDto.synonyms) {
 
             SynonymModel model = renderSingleSynonym(request, citations, firstInGroup, synonym,
-                    oneLinePerHomotypicGroup);
+                    oneLinePerHomotypicGroup, taxonUuid, anchors);
 
             runs.addAll(model.runs());
             additionalElements.addAll(model.additionalElements());
@@ -311,7 +334,8 @@ public class PrintPubDocumentBuilder {
      * the synonym, such as type-specimen paragraphs.
      */
     private SynonymModel renderSingleSynonym(PrintPubDocumentRequest request, PrintPubCitationRegistry citations,
-            boolean firstInGroup, PrintPubSynonymDTO synonym, boolean oneLinePerHomotypicGroup) {
+            boolean firstInGroup, PrintPubSynonymDTO synonym, boolean oneLinePerHomotypicGroup, UUID taxonUuid,
+            OccurrenceAnchorFactory anchors) {
         String prefix;
 
         if (synonym.isInvalidDesignation) {
@@ -332,7 +356,7 @@ public class PrintPubDocumentBuilder {
 
         boolean newLine = !firstInGroup && !oneLinePerHomotypicGroup;
 
-        List<Run> runs = synonymRuns(synonym, prefix, synSecPart, newLine);
+        List<Run> runs = synonymRuns(synonym, prefix, synSecPart, newLine, taxonUuid, anchors);
 
         List<IPrintPubDocumentElement> additionalElements = new ArrayList<>();
 
@@ -449,9 +473,9 @@ public class PrintPubDocumentBuilder {
 
     protected List<IPrintPubDocumentElement> buildScientificNameIndex(PrintPubDocumentRequest request) {
 
-        List<PrintPubNameDTO> names = scientificNameIndexDtosSorted(request).toList();
+        List<NameIndexEntry> entries = collectScientificNameIndexEntries(request);
 
-        if (names.isEmpty()) {
+        if (entries.isEmpty()) {
             return List.of();
         }
 
@@ -460,14 +484,21 @@ public class PrintPubDocumentBuilder {
         elements.add(new PrintPubPageBreakElement());
         elements.add(new PrintPubSectionHeaderElement("Index to Scientific Names", 1));
 
-        for (PrintPubNameDTO nameDto : names) {
-            List<Run> nameRuns = runsFromTaggedName(nameDto.taggedNameList, TITLE_CACHE_TAGS);
-            if (nameRuns.isEmpty() && StringUtils.isNotBlank(nameDto.scientificName)) {
-                nameRuns.add(new Run(RunType.ITALIC, nameDto.scientificName.trim()));
+        for (NameIndexEntry entry : entries) {
+            List<Run> nameRuns = runsFromTaggedName(entry.taggedNameList, TITLE_CACHE_TAGS);
+            if (nameRuns.isEmpty() && StringUtils.isNotBlank(entry.scientificName)) {
+                nameRuns.add(new Run(RunType.ITALIC, entry.scientificName.trim()));
             }
-            if (nameDto.uuid != null) {
+            if (!entry.occurrenceAnchors.isEmpty()) {
                 nameRuns.add(new Run(RunType.TEXT, "..."));
-                nameRuns.add(new Run(RunType.PAGE_REFERENCE, nameDto.uuid));
+                boolean firstPage = true;
+                for (UUID anchor : entry.occurrenceAnchors) {
+                    if (!firstPage) {
+                        nameRuns.add(new Run(RunType.TEXT, ", "));
+                    }
+                    firstPage = false;
+                    nameRuns.add(new Run(RunType.PAGE_REFERENCE, anchor));
+                }
             }
             elements.add(new PrintPubTextRunElement(nameRuns));
         }
@@ -476,35 +507,101 @@ public class PrintPubDocumentBuilder {
     }
 
     /**
-     * Names for the scientific name index, optionally including original
-     * spellings. Appendix generation uses {@link #scientificNameDtosSorted}
-     * without original spellings.
+     * Aggregates names by identity (name UUID, else scientific name) and collects
+     * occurrence anchors in the same order as body {@link RunType#REFERENCE_MARK}s
+     * so multiple MAN / pro parte rows (also under one taxon) get distinct page refs.
      */
-    private Stream<PrintPubNameDTO> scientificNameIndexDtosSorted(PrintPubDocumentRequest request) {
+    private List<NameIndexEntry> collectScientificNameIndexEntries(PrintPubDocumentRequest request) {
 
-        Stream<PrintPubNameDTO> baseNames = scientificNameDtosSorted(request.taxa());
+        Map<String, NameIndexEntry> byKey = new LinkedHashMap<>();
+        OccurrenceAnchorFactory anchors = new OccurrenceAnchorFactory();
 
-        if (!request.includeOriginalSpellingsInIndex()) {
-            return baseNames;
+        for (PrintPubTaxonSummaryDTO taxon : request.taxa()) {
+            if (taxon == null) {
+                continue;
+            }
+            // Must mirror renderTaxon: accepted → (optional) synonyms → concept relations
+            registerNameOccurrence(byKey, taxon.nameDTO, taxon.uuid, anchors,
+                    request.includeOriginalSpellingsInIndex());
+            if (request.includeSynonyms()) {
+                for (PrintPubNameDTO synonymName : synonymScientificNameDtos(taxon).toList()) {
+                    registerNameOccurrence(byKey, synonymName, taxon.uuid, anchors,
+                            request.includeOriginalSpellingsInIndex());
+                }
+            }
+            for (PrintPubNameDTO relationName : conceptRelationScientificNameDtos(taxon).toList()) {
+                registerNameOccurrence(byKey, relationName, taxon.uuid, anchors,
+                        request.includeOriginalSpellingsInIndex());
+            }
         }
 
-        return baseNames
-                .flatMap(name -> Stream.concat(Stream.of(name), originalSpellingDtos(name)))
-                .filter(Objects::nonNull)
-                .filter(name -> name.uuid != null || StringUtils.isNotBlank(name.scientificName)
-                        || (name.taggedNameList != null && !name.taggedNameList.isEmpty()))
-                .sorted((n1, n2) -> String.CASE_INSENSITIVE_ORDER.compare(
-                        n1.scientificName == null ? "" : n1.scientificName,
-                        n2.scientificName == null ? "" : n2.scientificName));
+        return byKey.values().stream()
+                .sorted((e1, e2) -> String.CASE_INSENSITIVE_ORDER.compare(
+                        e1.scientificName == null ? "" : e1.scientificName,
+                        e2.scientificName == null ? "" : e2.scientificName))
+                .toList();
     }
 
-    private Stream<PrintPubNameDTO> originalSpellingDtos(PrintPubNameDTO name) {
+    private void registerNameOccurrence(Map<String, NameIndexEntry> byKey, PrintPubNameDTO nameDto, UUID taxonUuid,
+            OccurrenceAnchorFactory anchors, boolean includeOriginalSpellings) {
 
-        if (name == null || name.originalSpellings == null || name.originalSpellings.isEmpty()) {
-            return Stream.empty();
+        if (nameDto == null) {
+            return;
         }
 
-        return name.originalSpellings.stream().filter(Objects::nonNull);
+        UUID anchor = anchors.next(nameDto.uuid, taxonUuid);
+        mergeNameIndexEntry(byKey, nameDto, anchor);
+
+        if (includeOriginalSpellings && nameDto.originalSpellings != null) {
+            for (PrintPubNameDTO original : nameDto.originalSpellings) {
+                if (original != null) {
+                    // Original spelling shares the corrected name's page occurrence(s)
+                    mergeNameIndexEntry(byKey, original, anchor);
+                }
+            }
+        }
+    }
+
+    private void mergeNameIndexEntry(Map<String, NameIndexEntry> byKey, PrintPubNameDTO nameDto, UUID anchor) {
+
+        String key = nameIndexKey(nameDto);
+        if (key == null) {
+            return;
+        }
+
+        NameIndexEntry entry = byKey.computeIfAbsent(key, k -> new NameIndexEntry(nameDto));
+        entry.mergeDisplay(nameDto);
+        if (anchor != null) {
+            entry.occurrenceAnchors.add(anchor);
+        }
+    }
+
+    private static String nameIndexKey(PrintPubNameDTO nameDto) {
+
+        if (nameDto == null) {
+            return null;
+        }
+        if (nameDto.uuid != null) {
+            return "uuid:" + nameDto.uuid;
+        }
+        if (StringUtils.isNotBlank(nameDto.scientificName)) {
+            return "name:" + nameDto.scientificName.trim().toLowerCase();
+        }
+        return null;
+    }
+
+    /**
+     * Deterministic anchor for one name occurrence (name + accepted taxon +
+     * sequence). Sequence distinguishes multiple rows of the same name under the
+     * same taxon (e.g. MAN with different sensu/sec).
+     */
+    static UUID occurrenceAnchor(UUID nameUuid, UUID taxonUuid, int occurrenceIndex) {
+
+        if (nameUuid == null) {
+            return null;
+        }
+        String basis = nameUuid + "@" + (taxonUuid == null ? "" : taxonUuid) + "#" + occurrenceIndex;
+        return UUID.nameUUIDFromBytes(basis.getBytes(StandardCharsets.UTF_8));
     }
 
     private Stream<PrintPubNameDTO> scientificNameDtosSorted(List<PrintPubTaxonSummaryDTO> taxonDtos) {
@@ -708,7 +805,8 @@ public class PrintPubDocumentBuilder {
         return runs;
     }
 
-    private List<Run> synonymRuns(PrintPubSynonymDTO synonym, String prefix, String suffix, boolean newLine) {
+    private List<Run> synonymRuns(PrintPubSynonymDTO synonym, String prefix, String suffix, boolean newLine,
+            UUID taxonUuid, OccurrenceAnchorFactory anchors) {
 
         List<Run> runs = new ArrayList<>();
 
@@ -716,8 +814,12 @@ public class PrintPubDocumentBuilder {
 
         runs.add(new Run(RunType.TEXT, prefix));
 
-        runs.add(new Run(RunType.REFERENCE_MARK, synonym.nameDTO.uuid));
-        List<Run> nameRuns = runsFromTaggedName(synonym.nameDTO.taggedNameList, FULL_TITLE_CACHE_TAGS);
+        UUID anchor = anchors.next(synonym.nameDTO != null ? synonym.nameDTO.uuid : null, taxonUuid);
+        if (anchor != null) {
+            runs.add(new Run(RunType.REFERENCE_MARK, anchor));
+        }
+        List<Run> nameRuns = runsFromTaggedName(
+                synonym.nameDTO != null ? synonym.nameDTO.taggedNameList : null, FULL_TITLE_CACHE_TAGS);
 
         if (!nameRuns.isEmpty()) {
             runs.addAll(nameRuns);
@@ -770,6 +872,55 @@ public class PrintPubDocumentBuilder {
         private SynonymModel {
             runs = List.copyOf(runs);
             additionalElements = List.copyOf(additionalElements);
+        }
+    }
+
+    /**
+     * Issues deterministic occurrence anchors in document order. Body rendering
+     * and index collection must call {@link #next(UUID, UUID)} in the same
+     * sequence for matching page backlinks.
+     */
+    static final class OccurrenceAnchorFactory {
+
+        private final Map<String, Integer> counters = new HashMap<>();
+
+        UUID next(UUID nameUuid, UUID taxonUuid) {
+
+            if (nameUuid == null) {
+                return null;
+            }
+            String key = nameUuid + "@" + Objects.toString(taxonUuid, "");
+            int index = counters.getOrDefault(key, 0);
+            counters.put(key, index + 1);
+            return occurrenceAnchor(nameUuid, taxonUuid, index);
+        }
+    }
+
+    /**
+     * Aggregated scientific-name index row: display label plus ordered, unique
+     * occurrence anchors (one per body appearance).
+     */
+    private static final class NameIndexEntry {
+
+        private String scientificName;
+        private List<TaggedText> taggedNameList;
+        private final LinkedHashSet<UUID> occurrenceAnchors = new LinkedHashSet<>();
+
+        private NameIndexEntry(PrintPubNameDTO nameDto) {
+            mergeDisplay(nameDto);
+        }
+
+        private void mergeDisplay(PrintPubNameDTO nameDto) {
+            if (nameDto == null) {
+                return;
+            }
+            if (StringUtils.isBlank(scientificName) && StringUtils.isNotBlank(nameDto.scientificName)) {
+                scientificName = nameDto.scientificName;
+            }
+            if ((taggedNameList == null || taggedNameList.isEmpty()) && nameDto.taggedNameList != null
+                    && !nameDto.taggedNameList.isEmpty()) {
+                taggedNameList = nameDto.taggedNameList;
+            }
         }
     }
 }

@@ -57,12 +57,15 @@ import eu.etaxonomy.cdm.strategy.cache.TaggedText;
  */
 public class PrintPubDocumentBuilderTest {
 
+    private static final UUID TAXON_UUID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID TAXON2_UUID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID ACCEPTED_UUID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID HOMOTYPIC_UUID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID HETEROTYPIC_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final UUID INVALID_UUID = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
     private static final UUID MAN_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     private static final UUID FEATURE_UUID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    private static final UUID ORIGINAL_UUID = UUID.fromString("99999999-9999-9999-9999-999999999999");
 
     private PrintPubDocumentBuilder builder;
 
@@ -188,7 +191,7 @@ public class PrintPubDocumentBuilderTest {
 
         List<Run> runs = heading.getRuns();
         assertEquals(RunType.REFERENCE_MARK, runs.get(0).type);
-        assertEquals(ACCEPTED_UUID, runs.get(0).uuid);
+        assertEquals(PrintPubDocumentBuilder.occurrenceAnchor(ACCEPTED_UUID, TAXON_UUID, 0), runs.get(0).uuid);
         assertEquals(RunType.BOLD_ITALIC, runs.get(1).type);
         assertEquals("Abies alba", runs.get(1).text);
         assertTrue(runs.stream().anyMatch(r -> r.type == RunType.TEXT && " sec. Smith 2020".equals(r.text)));
@@ -274,7 +277,8 @@ public class PrintPubDocumentBuilderTest {
                 .map(PrintPubTextRunElement.class::cast)
                 .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
                 .filter(e -> e.getRuns().stream()
-                        .anyMatch(r -> r.type == RunType.REFERENCE_MARK && MAN_UUID.equals(r.uuid)))
+                        .anyMatch(r -> r.type == RunType.REFERENCE_MARK
+                                && PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON_UUID, 0).equals(r.uuid)))
                 .findFirst()
                 .orElseThrow();
 
@@ -415,10 +419,10 @@ public class PrintPubDocumentBuilderTest {
     public void scientificNameIndexIncludesOriginalSpellingsWhenEnabled() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
-        PrintPubNameDTO original = nameDto(UUID.fromString("99999999-9999-9999-9999-999999999999"), "Abies albe");
-        // page backlink must target the corrected name
-        original.uuid = ACCEPTED_UUID;
+        PrintPubNameDTO original = nameDto(ORIGINAL_UUID, "Abies albe");
         taxon.nameDTO.originalSpellings.add(original);
+
+        UUID expectedAnchor = PrintPubDocumentBuilder.occurrenceAnchor(ACCEPTED_UUID, TAXON_UUID, 0);
 
         List<IPrintPubDocumentElement> withOriginals = builder.buildLayout(
                 PrintPubDocumentRequest.builder()
@@ -437,7 +441,7 @@ public class PrintPubDocumentBuilderTest {
                 .findFirst()
                 .orElseThrow();
         assertTrue(originalEntry.getRuns().stream()
-                .anyMatch(r -> r.type == RunType.PAGE_REFERENCE && ACCEPTED_UUID.equals(r.uuid)));
+                .anyMatch(r -> r.type == RunType.PAGE_REFERENCE && expectedAnchor.equals(r.uuid)));
 
         List<IPrintPubDocumentElement> withoutOriginals = builder.buildLayout(
                 PrintPubDocumentRequest.builder()
@@ -446,6 +450,112 @@ public class PrintPubDocumentBuilderTest {
                         .includeOriginalSpellingsInIndex(false)
                         .build());
         assertFalse(scientificIndexNames(withoutOriginals).contains("Abies albe"));
+    }
+
+    @Test
+    public void scientificNameIndexAggregatesMultiplePagesForSameMisappliedName() {
+
+        PrintPubTaxonSummaryDTO taxon1 = acceptedTaxon();
+        taxon1.uuid = TAXON_UUID;
+        taxon1.nameDTO = nameDto(ACCEPTED_UUID, "Abies alba");
+
+        PrintPubConceptRelationDTO man1 = new PrintPubConceptRelationDTO();
+        man1.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        man1.taggedLabel = List.of(TaggedText.NewInstance(TagEnum.name, "Abies balsamea"));
+        taxon1.conceptRelations.add(man1);
+
+        PrintPubTaxonSummaryDTO taxon2 = new PrintPubTaxonSummaryDTO();
+        taxon2.uuid = TAXON2_UUID;
+        taxon2.nameDTO = nameDto(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab"), "Abies nordmanniana");
+        PrintPubConceptRelationDTO man2 = new PrintPubConceptRelationDTO();
+        man2.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        man2.taggedLabel = List.of(TaggedText.NewInstance(TagEnum.name, "Abies balsamea"));
+        taxon2.conceptRelations.add(man2);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon1, taxon2))
+                        .includeScientificNameIndex(true)
+                        .build());
+
+        UUID anchor1 = PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON_UUID, 0);
+        UUID anchor2 = PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON2_UUID, 0);
+
+        // Distinct occurrence marks in the body
+        List<UUID> bodyMarks = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .flatMap(e -> e.getRuns().stream())
+                .filter(r -> r.type == RunType.REFERENCE_MARK)
+                .map(r -> r.uuid)
+                .filter(uuid -> anchor1.equals(uuid) || anchor2.equals(uuid))
+                .toList();
+        assertEquals(List.of(anchor1, anchor2), bodyMarks);
+
+        PrintPubTextRunElement manIndex = scientificIndexEntries(layout).stream()
+                .filter(e -> e.getRuns().stream()
+                        .anyMatch(r -> r.text != null && r.text.contains("Abies balsamea")))
+                .findFirst()
+                .orElseThrow();
+
+        List<UUID> pageRefs = manIndex.getRuns().stream()
+                .filter(r -> r.type == RunType.PAGE_REFERENCE)
+                .map(r -> r.uuid)
+                .toList();
+        assertEquals(List.of(anchor1, anchor2), pageRefs);
+        assertTrue(manIndex.getRuns().stream().anyMatch(r -> r.type == RunType.TEXT && ", ".equals(r.text)));
+    }
+
+    @Test
+    public void sameMisappliedNameTwiceUnderOneTaxonGetsDistinctAnchors() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+
+        PrintPubConceptRelationDTO manSensuA = new PrintPubConceptRelationDTO();
+        manSensuA.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        manSensuA.taggedLabel = List.of(
+                TaggedText.NewInstance(TagEnum.name, "Abies balsamea"),
+                TaggedText.NewInstance(TagEnum.separator, " sensu "),
+                TaggedText.NewInstance(TagEnum.authors, "Auct. A"));
+
+        PrintPubConceptRelationDTO manSensuB = new PrintPubConceptRelationDTO();
+        manSensuB.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
+        manSensuB.taggedLabel = List.of(
+                TaggedText.NewInstance(TagEnum.name, "Abies balsamea"),
+                TaggedText.NewInstance(TagEnum.separator, " sensu "),
+                TaggedText.NewInstance(TagEnum.authors, "Auct. B"));
+
+        taxon.conceptRelations.add(manSensuA);
+        taxon.conceptRelations.add(manSensuB);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeScientificNameIndex(true)
+                        .build());
+
+        UUID anchor0 = PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON_UUID, 0);
+        UUID anchor1 = PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON_UUID, 1);
+
+        List<UUID> bodyMarks = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .flatMap(e -> e.getRuns().stream())
+                .filter(r -> r.type == RunType.REFERENCE_MARK)
+                .map(r -> r.uuid)
+                .filter(uuid -> anchor0.equals(uuid) || anchor1.equals(uuid))
+                .toList();
+        assertEquals(List.of(anchor0, anchor1), bodyMarks);
+
+        PrintPubTextRunElement manIndex = scientificIndexEntries(layout).stream()
+                .filter(e -> e.getRuns().stream()
+                        .anyMatch(r -> r.text != null && r.text.contains("Abies balsamea")))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of(anchor0, anchor1), manIndex.getRuns().stream()
+                .filter(r -> r.type == RunType.PAGE_REFERENCE)
+                .map(r -> r.uuid)
+                .toList());
     }
 
     @Test
@@ -634,7 +744,7 @@ public class PrintPubDocumentBuilderTest {
 
     private static PrintPubTaxonSummaryDTO acceptedTaxon() {
         PrintPubTaxonSummaryDTO taxon = new PrintPubTaxonSummaryDTO();
-        taxon.uuid = UUID.randomUUID();
+        taxon.uuid = TAXON_UUID;
         taxon.nameDTO = nameDto(ACCEPTED_UUID, "Abies alba");
         taxon.nameDTO.headingLevel = PrintPubTaxonHeadingLevel.LOWER;
         return taxon;

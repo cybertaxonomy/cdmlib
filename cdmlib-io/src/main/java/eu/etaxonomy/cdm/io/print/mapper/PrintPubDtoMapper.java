@@ -461,8 +461,9 @@ public class PrintPubDtoMapper {
         }
 
         PrintPubNameDTO originalDto = new PrintPubNameDTO();
-        // Point to the corrected name so the index page reference matches the body mark
-        originalDto.uuid = nameDto.uuid != null ? nameDto.uuid : name.getUuid();
+        // Own identity for index grouping; page anchors are taken from the corrected
+        // name's occurrences when the document index is built.
+        originalDto.uuid = originalSpelling.getUuid();
         originalDto.taggedNameList = originalSpelling.getTaggedName();
         originalDto.scientificName = TaggedTextFormatter.createString(originalSpelling.getTaggedName());
 

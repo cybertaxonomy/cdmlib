@@ -31,9 +31,8 @@ public class PrintPubNameDTO {
 
     /**
      * Original spellings from the name's nomenclatural source
-     * ({@code nameUsedInSource}). Used for the scientific name index;
-     * {@link #uuid} on each entry points to the corrected name for page
-     * backlinks.
+     * ({@code nameUsedInSource}). Used for the scientific name index; page
+     * backlinks reuse the corrected name's occurrence anchors.
      */
     public List<PrintPubNameDTO> originalSpellings = new ArrayList<>();
 

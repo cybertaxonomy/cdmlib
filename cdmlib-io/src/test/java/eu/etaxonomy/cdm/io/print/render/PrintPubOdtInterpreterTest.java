@@ -77,6 +77,39 @@ public class PrintPubOdtInterpreterTest {
         assertEquals("1", extractReferenceRefText(contentXml, refIdx));
     }
 
+    @Test
+    public void multiplePageReferencesResolveToDistinctMarks() throws Exception {
+
+        UUID anchor1 = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID anchor2 = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+        PrintPubOdtInterpreter interpreter = new PrintPubOdtInterpreter();
+
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.REFERENCE_MARK, anchor1),
+                new Run(RunType.ITALIC, "Abies balsamea")
+        )));
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.REFERENCE_MARK, anchor2),
+                new Run(RunType.ITALIC, "Abies balsamea")
+        )));
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.ITALIC, "Abies balsamea"),
+                new Run(RunType.TEXT, "..."),
+                new Run(RunType.PAGE_REFERENCE, anchor1),
+                new Run(RunType.TEXT, ", "),
+                new Run(RunType.PAGE_REFERENCE, anchor2)
+        )));
+
+        String contentXml = readContentXml(interpreter.getResultBytes());
+
+        assertTrue(contentXml.contains("text:name=\"" + anchor1 + "\""), contentXml);
+        assertTrue(contentXml.contains("text:name=\"" + anchor2 + "\""), contentXml);
+        assertTrue(contentXml.contains("text:ref-name=\"" + anchor1 + "\""), contentXml);
+        assertTrue(contentXml.contains("text:ref-name=\"" + anchor2 + "\""), contentXml);
+        assertEquals(2, contentXml.split("<text:reference-ref", -1).length - 1);
+    }
+
     private static String extractReferenceRefText(String xml, int refIdx) {
         int openEnd = xml.indexOf('>', refIdx);
         int close = xml.indexOf("</text:reference-ref>", openEnd);
