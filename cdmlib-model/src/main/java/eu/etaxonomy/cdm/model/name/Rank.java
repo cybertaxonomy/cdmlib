@@ -872,7 +872,11 @@ public class Rank extends DefinedTermBase<Rank> {
      */
     public static Rank getRankByLatinName(String rankName, boolean useUnknown)
             throws UnknownCdmTypeException{
-        if (rankName.equalsIgnoreCase("Regnum")){ return Rank.KINGDOM();
+
+        if (rankName == null) {
+            if (logger.isInfoEnabled()){logger.info("Rank name not given. Rank 'UNKNOWN_RANK' created instead");}
+            return Rank.UNKNOWN_RANK();
+        }else if (rankName.equalsIgnoreCase("Regnum")){ return Rank.KINGDOM();
         }else if (rankName.equalsIgnoreCase("Subregnum")){ return Rank.SUBKINGDOM();
         }else if (rankName.equalsIgnoreCase("Phylum")){ return Rank.PHYLUM();
         }else if (rankName.equalsIgnoreCase("Subphylum")){ return Rank.SUBPHYLUM();
