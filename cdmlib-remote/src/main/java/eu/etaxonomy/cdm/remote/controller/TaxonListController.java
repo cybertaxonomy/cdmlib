@@ -268,7 +268,7 @@ public class TaxonListController extends AbstractIdentifiableListController<Taxo
             @RequestParam(value = "query", required = true) String query,
             @RequestParam(value = "tree", required = false) UUID classificationUuid,
             @RequestParam(value = "subtree", required = false) UUID subtreeUuid,
-            @RequestParam(value = "area", required = false) Set<NamedArea> areas,
+            @RequestParam(value = "area", required = false) DefinedTermBaseList<NamedArea> areaList,
             @RequestParam(value = "pageIndex", required = false) Integer pageIndex,
             @RequestParam(value = "pageSize", required = false) Integer pageSize,
             @RequestParam(value = "doTaxa", required = false) Boolean doTaxa,
@@ -301,7 +301,7 @@ public class TaxonListController extends AbstractIdentifiableListController<Taxo
         config.setDoTaxaByCommonNames(doTaxaByCommonNames != null ? doTaxaByCommonNames : Boolean.FALSE );
         config.setMatchMode(matchMode != null ? matchMode : MatchMode.BEGINNING);
         config.setTaxonPropertyPath(getSimpleTaxonInitStrategy());
-        config.setNamedAreas(areas);
+        config.setNamedAreas(areaList != null ? new HashSet<>(areaList) : null);
         config.setDoIncludeAuthors(includeAuthors != null ? includeAuthors : Boolean.FALSE);
         config.setOrder(order);
 
