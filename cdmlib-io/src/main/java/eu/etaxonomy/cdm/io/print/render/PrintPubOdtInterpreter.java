@@ -303,11 +303,14 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
                 paragraph.appendChild(mark);
                 continue;
             } else if (run.type == PrintPubTextRunElement.RunType.PAGE_REFERENCE) {
+                // Must live inside the paragraph; LibreOffice resolves page numbers from
+                // text:reference-ref → text:reference-mark (set in the body via REFERENCE_MARK).
                 TextReferenceRefElement ref = new TextReferenceRefElement(contentDom);
                 ref.setTextRefNameAttribute(run.uuid.toString());
                 ref.setTextReferenceFormatAttribute("page");
-                ref.setTextContent("1"); // placeholder, freshly computed when opening / printing
-                textRoot.appendChild(ref);
+                ref.setTextContent("1"); // placeholder; updated when opening / updating fields
+                paragraph.appendChild(ref);
+                continue;
             }
 
             TextSpanElement span = contentDom.newOdfElement(TextSpanElement.class);
