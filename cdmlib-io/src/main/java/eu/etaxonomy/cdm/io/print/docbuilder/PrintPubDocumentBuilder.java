@@ -35,6 +35,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+import eu.etaxonomy.cdm.io.print.dto.PrintPubConceptRelationDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubFactDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubNameDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubSynonymDTO;
@@ -154,6 +155,8 @@ public class PrintPubDocumentBuilder {
             elements.addAll(renderSynonyms(request, citations, taxonDto));
         }
 
+        elements.addAll(renderConceptRelations(request, taxonDto));
+
         elements.addAll(renderTaxonFacts(request, taxonDto));
 
         return elements;
@@ -218,6 +221,49 @@ public class PrintPubDocumentBuilder {
         }
 
         return elements;
+    }
+
+    /**
+     * Misapplied names and pro parte synonyms: one paragraph per relation,
+     * using the pre-formatted {@link PrintPubConceptRelationDTO#taggedLabel}.
+     */
+    private List<IPrintPubDocumentElement> renderConceptRelations(PrintPubDocumentRequest request,
+            PrintPubTaxonSummaryDTO taxonDto) {
+
+        if (taxonDto.conceptRelations == null || taxonDto.conceptRelations.isEmpty()) {
+            return List.of();
+        }
+
+        List<IPrintPubDocumentElement> elements = new ArrayList<>();
+        PrintPubTextRole role = request.indentSynonyms() ? PrintPubTextRole.SYNONYM_INDENT
+                : PrintPubTextRole.SYNONYM;
+
+        for (PrintPubConceptRelationDTO relation : taxonDto.conceptRelations) {
+            List<Run> runs = conceptRelationRuns(relation);
+            if (!runs.isEmpty()) {
+                elements.add(new PrintPubTextRunElement(null, runs, role));
+            }
+        }
+
+        return elements;
+    }
+
+    private List<Run> conceptRelationRuns(PrintPubConceptRelationDTO relation) {
+
+        List<Run> runs = new ArrayList<>();
+
+        if (relation.nameDTO != null && relation.nameDTO.uuid != null) {
+            runs.add(new Run(RunType.REFERENCE_MARK, relation.nameDTO.uuid));
+        }
+
+        List<Run> labelRuns = runsFromTaggedName(relation.taggedLabel, FULL_TITLE_CACHE_TAGS);
+        if (!labelRuns.isEmpty()) {
+            runs.addAll(labelRuns);
+        } else if (relation.nameDTO != null && StringUtils.isNotBlank(relation.nameDTO.scientificName)) {
+            runs.add(new Run(RunType.TEXT, relation.nameDTO.scientificName.trim()));
+        }
+
+        return runs;
     }
 
     private void handleHomotypicGroup(PrintPubDocumentRequest request, PrintPubSynonymGroupDTO groupDto,
@@ -433,9 +479,13 @@ public class PrintPubDocumentBuilder {
         }
 
         return taxonDtos.stream().filter(Objects::nonNull)
-                .flatMap(taxon -> Stream.concat(Stream.ofNullable(taxon.nameDTO), synonymScientificNameDtos(taxon)))
+                .flatMap(taxon -> Stream.concat(
+                        Stream.concat(Stream.ofNullable(taxon.nameDTO), synonymScientificNameDtos(taxon)),
+                        conceptRelationScientificNameDtos(taxon)))
                 .distinct()
-                .sorted((n1, n2) -> String.CASE_INSENSITIVE_ORDER.compare(n1.scientificName, n2.scientificName));
+                .sorted((n1, n2) -> String.CASE_INSENSITIVE_ORDER.compare(
+                        n1.scientificName == null ? "" : n1.scientificName,
+                        n2.scientificName == null ? "" : n2.scientificName));
     }
 
     private Stream<PrintPubNameDTO> synonymScientificNameDtos(PrintPubTaxonSummaryDTO taxon) {
@@ -454,6 +504,18 @@ public class PrintPubDocumentBuilder {
 
         return groupSet.stream().filter(group -> group.synonyms != null).flatMap(group -> group.synonyms.stream())
                 .map(synonym -> synonym.nameDTO);
+    }
+
+    private Stream<PrintPubNameDTO> conceptRelationScientificNameDtos(PrintPubTaxonSummaryDTO taxon) {
+
+        if (taxon.conceptRelations == null) {
+            return Stream.empty();
+        }
+
+        return taxon.conceptRelations.stream()
+                .map(relation -> relation.nameDTO)
+                .filter(Objects::nonNull)
+                .filter(name -> name.uuid != null || StringUtils.isNotBlank(name.scientificName));
     }
 
     protected List<IPrintPubDocumentElement> buildCommonNameIndex(PrintPubExportState state) {
@@ -661,7 +723,11 @@ public class PrintPubDocumentBuilder {
     }
 
     private boolean needsSpaceBefore(String text) {
-        return !text.startsWith(",") && !text.startsWith(";") && !text.startsWith(")");
+        // Separators from TaxonRelationshipFormatter often already include a leading space
+        return !Character.isWhitespace(text.charAt(0))
+                && !text.startsWith(",")
+                && !text.startsWith(";")
+                && !text.startsWith(")");
     }
 
     private record SynonymModel(List<Run> runs, List<IPrintPubDocumentElement> additionalElements) {

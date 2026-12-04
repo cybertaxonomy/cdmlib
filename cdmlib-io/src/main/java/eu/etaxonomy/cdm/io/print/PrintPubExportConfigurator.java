@@ -39,6 +39,7 @@ public class PrintPubExportConfigurator
 
     // 1. Taxonomic Scope & Concepts
     private boolean includeMisappliedNames = true;
+    private boolean includeProParteSynonyms = true;
     private boolean includeTaxonomicConceptReference = true; // "Secundum" for accepted taxa
     private boolean includeSynonymConceptReference = false; // "Secundum" for synonyms
     private boolean oneLinePerHomotypicGroup = true;
@@ -154,6 +155,14 @@ public class PrintPubExportConfigurator
 
     public void setIncludeMisappliedNames(boolean includeMisappliedNames) {
         this.includeMisappliedNames = includeMisappliedNames;
+    }
+
+    public boolean isIncludeProParteSynonyms() {
+        return includeProParteSynonyms;
+    }
+
+    public void setIncludeProParteSynonyms(boolean includeProParteSynonyms) {
+        this.includeProParteSynonyms = includeProParteSynonyms;
     }
 
     public boolean isIncludeTaxonomicConceptReference() {

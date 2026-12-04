@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 import eu.etaxonomy.cdm.api.service.name.TypeDesignationGroupContainer;
 import eu.etaxonomy.cdm.api.service.name.TypeDesignationGroupContainerFormatter;
 import eu.etaxonomy.cdm.format.reference.OriginalSourceFormatter;
+import eu.etaxonomy.cdm.format.taxon.TaxonRelationshipFormatter;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator.FeatureSortMode;
@@ -33,6 +34,7 @@ import eu.etaxonomy.cdm.io.print.compare.IPrintPubFeatureOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFactOrderStrategyResolver;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFeatureKey;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFeatureOrderStrategyResolver;
+import eu.etaxonomy.cdm.io.print.dto.PrintPubConceptRelationDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubFactDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubFactDTO.PrintPubFactKind;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubNameDTO;
@@ -65,6 +67,7 @@ import eu.etaxonomy.cdm.model.taxon.SecundumSource;
 import eu.etaxonomy.cdm.model.taxon.Synonym;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
+import eu.etaxonomy.cdm.model.taxon.TaxonRelationship;
 import eu.etaxonomy.cdm.model.term.IdentifierType;
 import eu.etaxonomy.cdm.strategy.cache.HTMLTagRules;
 import eu.etaxonomy.cdm.strategy.cache.TagEnum;
@@ -80,6 +83,7 @@ import eu.etaxonomy.cdm.strategy.cache.TaggedTextFormatter;
  * <ul>
  * <li>accepted-taxon mapping,</li>
  * <li>synonym mapping,</li>
+ * <li>misapplied names and pro parte synonyms,</li>
  * <li>type rendering,</li>
  * <li>factual-data extraction.</li>
  * </ul>
@@ -133,6 +137,8 @@ public class PrintPubDtoMapper {
             taxonDto.homotypicSynonymGroup = new PrintPubSynonymGroupDTO();
             extractTypes(state, taxon.getName().getHomotypicalGroup(), taxonDto.homotypicSynonymGroup);
         }
+
+        extractConceptRelations(state, taxon, taxonDto);
 
         if (state.getConfig().isDoFactualData()) {
             extractDescriptionData(state, taxon, taxonDto);
@@ -291,6 +297,89 @@ public class PrintPubDtoMapper {
             taxonDto.heterotypicSynonymGroups.add(heterotypicGroupDTO);
 
             extractSynonymGroup(state, group, groupSynonyms, heterotypicGroupDTO);
+        }
+    }
+
+    /**
+     * Misapplied names and pro parte / partial synonyms, analogous to
+     * {@code TaxonPageDtoLoader#loadConceptRelations}.
+     */
+    private void extractConceptRelations(PrintPubExportState state, Taxon taxon, PrintPubTaxonSummaryDTO taxonDto) {
+
+        PrintPubExportConfigurator config = state.getConfig();
+        TaxonRelationshipFormatter formatter = TaxonRelationshipFormatter.INSTANCE();
+        List<Language> languages = List.of(Language.DEFAULT());
+        List<PrintPubConceptRelationDTO> relations = new ArrayList<>();
+
+        if (config.isIncludeMisappliedNames()) {
+            for (TaxonRelationship rel : taxon.getMisappliedNameRelations()) {
+                addConceptRelation(state, formatter, languages, relations, rel);
+            }
+        }
+
+        if (config.isIncludeProParteSynonyms()) {
+            for (TaxonRelationship rel : taxon.getProParteAndPartialSynonymRelations()) {
+                addConceptRelation(state, formatter, languages, relations, rel);
+            }
+        }
+
+        relations.sort(Comparator.comparing(
+                dto -> dto.nameDTO.scientificName == null ? "" : dto.nameDTO.scientificName,
+                String.CASE_INSENSITIVE_ORDER));
+
+        taxonDto.conceptRelations = relations;
+    }
+
+    private void addConceptRelation(PrintPubExportState state, TaxonRelationshipFormatter formatter,
+            List<Language> languages, List<PrintPubConceptRelationDTO> relations, TaxonRelationship rel) {
+
+        if (rel == null) {
+            return;
+        }
+
+        boolean inverse = true;
+        boolean withoutName = false;
+        List<TaggedText> tags = formatter.getTaggedText(rel, inverse, languages, withoutName);
+
+        if (tags == null || tags.isEmpty()) {
+            return;
+        }
+
+        Taxon relatedTaxon = HibernateProxyHelper.deproxy(rel.getFromTaxon());
+        if (relatedTaxon == null) {
+            return;
+        }
+
+        PrintPubConceptRelationDTO dto = new PrintPubConceptRelationDTO();
+        dto.taggedLabel = new ArrayList<>(tags);
+
+        TaxonName relatedName = HibernateProxyHelper.deproxy(relatedTaxon.getName());
+        if (relatedName != null) {
+            dto.nameDTO.uuid = relatedName.getUuid();
+            dto.nameDTO.taggedNameList = relatedName.getTaggedName();
+            dto.nameDTO.scientificName = TaggedTextFormatter.createString(relatedName.getTaggedName());
+            extractIdentifiers(relatedName, dto.nameDTO);
+            bibliographyCollector.collectSynonymNameSources(state, relatedName);
+        } else if (StringUtils.isNotBlank(relatedTaxon.getTitleCache())) {
+            dto.nameDTO.scientificName = relatedTaxon.getTitleCache();
+        }
+
+        collectConceptRelationReferences(state, rel, relatedTaxon);
+
+        relations.add(dto);
+    }
+
+    private void collectConceptRelationReferences(PrintPubExportState state, TaxonRelationship rel,
+            Taxon relatedTaxon) {
+
+        if (relatedTaxon.getSec() != null) {
+            state.addReference(HibernateProxyHelper.deproxy(relatedTaxon.getSec()),
+                    PrintPubReferenceSourceType.CONCEPT_RELATION_SEC);
+        }
+
+        if (rel.getCitation() != null) {
+            state.addReference(HibernateProxyHelper.deproxy(rel.getCitation()),
+                    PrintPubReferenceSourceType.CONCEPT_RELATION_SOURCE);
         }
     }
 
