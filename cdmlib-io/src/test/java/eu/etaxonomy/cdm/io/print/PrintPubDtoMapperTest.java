@@ -15,6 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -403,6 +406,36 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         assertEquals(2, taxonDto.facts.size());
         assertTrue(taxonDto.facts.stream().anyMatch(f -> "Grows on limestone".equals(f.text)));
         assertTrue(taxonDto.facts.stream().anyMatch(f -> "Open woodland".equals(f.text)));
+    }
+
+    /**
+     * Feature-tree filtering/ordering lives in the mapper (see #10998); facts whose
+     * feature is absent from the order index are dropped, remaining facts follow the index.
+     */
+    @Test
+    public void testMapNodeToDto_FeatureTreeFiltersAndOrdersFacts() {
+
+        TaxonDescription factSet = taxonNode.getTaxon().getDescriptions().iterator().next();
+        TextData ecology = TextData.NewInstance(Feature.ECOLOGY(), "Grows on limestone", Language.DEFAULT(), null);
+        TextData habitat = TextData.NewInstance(Feature.HABITAT(), "Open woodland", Language.DEFAULT(), null);
+        TextData description = TextData.NewInstance(Feature.DESCRIPTION(), "Tall tree", Language.DEFAULT(), null);
+        factSet.addElement(ecology);
+        factSet.addElement(habitat);
+        factSet.addElement(description);
+
+        UUID habitatUuid = Feature.HABITAT().getUuid();
+        UUID ecologyUuid = Feature.ECOLOGY().getUuid();
+
+        config.setFeatureSortMode(PrintPubExportConfigurator.FeatureSortMode.FEATURE_TREE);
+        config.setFactSortMode(PrintPubExportConfigurator.FactSortMode.ALPHABETICAL);
+        state.setFeatureOrderIndex(Map.of(habitatUuid, 0, ecologyUuid, 1));
+
+        PrintPubTaxonSummaryDTO taxonDto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        assertEquals(2, taxonDto.facts.size());
+        assertEquals(List.of(habitatUuid, ecologyUuid),
+                taxonDto.facts.stream().map(f -> f.featureUuid).toList());
+        assertTrue(taxonDto.facts.stream().noneMatch(f -> "Tall tree".equals(f.text)));
     }
 
     @Test
