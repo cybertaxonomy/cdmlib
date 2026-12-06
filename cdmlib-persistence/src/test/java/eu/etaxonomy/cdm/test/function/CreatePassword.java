@@ -36,7 +36,7 @@ public class CreatePassword {
     public static void main(String[] args) {
         System.out.println("CreatePassword gestartet.");
         CreatePassword cp = new CreatePassword();
-//        cp.createBCryptPassword();
-        cp.createMd5Password();
+        cp.createBCryptPassword();
+//        cp.createMd5Password();
     }
 }

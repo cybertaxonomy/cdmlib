@@ -75,7 +75,7 @@
 
       <programlisting>&lt;security:authentication-manager alias="authenticationManager"/&gt;
    
-&lt;bean id="daoAuthenticationProvider" class="eu.etaxonomy.cdm.api.security.CdmDaoAuthenticationProvider"&gt;
+&lt;bean id="daoAuthenticationProvider" class="org.springframework.security.authentication.dao.DaoAuthenticationProvider"&gt;
   &lt;security:custom-authentication-provider/&gt;
   &lt;property name="userDetailsService" ref="userService"/&gt;
   &lt;property name="passwordEncoder" ref="passwordEncoder"/&gt;
@@ -88,7 +88,7 @@
       <para>In the case of web applications, application developers will
       probably want to authenticate users transparently, using the servlet
       filter provided by spring security. For desktop applications, you can
-      also authenticate a user programatically:</para>
+      also authenticate a user programmatically:</para>
 
       <programlisting>UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken("<emphasis>username</emphasis>","<emphasis>password</emphasis>");
 authenticationManager.authenticate(token);</programlisting>

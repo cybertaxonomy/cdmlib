@@ -214,7 +214,6 @@ public class RegistrationServiceTest extends CdmServicesTransactionalSpringInteg
     public void testPageByNameUUID(){
 
         OrderHint orderBySpecificIdentifier = new OrderHint("specificIdentifier", SortOrder.ASCENDING);
-        OrderHint orderById = new OrderHint("id", SortOrder.ASCENDING);
 
         repo.authenticate("user1", "00000");
 

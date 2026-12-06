@@ -1183,34 +1183,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
     }
 
-    @Test
-    @CdmDataSet
-    public void testUpgradeMd5Password(){
-
-        int partEditorId = 5;
-        User partEditor = userService.find(partEditorId);
-        assertEquals("{md5}41af8a6dac9f86b1081aa5840df75a53", partEditor.getPassword());
-
-        Authentication auth = authenticationManager.authenticate(tokenForPartEditor);
-        assertTrue(auth.isAuthenticated());
-
-        partEditor = userService.find(partEditorId);
-        //not necessarily required, may also become false in future
-//        assertEquals("{md5}41af8a6dac9f86b1081aa5840df75a53", partEditor.getPassword(), "Password not yet changed in old session");
-//        testIsMd5Password(partEditor, true);
-
-        //new session
-        commitAndStartNewTransaction();
-        partEditor = userService.find(partEditorId);
-        testIsMd5Password(partEditor, false);
-        auth = authenticationManager.authenticate(tokenForPartEditor);
-        assertTrue(auth.isAuthenticated());
-    }
-
-    private void testIsMd5Password(User partEditor, boolean expectedValue) {
-        assertEquals(expectedValue, partEditor.getPassword().startsWith("{md5}"));
-    }
-
     @Override
     public void createTestDataSet() throws FileNotFoundException {}
 
