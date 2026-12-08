@@ -70,6 +70,9 @@ public class PrintPubExportResultProcessor {
 		if (format == PrintPubOutputFormat.PDF) {
 			return new PrintPubPdfInterpreter();
 		}
+		if (format == PrintPubOutputFormat.DOCX) {
+			return new PrintPubDocxInterpreter();
+		}
 		return new PrintPubOdtInterpreter();
 	}
 }

@@ -14,7 +14,8 @@ package eu.etaxonomy.cdm.io.print;
 public enum PrintPubOutputFormat {
 
     ODT("odt"),
-    PDF("pdf");
+    PDF("pdf"),
+    DOCX("docx");
 
     private final String fileExtension;
 
