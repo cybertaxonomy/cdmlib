@@ -249,7 +249,7 @@ public abstract class TaxonBase
     }
 
     /**
-     * Returns the default status for the according subclas.
+     * Returns the default status for the according subclass.
      * E.g. "Accepted" for a Taxon.
      */
     protected abstract @NotNull TaxonStatus getDefaultStatus();
