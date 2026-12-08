@@ -58,6 +58,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 
 /**
  * Document interpreter rendering Print/Publication output as DOCX via docx4j.
@@ -68,7 +69,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
 public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
 
     private static final long INDEX_TAB_POS_TWIPS = 4536L; // ~8 cm
-    private static final long HANGING_INDENT_TWIPS = 567L; // ~1 cm
+    private static final long HANGING_INDENT_TWIPS = 567L; // ~1 cm (bibliography)
     private static final long SMALL_HANGING_TWIPS = 284L; // ~0.5 cm
 
     private final ObjectFactory factory = Context.getWmlObjectFactory();
@@ -392,17 +393,31 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
             return withHangingIndent(SMALL_HANGING_TWIPS);
         case TYPE_DESIGNATION_INDENT:
         case SYNONYM_INDENT:
+            return withBlockAndMarkerHanging();
         case BIBLIOGRAPHY:
             return withHangingIndent(HANGING_INDENT_TWIPS);
         case SCIENTIFIC_NAME_INDEX:
             return withIndexTab();
         case TYPE_DESIGNATION:
         case SYNONYM:
+            return withHangingIndent(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS);
         case FACT_GROUP:
         case BODY:
         default:
             return null;
         }
+    }
+
+    /**
+     * First line at block indent; wrapped lines hang past the homotypy marker.
+     */
+    private PPr withBlockAndMarkerHanging() {
+        PPr pPr = factory.createPPr();
+        Ind ind = factory.createPPrBaseInd();
+        ind.setLeft(BigInteger.valueOf(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS));
+        ind.setHanging(BigInteger.valueOf(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS));
+        pPr.setInd(ind);
+        return pPr;
     }
 
     private PPr withIndexTab() {

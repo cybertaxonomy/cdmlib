@@ -46,6 +46,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
+import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 
 /**
  * Document interpreter rendering Print/Publication output as ODT.
@@ -139,32 +140,34 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         factGroup.setProperty(OdfParagraphProperties.TextIndent, "-0.5cm");
 
         // ---------- TYPE DESIGNATIONS ----------
+        // Same hanging metric as synonyms where first-line depth matches.
 
         OdfStyle typeDesignation = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignation.setStyleNameAttribute("PrintPubTypeDesignation");
-        typeDesignation.setProperty(OdfParagraphProperties.MarginLeft, "0cm");
-        typeDesignation.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        typeDesignation.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        typeDesignation.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
 
         OdfStyle typeDesignationIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationIndent.setStyleNameAttribute("PrintPubTypeDesignationIndent");
-        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, "0.8cm");
-        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "-0.8cm");
+        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
+        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
 
         // ---------- SYNONYMS ----------
+        // Hanging indent past "= "/"≡ "/"− " so wraps align under the name text.
 
         OdfStyle synonym = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         synonym.setStyleNameAttribute("PrintPubSynonym");
-        synonym.setProperty(OdfParagraphProperties.MarginLeft, "0cm");
-        synonym.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        synonym.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        synonym.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
 
         OdfStyle synonymIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         synonymIndent.setStyleNameAttribute("PrintPubSynonymIndent");
-        synonymIndent.setProperty(OdfParagraphProperties.MarginLeft, "0.8cm");
-        synonymIndent.setProperty(OdfParagraphProperties.TextIndent, "-0.8cm");
+        synonymIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
+        synonymIndent.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
 
         // ---------- SCIENTIFIC NAME INDEX (dot leaders) ----------
 

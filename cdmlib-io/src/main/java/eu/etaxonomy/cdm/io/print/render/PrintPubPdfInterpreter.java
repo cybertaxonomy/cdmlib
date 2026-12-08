@@ -43,6 +43,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 
 /**
  * Document interpreter rendering Print/Publication output as PDF via iText 5.
@@ -53,7 +54,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
  */
 public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
 
-    private static final float INDENT_CM = 28.35f * 0.8f; // ~0.8 cm in points
+    private static final float INDENT_CM = PrintPubLayoutMetrics.BLOCK_INDENT_PT;
     private static final float COLUMN_GAP = 12f;
 
     private final Document document;
@@ -327,8 +328,9 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             break;
         case TYPE_DESIGNATION_INDENT:
         case SYNONYM_INDENT:
-            paragraph.setIndentationLeft(INDENT_CM);
-            paragraph.setFirstLineIndent(-INDENT_CM);
+            // First line at block indent; wraps under text after the homotypy marker.
+            paragraph.setIndentationLeft(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_PT);
+            paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.MARKER_HANGING_PT);
             break;
         case BIBLIOGRAPHY:
             paragraph.setIndentationLeft(INDENT_CM);
@@ -342,6 +344,9 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             break;
         case TYPE_DESIGNATION:
         case SYNONYM:
+            paragraph.setIndentationLeft(PrintPubLayoutMetrics.MARKER_HANGING_PT);
+            paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.MARKER_HANGING_PT);
+            break;
         case FACT_GROUP:
         case BODY:
         default:
