@@ -559,6 +559,35 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void appendicesAreNumberedOnlyWhenMoreThanOneIsPresent() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        taxon.nameDTO.wfoIds = List.of("WFO-0000001");
+
+        List<IPrintPubDocumentElement> both = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeAppendix(true)
+                        .includeEmptyIds(true)
+                        .includeWfoId(true)
+                        .includeStatisticsAppendix(true)
+                        .build());
+
+        assertTrue(indexOfSection(both, "Appendix 1: Digital Identifiers") > 0);
+        assertTrue(indexOfSection(both, "Appendix 2: Statistics") > 0);
+        assertEquals(-1, indexOfSection(both, "Appendix: Digital Identifiers"));
+        assertEquals(-1, indexOfSection(both, "Appendix: Statistics"));
+
+        List<IPrintPubDocumentElement> onlyStats = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeStatisticsAppendix(true)
+                        .build());
+        assertTrue(indexOfSection(onlyStats, "Appendix: Statistics") > 0);
+        assertEquals(-1, indexOfSection(onlyStats, "Appendix 1: Statistics"));
+    }
+
+    @Test
     public void statisticsAppendixShowsTotalsAndOmitsZeroOptionalCounts() {
 
         PrintPubTaxonSummaryDTO taxon = taxonWithSynonyms();

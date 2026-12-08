@@ -99,12 +99,23 @@ public class PrintPubDocumentBuilder {
             elements.addAll(buildCommonNameIndex(request.taxa()));
         }
 
+        List<List<IPrintPubDocumentElement>> appendices = new ArrayList<>();
         if (request.includeIdentifierAppendix()) {
-            elements.addAll(buildIdentifierAppendix(request));
+            List<IPrintPubDocumentElement> identifierAppendix = buildIdentifierAppendix(request);
+            if (!identifierAppendix.isEmpty()) {
+                appendices.add(identifierAppendix);
+            }
         }
-
         if (request.includeStatisticsAppendix()) {
-            elements.addAll(buildStatisticsAppendix(request));
+            List<IPrintPubDocumentElement> statisticsAppendix = buildStatisticsAppendix(request);
+            if (!statisticsAppendix.isEmpty()) {
+                appendices.add(statisticsAppendix);
+            }
+        }
+        boolean numberAppendices = appendices.size() > 1;
+        int appendixNumber = 1;
+        for (List<IPrintPubDocumentElement> appendix : appendices) {
+            elements.addAll(withAppendixNumber(appendix, numberAppendices ? appendixNumber++ : null));
         }
 
         return List.copyOf(elements);
@@ -729,8 +740,9 @@ public class PrintPubDocumentBuilder {
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
 
+        List<IPrintPubDocumentElement> elements = new ArrayList<>();
         elements.add(new PrintPubPageBreakElement());
-        elements.add(new PrintPubSectionHeaderElement("Appendix: Digital Identifiers", 1));
+        elements.add(new PrintPubSectionHeaderElement(appendixTitle("Digital Identifiers"), 1));
         elements.addAll(rows);
 
         return elements;
@@ -747,7 +759,7 @@ public class PrintPubDocumentBuilder {
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
         elements.add(new PrintPubPageBreakElement());
-        elements.add(new PrintPubSectionHeaderElement("Appendix: Statistics", 1));
+        elements.add(new PrintPubSectionHeaderElement(appendixTitle("Statistics"), 1));
 
         if (request.statisticsByRank()) {
             elements.add(new PrintPubSectionHeaderElement("Overall", 2));
@@ -970,6 +982,43 @@ public class PrintPubDocumentBuilder {
         }
 
         line.append(label).append(": ").append(joinValuesOrDash(values));
+    }
+
+    /**
+     * Unnumbered appendix heading used while building; numbering is applied later
+     * when more than one appendix is present.
+     */
+    private static String appendixTitle(String name) {
+        return "Appendix: " + name;
+    }
+
+    /**
+     * When {@code number} is non-null, rewrites the level-1 appendix header to
+     * {@code Appendix N: …}. Otherwise returns {@code appendix} unchanged.
+     */
+    private static List<IPrintPubDocumentElement> withAppendixNumber(
+            List<IPrintPubDocumentElement> appendix, Integer number) {
+
+        if (number == null || appendix.isEmpty()) {
+            return appendix;
+        }
+
+        List<IPrintPubDocumentElement> numbered = new ArrayList<>(appendix.size());
+        boolean replaced = false;
+        for (IPrintPubDocumentElement element : appendix) {
+            if (!replaced && element instanceof PrintPubSectionHeaderElement header && header.getLevel() == 1) {
+                String title = header.getTitle();
+                if (title != null && title.startsWith("Appendix: ")) {
+                    numbered.add(new PrintPubSectionHeaderElement(
+                            "Appendix " + number + ": " + title.substring("Appendix: ".length()),
+                            header.getLevel()));
+                    replaced = true;
+                    continue;
+                }
+            }
+            numbered.add(element);
+        }
+        return numbered;
     }
 
     private String joinValuesOrDash(List<String> values) {
