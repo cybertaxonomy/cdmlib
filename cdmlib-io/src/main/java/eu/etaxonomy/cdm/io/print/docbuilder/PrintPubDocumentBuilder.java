@@ -740,7 +740,6 @@ public class PrintPubDocumentBuilder {
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
 
-        List<IPrintPubDocumentElement> elements = new ArrayList<>();
         elements.add(new PrintPubPageBreakElement());
         elements.add(new PrintPubSectionHeaderElement(appendixTitle("Digital Identifiers"), 1));
         elements.addAll(rows);
