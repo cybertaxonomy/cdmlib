@@ -214,7 +214,8 @@ public class PrintPubDocumentBuilder {
         }
 
         if (StringUtils.isNotBlank(taxonDto.secReferenceCitation)) {
-            runs.add(new Run(RunType.TEXT, ACC_SEC_MARKER + taxonDto.secReferenceCitation));
+            runs.add(new Run(RunType.TEXT, ACC_SEC_MARKER));
+            runs.addAll(htmlRuns(taxonDto.secReferenceCitation));
         }
 
         return new PrintPubTextRunElement(null, runs, taxonNameRole(nameDto));
@@ -365,17 +366,18 @@ public class PrintPubDocumentBuilder {
             prefix = HOMOTYPIC_MARKER;
         }
 
-        String synSecPart = "";
+        boolean newLine = !firstInGroup && !oneLinePerHomotypicGroup;
+
+        List<Run> runs = synonymRuns(synonym, prefix, newLine, taxonUuid, anchors);
 
         if (request.includeSynonymConceptReferences() && StringUtils.isNotBlank(synonym.secReference)) {
             String citationSuffix = citations.incrementShortCitation(synonym.secReference);
-
-            synSecPart = SYN_SEC_MARKER + synonym.secReference + citationSuffix;
+            runs.add(new Run(RunType.TEXT, SYN_SEC_MARKER));
+            runs.addAll(htmlRuns(synonym.secReference));
+            if (StringUtils.isNotEmpty(citationSuffix)) {
+                runs.add(new Run(RunType.TEXT, citationSuffix));
+            }
         }
-
-        boolean newLine = !firstInGroup && !oneLinePerHomotypicGroup;
-
-        List<Run> runs = synonymRuns(synonym, prefix, synSecPart, newLine, taxonUuid, anchors);
 
         List<IPrintPubDocumentElement> additionalElements = new ArrayList<>();
 
@@ -450,7 +452,19 @@ public class PrintPubDocumentBuilder {
             runs.addAll(factRuns);
 
             if (hasCitations) {
-                runs.add(new Run(RunType.TEXT, " [" + String.join("; ", fact.citations) + "]"));
+                runs.add(new Run(RunType.TEXT, " ["));
+                boolean firstCitation = true;
+                for (String citation : fact.citations) {
+                    if (StringUtils.isBlank(citation)) {
+                        continue;
+                    }
+                    if (!firstCitation) {
+                        runs.add(new Run(RunType.TEXT, "; "));
+                    }
+                    firstCitation = false;
+                    runs.addAll(htmlRuns(citation));
+                }
+                runs.add(new Run(RunType.TEXT, "]"));
             }
         }
 
@@ -933,9 +947,12 @@ public class PrintPubDocumentBuilder {
 
             first = false;
 
-            RunType type = taggedText.getType() == TagEnum.name ? RunType.ITALIC : RunType.TEXT;
-
-            runs.add(new Run(type, text));
+            if (taggedText.getType() == TagEnum.name) {
+                runs.add(new Run(RunType.ITALIC, text));
+            } else {
+                // Secundum / other reference text may contain HTML (<i>, <b>, …).
+                runs.addAll(htmlRuns(text));
+            }
         }
 
         return runs;
@@ -971,7 +988,7 @@ public class PrintPubDocumentBuilder {
         return runs;
     }
 
-    private List<Run> synonymRuns(PrintPubSynonymDTO synonym, String prefix, String suffix, boolean newLine,
+    private List<Run> synonymRuns(PrintPubSynonymDTO synonym, String prefix, boolean newLine,
             UUID taxonUuid, OccurrenceAnchorFactory anchors) {
 
         List<Run> runs = new ArrayList<>();
@@ -990,14 +1007,15 @@ public class PrintPubDocumentBuilder {
         if (!nameRuns.isEmpty()) {
             runs.addAll(nameRuns);
         } else if (StringUtils.isNotBlank(synonym.titleCache)) {
-            runs.add(new Run(RunType.TEXT, synonym.titleCache.trim()));
-        }
-
-        if (StringUtils.isNotEmpty(suffix)) {
-            runs.add(new Run(RunType.TEXT, suffix));
+            runs.addAll(htmlRuns(synonym.titleCache.trim()));
         }
 
         return runs;
+    }
+
+    private static List<Run> htmlRuns(String htmlOrPlain) {
+        return PrintPubNonNestedHtmlTokenConverter
+                .toRuns(PrintPubNonNestedHtmlTokenizer.tokenize(htmlOrPlain));
     }
 
     private boolean hasValues(List<String> values) {

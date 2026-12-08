@@ -196,7 +196,47 @@ public class PrintPubDocumentBuilderTest {
         assertEquals(PrintPubDocumentBuilder.occurrenceAnchor(ACCEPTED_UUID, TAXON_UUID, 0), runs.get(0).uuid);
         assertEquals(RunType.BOLD_ITALIC, runs.get(1).type);
         assertEquals("Abies alba", runs.get(1).text);
-        assertTrue(runs.stream().anyMatch(r -> r.type == RunType.TEXT && " sec. Smith 2020".equals(r.text)));
+        assertTrue(runs.stream().anyMatch(r -> r.type == RunType.TEXT && " sec. ".equals(r.text)));
+        assertTrue(runs.stream().anyMatch(r -> r.type == RunType.TEXT && "Smith 2020".equals(r.text)));
+    }
+
+    @Test
+    public void secundumHtmlMarkupIsConvertedToRuns() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        taxon.secReferenceCitation = "Smith <i>et al.</i> 2020";
+
+        PrintPubTaxonSummaryDTO withSyn = taxonWithSynonyms();
+        withSyn.homotypicSynonymGroup.synonyms.get(0).secReference = "Miller <b>sensu</b> 1999";
+
+        List<Run> headingRuns = firstTaxonHeading(builder.buildLayout(requestWith(taxon))).getRuns();
+        assertTrue(headingRuns.stream().anyMatch(r -> r.type == RunType.TEXT && " sec. ".equals(r.text)));
+        assertTrue(headingRuns.stream().anyMatch(r -> r.type == RunType.TEXT && "Smith ".equals(r.text)));
+        assertTrue(headingRuns.stream().anyMatch(r -> r.type == RunType.ITALIC && "et al.".equals(r.text)));
+        assertTrue(headingRuns.stream().anyMatch(r -> r.type == RunType.TEXT && " 2020".equals(r.text)));
+        assertFalse(headingRuns.stream().anyMatch(r -> r.text != null && r.text.contains("<i>")),
+                headingRuns.toString());
+
+        List<IPrintPubDocumentElement> withSynonyms = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(withSyn))
+                        .includeSynonyms(true)
+                        .includeSynonymConceptReferences(true)
+                        .oneLinePerHomotypicGroup(true)
+                        .build());
+
+        List<Run> synonymRuns = withSynonyms.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM
+                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .flatMap(e -> e.getRuns().stream())
+                .toList();
+
+        assertTrue(synonymRuns.stream().anyMatch(r -> r.type == RunType.TEXT && " syn sec. ".equals(r.text)));
+        assertTrue(synonymRuns.stream().anyMatch(r -> r.type == RunType.BOLD && "sensu".equals(r.text)));
+        assertFalse(synonymRuns.stream().anyMatch(r -> r.text != null && r.text.contains("<b>")),
+                synonymRuns.toString());
     }
 
     @Test
