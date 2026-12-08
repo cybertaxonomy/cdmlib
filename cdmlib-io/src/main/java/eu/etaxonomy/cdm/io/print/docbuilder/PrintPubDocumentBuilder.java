@@ -36,6 +36,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
@@ -750,7 +751,8 @@ public class PrintPubDocumentBuilder {
     /**
      * Optional statistics appendix: accepted taxa, synonyms, misapplications,
      * pro parte synonyms and original spellings (the latter three only when
-     * count &gt; 0). Optionally broken down by rank.
+     * count &gt; 0). Optionally broken down by rank as a table (ranks as rows,
+     * entity kinds as columns, plus a total row).
      */
     protected List<IPrintPubDocumentElement> buildStatisticsAppendix(PrintPubDocumentRequest request) {
 
@@ -761,36 +763,61 @@ public class PrintPubDocumentBuilder {
         elements.add(new PrintPubSectionHeaderElement(appendixTitle("Statistics"), 1));
 
         if (request.statisticsByRank()) {
-            elements.add(new PrintPubSectionHeaderElement("Overall", 2));
-        }
-        elements.addAll(statisticLines(totals));
-
-        if (request.statisticsByRank() && !totals.byRank.isEmpty()) {
-            elements.add(new PrintPubSectionHeaderElement("By rank", 2));
-            for (Map.Entry<RankKey, StatisticsTotals> entry : totals.byRank.entrySet()) {
-                elements.add(new PrintPubParagraphElement(entry.getKey().label() + ":"));
-                elements.addAll(statisticLines(entry.getValue()));
-            }
+            elements.add(buildStatisticsByRankTable(totals));
+        } else {
+            elements.addAll(statisticLines(totals));
         }
 
         return elements;
     }
 
+    private PrintPubTableElement buildStatisticsByRankTable(StatisticsTotals totals) {
+
+        List<StatColumn> columns = statisticColumns(totals);
+        List<String> columnHeaders = columns.stream().map(StatColumn::header).toList();
+
+        List<String> rowLabels = new ArrayList<>();
+        List<List<String>> data = new ArrayList<>();
+
+        for (Map.Entry<RankKey, StatisticsTotals> entry : totals.byRank.entrySet()) {
+            rowLabels.add(entry.getKey().label());
+            data.add(statisticValues(entry.getValue(), columns));
+        }
+
+        rowLabels.add("Total");
+        data.add(statisticValues(totals, columns));
+
+        return new PrintPubTableElement("Rank", columnHeaders, rowLabels, data);
+    }
+
     private List<IPrintPubDocumentElement> statisticLines(StatisticsTotals totals) {
 
         List<IPrintPubDocumentElement> lines = new ArrayList<>();
-        lines.add(new PrintPubParagraphElement("Accepted taxa: " + totals.accepted));
-        lines.add(new PrintPubParagraphElement("Synonyms: " + totals.synonyms));
-        if (totals.misapplied > 0) {
-            lines.add(new PrintPubParagraphElement("Misapplications: " + totals.misapplied));
-        }
-        if (totals.proParte > 0) {
-            lines.add(new PrintPubParagraphElement("Pro parte synonyms: " + totals.proParte));
-        }
-        if (totals.originalSpellings > 0) {
-            lines.add(new PrintPubParagraphElement("Original spellings: " + totals.originalSpellings));
+        for (StatColumn column : statisticColumns(totals)) {
+            lines.add(new PrintPubParagraphElement(column.header() + ": " + column.value(totals)));
         }
         return lines;
+    }
+
+    private List<StatColumn> statisticColumns(StatisticsTotals totals) {
+
+        List<StatColumn> columns = new ArrayList<>();
+        columns.add(StatColumn.ACCEPTED);
+        columns.add(StatColumn.SYNONYMS);
+        if (totals.misapplied > 0) {
+            columns.add(StatColumn.MISAPPLICATIONS);
+        }
+        if (totals.proParte > 0) {
+            columns.add(StatColumn.PRO_PARTE);
+        }
+        if (totals.originalSpellings > 0) {
+            columns.add(StatColumn.ORIGINAL_SPELLINGS);
+        }
+        return columns;
+    }
+
+    private List<String> statisticValues(StatisticsTotals totals, List<StatColumn> columns) {
+        return columns.stream().map(column -> Integer.toString(column.value(totals))).toList();
     }
 
     private StatisticsTotals collectStatistics(List<PrintPubTaxonSummaryDTO> taxa) {
@@ -1067,6 +1094,51 @@ public class PrintPubDocumentBuilder {
             counters.put(key, index + 1);
             return occurrenceAnchor(nameUuid, taxonUuid, index);
         }
+    }
+
+    private enum StatColumn {
+        ACCEPTED("Accepted taxa") {
+            @Override
+            int value(StatisticsTotals totals) {
+                return totals.accepted;
+            }
+        },
+        SYNONYMS("Synonyms") {
+            @Override
+            int value(StatisticsTotals totals) {
+                return totals.synonyms;
+            }
+        },
+        MISAPPLICATIONS("Misapplications") {
+            @Override
+            int value(StatisticsTotals totals) {
+                return totals.misapplied;
+            }
+        },
+        PRO_PARTE("Pro parte synonyms") {
+            @Override
+            int value(StatisticsTotals totals) {
+                return totals.proParte;
+            }
+        },
+        ORIGINAL_SPELLINGS("Original spellings") {
+            @Override
+            int value(StatisticsTotals totals) {
+                return totals.originalSpellings;
+            }
+        };
+
+        private final String header;
+
+        StatColumn(String header) {
+            this.header = header;
+        }
+
+        String header() {
+            return header;
+        }
+
+        abstract int value(StatisticsTotals totals);
     }
 
     private enum StatKind {

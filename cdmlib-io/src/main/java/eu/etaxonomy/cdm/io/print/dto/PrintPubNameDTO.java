@@ -36,7 +36,7 @@ public class PrintPubNameDTO {
      */
     public List<PrintPubNameDTO> originalSpellings = new ArrayList<>();
 
-    /** Rank label for statistics (abbreviation or title), may be {@code null}. */
+    /** Rank label for statistics (full label, not abbreviation), may be {@code null}. */
     public String rankLabel;
 
     /**

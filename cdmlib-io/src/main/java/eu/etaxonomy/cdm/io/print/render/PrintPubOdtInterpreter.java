@@ -9,8 +9,12 @@
 package eu.etaxonomy.cdm.io.print.render;
 
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
+import org.odftoolkit.odfdom.doc.table.OdfTable;
+import org.odftoolkit.odfdom.doc.table.OdfTableCell;
+import org.odftoolkit.odfdom.doc.table.OdfTableRow;
 import org.odftoolkit.odfdom.dom.OdfContentDom;
 import org.odftoolkit.odfdom.dom.OdfDocumentNamespace;
 import org.odftoolkit.odfdom.dom.element.text.TextHElement;
@@ -30,6 +34,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 
 /**
@@ -174,7 +179,59 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         } else if (element instanceof PrintPubTextRunElement) {
             renderTextRun((PrintPubTextRunElement) element);
 
+        } else if (element instanceof PrintPubTableElement) {
+            renderTable((PrintPubTableElement) element);
+
         }
+    }
+
+    private void renderTable(PrintPubTableElement tableElement) {
+
+        List<String> columnHeaders = tableElement.getColumnHeaders();
+        List<String> rowLabels = tableElement.getRowLabels();
+        List<List<String>> data = tableElement.getData();
+
+        String[] columnLabelArray = columnHeaders.toArray(String[]::new);
+        String[] rowLabelArray = rowLabels.toArray(String[]::new);
+        String[][] dataArray = new String[rowLabels.size()][columnHeaders.size()];
+        for (int i = 0; i < rowLabels.size(); i++) {
+            List<String> row = i < data.size() ? data.get(i) : List.of();
+            for (int j = 0; j < columnHeaders.size(); j++) {
+                dataArray[i][j] = j < row.size() && row.get(j) != null ? row.get(j) : "";
+            }
+        }
+
+        OdfTable table = OdfTable.newTable(textRoot, rowLabelArray, columnLabelArray, dataArray);
+        if (table == null) {
+            return;
+        }
+
+        OdfTableCell corner = table.getCellByPosition(0, 0);
+        corner.setStringValue(tableElement.getCornerHeader());
+        applyBoldCellText(corner);
+
+        OdfTableRow headerRow = table.getRowByIndex(0);
+        for (int j = 1; j <= columnHeaders.size(); j++) {
+            applyBoldCellText(headerRow.getCellByIndex(j));
+        }
+
+        if (!rowLabels.isEmpty()) {
+            OdfTableRow totalRow = table.getRowByIndex(rowLabels.size());
+            for (int j = 0; j <= columnHeaders.size(); j++) {
+                applyBoldCellText(totalRow.getCellByIndex(j));
+            }
+        }
+    }
+
+    private void applyBoldCellText(OdfTableCell cell) {
+        if (cell == null) {
+            return;
+        }
+        String value = cell.getStringValue();
+        if (value == null) {
+            value = "";
+        }
+        cell.setDisplayText(value, "PrintPubBold");
     }
 
     // =============================

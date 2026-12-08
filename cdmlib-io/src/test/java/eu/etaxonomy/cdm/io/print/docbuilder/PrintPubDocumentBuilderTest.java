@@ -29,6 +29,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
@@ -594,15 +595,15 @@ public class PrintPubDocumentBuilderTest {
         PrintPubConceptRelationDTO man = new PrintPubConceptRelationDTO();
         man.kind = PrintPubConceptRelationDTO.Kind.MISAPPLIED;
         man.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
-        man.nameDTO.rankLabel = "spec.";
+        man.nameDTO.rankLabel = "Species";
         man.nameDTO.rankOrderIndex = 70;
         taxon.conceptRelations.add(man);
 
         PrintPubNameDTO original = nameDto(ORIGINAL_UUID, "Abies albe");
-        original.rankLabel = "spec.";
+        original.rankLabel = "Species";
         original.rankOrderIndex = 70;
         taxon.nameDTO.originalSpellings.add(original);
-        taxon.nameDTO.rankLabel = "spec.";
+        taxon.nameDTO.rankLabel = "Species";
         taxon.nameDTO.rankOrderIndex = 70;
 
         List<IPrintPubDocumentElement> layout = builder.buildLayout(
@@ -628,19 +629,19 @@ public class PrintPubDocumentBuilderTest {
     public void statisticsAppendixByRankSplitsCounts() {
 
         PrintPubTaxonSummaryDTO speciesTaxon = acceptedTaxon();
-        speciesTaxon.nameDTO.rankLabel = "spec.";
+        speciesTaxon.nameDTO.rankLabel = "Species";
         speciesTaxon.nameDTO.rankOrderIndex = 70;
 
         PrintPubTaxonSummaryDTO genusTaxon = new PrintPubTaxonSummaryDTO();
         genusTaxon.uuid = TAXON2_UUID;
         genusTaxon.nameDTO = nameDto(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab"), "Abies");
-        genusTaxon.nameDTO.rankLabel = "gen.";
+        genusTaxon.nameDTO.rankLabel = "Genus";
         genusTaxon.nameDTO.rankOrderIndex = 50;
 
         PrintPubConceptRelationDTO pp = new PrintPubConceptRelationDTO();
         pp.kind = PrintPubConceptRelationDTO.Kind.PRO_PARTE;
         pp.nameDTO = nameDto(MAN_UUID, "Abies balsamea");
-        pp.nameDTO.rankLabel = "spec.";
+        pp.nameDTO.rankLabel = "Species";
         pp.nameDTO.rankOrderIndex = 70;
         speciesTaxon.conceptRelations.add(pp);
 
@@ -651,19 +652,20 @@ public class PrintPubDocumentBuilderTest {
                         .statisticsByRank(true)
                         .build());
 
-        assertTrue(indexOfSection(layout, "Overall") > 0);
-        assertTrue(indexOfSection(layout, "By rank") > 0);
+        assertEquals(-1, indexOfSection(layout, "Overall"));
+        assertEquals(-1, indexOfSection(layout, "By rank"));
 
-        List<String> paragraphs = paragraphsAfter(layout, indexOfSection(layout, "Appendix: Statistics"));
-        assertTrue(paragraphs.contains("Accepted taxa: 2"), paragraphs.toString());
-        assertTrue(paragraphs.contains("Pro parte synonyms: 1"), paragraphs.toString());
-        assertTrue(paragraphs.contains("gen.:"), paragraphs.toString());
-        assertTrue(paragraphs.contains("spec.:"), paragraphs.toString());
+        int stats = indexOfSection(layout, "Appendix: Statistics");
+        assertTrue(stats > 0);
+        PrintPubTableElement table = assertInstanceOf(PrintPubTableElement.class, layout.get(stats + 1));
 
-        // ranks ordered by orderIndex: gen. before spec.
-        int genIdx = paragraphs.indexOf("gen.:");
-        int specIdx = paragraphs.indexOf("spec.:");
-        assertTrue(genIdx >= 0 && specIdx > genIdx, paragraphs.toString());
+        assertEquals("Rank", table.getCornerHeader());
+        assertEquals(List.of("Accepted taxa", "Synonyms", "Pro parte synonyms"), table.getColumnHeaders());
+        assertEquals(List.of("Genus", "Species", "Total"), table.getRowLabels());
+        assertEquals(List.of(
+                List.of("1", "0", "0"),
+                List.of("1", "0", "1"),
+                List.of("2", "0", "1")), table.getData());
     }
 
     @Test

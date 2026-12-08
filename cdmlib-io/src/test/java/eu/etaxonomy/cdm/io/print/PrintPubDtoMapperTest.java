@@ -430,7 +430,7 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         PrintPubNameDTO originalDto = dto.nameDTO.originalSpellings.get(0);
         assertEquals(originalSpelling.getUuid(), originalDto.uuid);
         assertTrue(originalDto.scientificName.contains("spezies"), originalDto.scientificName);
-        assertNotNull(dto.nameDTO.rankLabel);
+        assertEquals("Species", dto.nameDTO.rankLabel);
     }
 
     @Test

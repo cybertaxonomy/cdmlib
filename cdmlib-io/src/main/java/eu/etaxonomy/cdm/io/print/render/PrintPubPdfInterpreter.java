@@ -10,6 +10,7 @@ package eu.etaxonomy.cdm.io.print.render;
 
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,9 +18,13 @@ import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.Chunk;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.FontFactory;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.Phrase;
+import com.itextpdf.text.pdf.PdfPCell;
+import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
@@ -27,6 +32,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
@@ -86,10 +92,58 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
                 document.newPage();
             } else if (element instanceof PrintPubTextRunElement) {
                 renderTextRun((PrintPubTextRunElement) element);
+            } else if (element instanceof PrintPubTableElement) {
+                renderTable((PrintPubTableElement) element);
             }
         } catch (DocumentException e) {
             throw new RuntimeException("Failed to render PDF element: " + e.getMessage(), e);
         }
+    }
+
+    private void renderTable(PrintPubTableElement tableElement) throws DocumentException {
+
+        List<String> columnHeaders = tableElement.getColumnHeaders();
+        List<String> rowLabels = tableElement.getRowLabels();
+        List<List<String>> data = tableElement.getData();
+        int columns = columnHeaders.size() + 1;
+
+        PdfPTable table = new PdfPTable(columns);
+        table.setWidthPercentage(100f);
+        table.setSpacingBefore(6f);
+        table.setSpacingAfter(8f);
+
+        table.addCell(headerCell(tableElement.getCornerHeader()));
+        for (String header : columnHeaders) {
+            table.addCell(headerCell(header));
+        }
+
+        for (int i = 0; i < rowLabels.size(); i++) {
+            boolean totalRow = i == rowLabels.size() - 1;
+            Font labelFont = totalRow ? fontBold : fontBody;
+            table.addCell(bodyCell(rowLabels.get(i), labelFont, Element.ALIGN_LEFT));
+
+            List<String> row = i < data.size() ? data.get(i) : List.of();
+            for (int j = 0; j < columnHeaders.size(); j++) {
+                String value = j < row.size() && row.get(j) != null ? row.get(j) : "";
+                table.addCell(bodyCell(value, totalRow ? fontBold : fontBody, Element.ALIGN_RIGHT));
+            }
+        }
+
+        document.add(table);
+    }
+
+    private PdfPCell headerCell(String text) {
+        PdfPCell cell = new PdfPCell(new Phrase(text == null ? "" : text, fontBold));
+        cell.setPadding(4f);
+        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        return cell;
+    }
+
+    private PdfPCell bodyCell(String text, Font font, int alignment) {
+        PdfPCell cell = new PdfPCell(new Phrase(text == null ? "" : text, font));
+        cell.setPadding(4f);
+        cell.setHorizontalAlignment(alignment);
+        return cell;
     }
 
     private void renderSectionHeader(PrintPubSectionHeaderElement header) throws DocumentException {

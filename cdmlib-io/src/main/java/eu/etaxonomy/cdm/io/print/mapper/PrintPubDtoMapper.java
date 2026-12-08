@@ -241,8 +241,8 @@ public class PrintPubDtoMapper {
             return;
         }
 
-        String abbreviation = rank.getAbbreviation();
-        nameDto.rankLabel = StringUtils.isNotBlank(abbreviation) ? abbreviation : rank.getTitleCache();
+        String label = rank.getLabel();
+        nameDto.rankLabel = StringUtils.isNotBlank(label) ? label : rank.getTitleCache();
         nameDto.rankOrderIndex = rank.getOrderIndex();
     }
 
