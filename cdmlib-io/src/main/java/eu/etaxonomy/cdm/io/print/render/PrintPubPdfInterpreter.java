@@ -391,6 +391,15 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             paragraph.setFirstLineIndent(-INDENT_CM * 0.6f);
             break;
         case TYPE_DESIGNATION_INDENT:
+            // Align with the 2nd line / wrap of an unindented homotypic synonym paragraph.
+            paragraph.setIndentationLeft(PrintPubLayoutMetrics.MARKER_HANGING_PT);
+            paragraph.setFirstLineIndent(0f);
+            break;
+        case TYPE_DESIGNATION_BLOCK_INDENT:
+            // Align with the 2nd line / wrap of a block-indented homotypic synonym paragraph.
+            paragraph.setIndentationLeft(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_PT);
+            paragraph.setFirstLineIndent(0f);
+            break;
         case SYNONYM_INDENT:
             // First line at block indent; wraps under text after the homotypy marker.
             paragraph.setIndentationLeft(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_PT);

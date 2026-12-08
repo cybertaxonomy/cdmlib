@@ -178,7 +178,8 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         factGroup.setProperty(OdfParagraphProperties.TextIndent, "-0.5cm");
 
         // ---------- TYPE DESIGNATIONS ----------
-        // Same hanging metric as synonyms where first-line depth matches.
+        // Unindented: same first-line depth as synonyms. Indented: same depth as the
+        // 2nd line / wrap of a homotypic synonym paragraph (continuation indent).
 
         OdfStyle typeDesignation = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
@@ -189,8 +190,14 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         OdfStyle typeDesignationIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationIndent.setStyleNameAttribute("PrintPubTypeDesignationIndent");
-        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
-        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+
+        OdfStyle typeDesignationBlockIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
+
+        typeDesignationBlockIndent.setStyleNameAttribute("PrintPubTypeDesignationBlockIndent");
+        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
+        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
 
         // ---------- SYNONYMS ----------
         // Hanging indent past "= "/"≡ "/"− " so wraps align under the name text.
@@ -424,6 +431,10 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
 
         case TYPE_DESIGNATION_INDENT:
             styleName = "PrintPubTypeDesignationIndent";
+            break;
+
+        case TYPE_DESIGNATION_BLOCK_INDENT:
+            styleName = "PrintPubTypeDesignationBlockIndent";
             break;
 
         case SYNONYM:

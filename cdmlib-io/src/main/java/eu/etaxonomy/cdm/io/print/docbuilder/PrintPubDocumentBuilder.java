@@ -326,6 +326,14 @@ public class PrintPubDocumentBuilder {
             firstInGroup = false;
         }
 
+        boolean inlineTypes = request.oneLinePerHomotypicGroup();
+        appendTypeInformation(request, groupDto.specimenTypeString,
+                inlineTypes && request.inlineSpecimenTypeInformation(), runs, additionalElements);
+        appendTypeInformation(request, groupDto.nameTypeString,
+                inlineTypes && request.inlineNameTypeInformation(), runs, additionalElements);
+        appendTypeInformation(request, groupDto.freetextTypeString,
+                inlineTypes && request.inlineFreetextTypeInformation(), runs, additionalElements);
+
         if (!runs.isEmpty()) {
             PrintPubTextRole role = request.indentSynonyms() ? PrintPubTextRole.SYNONYM_INDENT
                     : PrintPubTextRole.SYNONYM;
@@ -333,20 +341,45 @@ public class PrintPubDocumentBuilder {
             elements.add(new PrintPubTextRunElement(null, runs, role));
         }
 
-        if (StringUtils.isNotBlank(groupDto.typeSpecimenString)) {
+        elements.addAll(additionalElements);
+    }
 
-            List<Run> typeRuns = PrintPubNonNestedHtmlTokenConverter
-                    .toRuns(PrintPubNonNestedHtmlTokenizer.tokenize(groupDto.typeSpecimenString));
+    /**
+     * Appends type designation text either inline (leading space on the synonym
+     * runs) or as a separate type-designation paragraph.
+     */
+    private void appendTypeInformation(PrintPubDocumentRequest request, String typeString, boolean inline,
+            List<Run> synonymRuns, List<IPrintPubDocumentElement> additionalElements) {
 
-            if (!typeRuns.isEmpty()) {
-                PrintPubTextRole role = request.indentTypeDesignations() ? PrintPubTextRole.TYPE_DESIGNATION_INDENT
-                        : PrintPubTextRole.TYPE_DESIGNATION;
-
-                additionalElements.add(new PrintPubTextRunElement(null, typeRuns, role));
-            }
+        if (StringUtils.isBlank(typeString)) {
+            return;
         }
 
-        elements.addAll(additionalElements);
+        List<Run> typeRuns = PrintPubNonNestedHtmlTokenConverter
+                .toRuns(PrintPubNonNestedHtmlTokenizer.tokenize(typeString.trim()));
+        if (typeRuns.isEmpty()) {
+            return;
+        }
+
+        if (inline && !synonymRuns.isEmpty()) {
+            synonymRuns.add(new Run(RunType.TEXT, " "));
+            synonymRuns.addAll(typeRuns);
+            return;
+        }
+
+        additionalElements.add(new PrintPubTextRunElement(null, typeRuns, typeDesignationRole(request)));
+    }
+
+    /**
+     * Indented type paragraphs align with the 2nd / wrapped line of the synonym
+     * paragraph style currently in use.
+     */
+    private PrintPubTextRole typeDesignationRole(PrintPubDocumentRequest request) {
+        if (!request.indentTypeDesignations()) {
+            return PrintPubTextRole.TYPE_DESIGNATION;
+        }
+        return request.indentSynonyms() ? PrintPubTextRole.TYPE_DESIGNATION_BLOCK_INDENT
+                : PrintPubTextRole.TYPE_DESIGNATION_INDENT;
     }
 
     /**
@@ -947,12 +980,15 @@ public class PrintPubDocumentBuilder {
     private List<Run> runsFromTaggedName(List<TaggedText> taggedName, EnumSet<TagEnum> supportedTags) {
 
         List<Run> runs = new ArrayList<>();
-        boolean first = true;
 
         if (taggedName == null) {
             return runs;
         }
 
+        // Same spacing rules as TaggedTextFormatter.createString(): insert a single
+        // whitespace only between two non-separator tags. Separators (incl. quotes,
+        // ", non ", whitespace before auct.) already carry the needed spaces.
+        boolean wasSeparator = true;
         for (TaggedText taggedText : taggedName) {
 
             if (!supportedTags.contains(taggedText.getType())) {
@@ -964,11 +1000,10 @@ public class PrintPubDocumentBuilder {
                 continue;
             }
 
-            if (!first && needsSpaceBefore(text)) {
+            boolean isSeparator = taggedText.getType().isSeparator();
+            if (!wasSeparator && !isSeparator) {
                 runs.add(new Run(RunType.TEXT, " "));
             }
-
-            first = false;
 
             if (taggedText.getType() == TagEnum.name) {
                 runs.add(new Run(RunType.ITALIC, text));
@@ -976,6 +1011,7 @@ public class PrintPubDocumentBuilder {
                 // Secundum / other reference text may contain HTML (<i>, <b>, …).
                 runs.addAll(htmlRuns(text));
             }
+            wasSeparator = isSeparator;
         }
 
         return runs;
@@ -984,12 +1020,12 @@ public class PrintPubDocumentBuilder {
     private List<Run> runsFromTaggedNameForTitle(List<TaggedText> taggedName) {
 
         List<Run> runs = new ArrayList<>();
-        boolean first = true;
 
         if (taggedName == null) {
             return runs;
         }
 
+        boolean wasSeparator = true;
         for (TaggedText taggedText : taggedName) {
             String text = taggedText.getText();
 
@@ -997,15 +1033,15 @@ public class PrintPubDocumentBuilder {
                 continue;
             }
 
-            if (!first && needsSpaceBefore(text)) {
+            boolean isSeparator = taggedText.getType().isSeparator();
+            if (!wasSeparator && !isSeparator) {
                 runs.add(new Run(RunType.TEXT, " "));
             }
-
-            first = false;
 
             RunType type = taggedText.getType() == TagEnum.name ? RunType.BOLD_ITALIC : RunType.BOLD;
 
             runs.add(new Run(type, text));
+            wasSeparator = isSeparator;
         }
 
         return runs;
@@ -1101,14 +1137,6 @@ public class PrintPubDocumentBuilder {
                 .collect(Collectors.joining(", "));
 
         return result.isEmpty() ? "--" : result;
-    }
-
-    private boolean needsSpaceBefore(String text) {
-        // Separators from TaxonRelationshipFormatter often already include a leading space
-        return !Character.isWhitespace(text.charAt(0))
-                && !text.startsWith(",")
-                && !text.startsWith(";")
-                && !text.startsWith(")");
     }
 
     private record SynonymModel(List<Run> runs, List<IPrintPubDocumentElement> additionalElements) {

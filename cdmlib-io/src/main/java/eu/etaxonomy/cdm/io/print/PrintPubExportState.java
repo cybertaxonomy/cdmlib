@@ -251,6 +251,9 @@ public class PrintPubExportState extends TaxonTreeExportStateBase<PrintPubExport
                 .statisticsByRank(config.isStatisticsByRank()).featureSortMode(config.getFeatureSortMode())
                 .factSortMode(config.getFactSortMode()).indentFacts(config.isIndentFacts())
                 .indentTypeDesignations(config.isIndentTypeDesignations()).indentSynonyms(config.isIndentSynonyms())
+                .inlineSpecimenTypeInformation(config.isInlineSpecimenTypeInformation())
+                .inlineNameTypeInformation(config.isInlineNameTypeInformation())
+                .inlineFreetextTypeInformation(config.isInlineFreetextTypeInformation())
                 .build();
     }
 

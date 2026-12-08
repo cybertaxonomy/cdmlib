@@ -33,8 +33,10 @@ public final class PrintPubLayoutMetrics {
 	public static final long MARKER_HANGING_TWIPS = cmToTwips(0.45);
 
 	/**
-	 * Additional left indent for optionally indented synonym / type paragraphs
+	 * Additional left indent for optionally indented synonym paragraphs
 	 * (first line starts here; wraps start at this plus {@link #MARKER_HANGING_CM}).
+	 * Indented type-designation paragraphs use {@link #MARKER_HANGING_CM} flat
+	 * (same depth as the 2nd / wrapped synonym line).
 	 */
 	public static final String BLOCK_INDENT_CM = "0.8cm";
 

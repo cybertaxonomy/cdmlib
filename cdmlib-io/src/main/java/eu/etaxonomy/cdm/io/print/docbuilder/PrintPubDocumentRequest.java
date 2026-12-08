@@ -43,7 +43,10 @@ public record PrintPubDocumentRequest(
         boolean statisticsByRank,
         boolean indentFacts,
         boolean indentTypeDesignations,
-        boolean indentSynonyms
+        boolean indentSynonyms,
+        boolean inlineSpecimenTypeInformation,
+        boolean inlineNameTypeInformation,
+        boolean inlineFreetextTypeInformation
         ) {
 
     public PrintPubDocumentRequest {
@@ -115,6 +118,10 @@ public record PrintPubDocumentRequest(
         private boolean indentFacts;
         private boolean indentTypeDesignations;
         private boolean indentSynonyms;
+
+        private boolean inlineSpecimenTypeInformation;
+        private boolean inlineNameTypeInformation;
+        private boolean inlineFreetextTypeInformation;
 
         private FeatureSortMode featureSortMode =
                 FeatureSortMode.ALPHABETICAL;
@@ -254,13 +261,29 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder inlineSpecimenTypeInformation(boolean value) {
+            this.inlineSpecimenTypeInformation = value;
+            return this;
+        }
+
+        public Builder inlineNameTypeInformation(boolean value) {
+            this.inlineNameTypeInformation = value;
+            return this;
+        }
+
+        public Builder inlineFreetextTypeInformation(boolean value) {
+            this.inlineFreetextTypeInformation = value;
+            return this;
+        }
+
         public PrintPubDocumentRequest build() {
 
 			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, includeSynonyms,
 					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
 					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
 					includeWfoId, includeIpniId, includeProtologueUris, includeStatisticsAppendix, statisticsByRank,
-					indentFacts, indentTypeDesignations, indentSynonyms);
+					indentFacts, indentTypeDesignations, indentSynonyms, inlineSpecimenTypeInformation,
+					inlineNameTypeInformation, inlineFreetextTypeInformation);
         }
     }
 }

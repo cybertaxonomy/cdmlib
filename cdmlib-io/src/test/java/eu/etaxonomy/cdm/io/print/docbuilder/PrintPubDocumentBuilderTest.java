@@ -333,6 +333,55 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void misappliedNameTaggedLabelKeepsQuoteAndAuctNonSpacing() {
+
+        // Mirrors TaxonRelationshipFormatter for MAN without sensu: − "Name" auct., non Author
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        PrintPubConceptRelationDTO man = new PrintPubConceptRelationDTO();
+        man.kind = PrintPubConceptRelationDTO.Kind.MISAPPLIED;
+        man.nameDTO = nameDto(MAN_UUID, "Syn alba");
+        man.taggedLabel = List.of(
+                TaggedText.NewInstance(TagEnum.symbol, "−"),
+                TaggedText.NewSeparatorInstance(" \""),
+                TaggedText.NewInstance(TagEnum.name, "Syn"),
+                TaggedText.NewInstance(TagEnum.name, "alba"),
+                TaggedText.NewPostSeparatorInstance("\""),
+                TaggedText.NewWhitespaceInstance(),
+                TaggedText.NewInstance(TagEnum.appendedPhrase, "auct."),
+                TaggedText.NewSeparatorInstance(", non "),
+                TaggedText.NewInstance(TagEnum.authors, "Mill."));
+        taxon.conceptRelations.add(man);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .indentSynonyms(false)
+                        .build());
+
+        String text = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
+                .filter(e -> e.getRuns().stream()
+                        .anyMatch(r -> r.type == RunType.REFERENCE_MARK
+                                && PrintPubDocumentBuilder.occurrenceAnchor(MAN_UUID, TAXON_UUID, 0).equals(r.uuid)))
+                .findFirst()
+                .orElseThrow()
+                .getRuns().stream()
+                .filter(r -> r.text != null)
+                .map(r -> r.text)
+                .collect(Collectors.joining());
+
+        assertTrue(text.contains("\"Syn alba\""), text);
+        assertFalse(text.contains("\" Syn"), text);
+        assertFalse(text.contains("alba \""), text);
+        assertTrue(text.contains("\" auct."), text);
+        assertFalse(text.contains("\"  auct."), text);
+        assertTrue(text.contains(", non Mill."), text);
+        assertFalse(text.contains("non  Mill."), text);
+    }
+
+    @Test
     public void factsDistributionCommonNamesAndCitations() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
@@ -881,7 +930,7 @@ public class PrintPubDocumentBuilderTest {
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
         PrintPubSynonymGroupDTO group = new PrintPubSynonymGroupDTO();
         group.synonyms.add(synonym(HOMOTYPIC_UUID, "Abies pectinata", false));
-        group.typeSpecimenString = "Holotype: Germany";
+        group.specimenTypeString = "Holotype: Germany";
         taxon.homotypicSynonymGroup = group;
 
         List<IPrintPubDocumentElement> layout = builder.buildLayout(
@@ -899,6 +948,55 @@ public class PrintPubDocumentBuilderTest {
                 .orElseThrow();
 
         assertEquals("Holotype: Germany", typeElement.getRuns().get(0).text);
+    }
+
+    @Test
+    public void inlineTypeInformationIsAppendedToHomotypicGroupParagraph() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        PrintPubSynonymGroupDTO group = new PrintPubSynonymGroupDTO();
+        group.synonyms.add(synonym(HOMOTYPIC_UUID, "Abies pectinata", false));
+        group.specimenTypeString = "Holotype: Germany";
+        group.nameTypeString = "Type: Abies alba";
+        group.freetextTypeString = "Type statement";
+        taxon.homotypicSynonymGroup = group;
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeSynonyms(true)
+                        .oneLinePerHomotypicGroup(true)
+                        .inlineSpecimenTypeInformation(true)
+                        .inlineNameTypeInformation(false)
+                        .inlineFreetextTypeInformation(true)
+                        .build());
+
+        List<PrintPubTextRunElement> textElements = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .collect(Collectors.toList());
+
+        PrintPubTextRunElement synonymParagraph = textElements.stream()
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM
+                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .findFirst()
+                .orElseThrow();
+
+        String synonymText = synonymParagraph.getRuns().stream()
+                .filter(r -> r.type == RunType.TEXT)
+                .map(r -> r.text)
+                .collect(Collectors.joining());
+        assertTrue(synonymText.contains("Holotype: Germany"));
+        assertTrue(synonymText.contains("Type statement"));
+        assertFalse(synonymText.contains("Type: Abies alba"));
+
+        PrintPubTextRunElement nameTypeParagraph = textElements.stream()
+                .filter(e -> e.getRole() == PrintPubTextRole.TYPE_DESIGNATION
+                        || e.getRole() == PrintPubTextRole.TYPE_DESIGNATION_INDENT
+                        || e.getRole() == PrintPubTextRole.TYPE_DESIGNATION_BLOCK_INDENT)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Type: Abies alba", nameTypeParagraph.getRuns().get(0).text);
     }
 
     // ────────────────────────── helpers ──────────────────────────

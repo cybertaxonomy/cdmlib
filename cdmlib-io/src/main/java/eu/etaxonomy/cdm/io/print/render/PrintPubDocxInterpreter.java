@@ -439,6 +439,11 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         case FACT_GROUP_INDENT:
             return withHangingIndent(SMALL_HANGING_TWIPS);
         case TYPE_DESIGNATION_INDENT:
+            // Align with the 2nd line / wrap of an unindented homotypic synonym paragraph.
+            return withLeftIndent(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS);
+        case TYPE_DESIGNATION_BLOCK_INDENT:
+            // Align with the 2nd line / wrap of a block-indented homotypic synonym paragraph.
+            return withLeftIndent(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS);
         case SYNONYM_INDENT:
             return withBlockAndMarkerHanging();
         case BIBLIOGRAPHY:
@@ -463,6 +468,15 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         Ind ind = factory.createPPrBaseInd();
         ind.setLeft(BigInteger.valueOf(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS));
         ind.setHanging(BigInteger.valueOf(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS));
+        pPr.setInd(ind);
+        return pPr;
+    }
+
+    /** Flat left indent with no hanging first line. */
+    private PPr withLeftIndent(long leftTwips) {
+        PPr pPr = factory.createPPr();
+        Ind ind = factory.createPPrBaseInd();
+        ind.setLeft(BigInteger.valueOf(leftTwips));
         pPr.setInd(ind);
         return pPr;
     }

@@ -9,6 +9,7 @@
 package eu.etaxonomy.cdm.io.print.mapper;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -57,10 +58,14 @@ import eu.etaxonomy.cdm.model.description.TaxonDescription;
 import eu.etaxonomy.cdm.model.description.TextData;
 import eu.etaxonomy.cdm.model.media.ExternalLink;
 import eu.etaxonomy.cdm.model.name.HomotypicalGroup;
+import eu.etaxonomy.cdm.model.name.NameTypeDesignation;
 import eu.etaxonomy.cdm.model.name.NomenclaturalSource;
 import eu.etaxonomy.cdm.model.name.NomenclaturalStatus;
 import eu.etaxonomy.cdm.model.name.Rank;
+import eu.etaxonomy.cdm.model.name.SpecimenTypeDesignation;
 import eu.etaxonomy.cdm.model.name.TaxonName;
+import eu.etaxonomy.cdm.model.name.TextualTypeDesignation;
+import eu.etaxonomy.cdm.model.name.TypeDesignationBase;
 import eu.etaxonomy.cdm.model.reference.OriginalSourceBase;
 import eu.etaxonomy.cdm.model.reference.Reference;
 import eu.etaxonomy.cdm.model.taxon.SecundumSource;
@@ -430,14 +435,66 @@ public class PrintPubDtoMapper {
     private void extractTypes(PrintPubExportState state, HomotypicalGroup homotypicGroup,
             PrintPubSynonymGroupDTO homotypicGroupDTO) {
 
-        TypeDesignationGroupContainer container = new TypeDesignationGroupContainer(homotypicGroup);
+        if (homotypicGroup == null) {
+            return;
+        }
+
+        Set<TypeDesignationBase<?>> designations = homotypicGroup.getTypeDesignations();
+        if (designations == null || designations.isEmpty()) {
+            return;
+        }
+
+        TaxonName typifiedName = firstTypifiedName(homotypicGroup);
+
+        List<TypeDesignationBase<?>> specimenTypes = new ArrayList<>();
+        List<TypeDesignationBase<?>> nameTypes = new ArrayList<>();
+        List<TypeDesignationBase<?>> freetextTypes = new ArrayList<>();
+
+        for (TypeDesignationBase<?> designation : designations) {
+            TypeDesignationBase<?> deproxied = HibernateProxyHelper.deproxy(designation);
+            if (deproxied instanceof SpecimenTypeDesignation) {
+                specimenTypes.add(deproxied);
+            } else if (deproxied instanceof NameTypeDesignation) {
+                nameTypes.add(deproxied);
+            } else if (deproxied instanceof TextualTypeDesignation) {
+                freetextTypes.add(deproxied);
+            }
+        }
+
+        homotypicGroupDTO.specimenTypeString = formatTypeDesignations(specimenTypes, typifiedName);
+        homotypicGroupDTO.nameTypeString = formatTypeDesignations(nameTypes, typifiedName);
+        homotypicGroupDTO.freetextTypeString = formatTypeDesignations(freetextTypes, typifiedName);
+    }
+
+    private TaxonName firstTypifiedName(HomotypicalGroup homotypicGroup) {
+
+        if (homotypicGroup.getTypifiedNames() == null || homotypicGroup.getTypifiedNames().isEmpty()) {
+            return null;
+        }
+
+        return HibernateProxyHelper.deproxy(homotypicGroup.getTypifiedNames().iterator().next());
+    }
+
+    private String formatTypeDesignations(Collection<? extends TypeDesignationBase<?>> designations,
+            TaxonName typifiedName) {
+
+        if (designations == null || designations.isEmpty()) {
+            return null;
+        }
+
+        TypeDesignationGroupContainer container;
+        try {
+            container = new TypeDesignationGroupContainer(designations, typifiedName, null);
+        } catch (Exception e) {
+            container = new TypeDesignationGroupContainer(typifiedName);
+            for (TypeDesignationBase<?> designation : designations) {
+                container.addTypeDesigations(designation);
+            }
+        }
+
         List<TaggedText> types = new TypeDesignationGroupContainerFormatter().withStartingTypeLabel(true)
                 .toTaggedText(container);
-        String formattedTypes = createTypeDesignationString(types);
-
-        boolean isSupraspecific = false; // TODO
-        homotypicGroupDTO.typeSpecimenString = addOptionalTypeLineBreak(formattedTypes, isSupraspecific,
-                state.getConfig());
+        return createTypeDesignationString(types);
     }
 
     private PrintPubSynonymDTO createSynonymDTO(PrintPubExportState state, Synonym synonym) {
@@ -586,19 +643,6 @@ public class PrintPubDtoMapper {
                 target.add(value.trim());
             }
         }
-    }
-
-    private String addOptionalTypeLineBreak(String value, boolean isSupraspecific, PrintPubExportConfigurator config) {
-
-        if (value == null || value.isBlank()) {
-            return value;
-        }
-
-        if (isSupraspecific && config.isStartSupraspecificTypesOnNewLine()) {
-            return "\n" + value;
-        }
-
-        return value;
     }
 
     private String createTypeDesignationString(List<TaggedText> taggedText) {

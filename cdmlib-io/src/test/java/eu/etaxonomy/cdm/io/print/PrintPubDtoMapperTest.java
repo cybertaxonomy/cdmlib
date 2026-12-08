@@ -142,8 +142,8 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         assertTrue(taxonDto.secReferenceCitation.contains("My sec"), taxonDto.secReferenceCitation);
 
         assertNotNull(taxonDto.homotypicSynonymGroup);
-        assertNotNull(taxonDto.homotypicSynonymGroup.typeSpecimenString);
-        assertFalse(taxonDto.homotypicSynonymGroup.typeSpecimenString.isBlank());
+        assertNotNull(taxonDto.homotypicSynonymGroup.specimenTypeString);
+        assertFalse(taxonDto.homotypicSynonymGroup.specimenTypeString.isBlank());
     }
 
     @Test

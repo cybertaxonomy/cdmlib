@@ -47,7 +47,24 @@ public class PrintPubExportConfigurator
     // 2. Type Information & Formatting
     private boolean includeSupraspecificTypes = true;
     private boolean includeSpeciesTypes = true;
-    private boolean startSupraspecificTypesOnNewLine = false;
+    /**
+     * When true (and {@link #oneLinePerHomotypicGroup} is true), specimen type
+     * designations are appended to the homotypic-group paragraph with a space
+     * instead of starting a new paragraph.
+     */
+    private boolean inlineSpecimenTypeInformation = false;
+    /**
+     * When true (and {@link #oneLinePerHomotypicGroup} is true), name type
+     * designations are appended to the homotypic-group paragraph with a space
+     * instead of starting a new paragraph.
+     */
+    private boolean inlineNameTypeInformation = false;
+    /**
+     * When true (and {@link #oneLinePerHomotypicGroup} is true), freetext type
+     * designations are appended to the homotypic-group paragraph with a space
+     * instead of starting a new paragraph.
+     */
+    private boolean inlineFreetextTypeInformation = false;
 
     // 3. Indices
     private boolean generateCommonNameIndex = false;
@@ -207,12 +224,58 @@ public class PrintPubExportConfigurator
         this.includeSpeciesTypes = includeSpeciesTypes;
     }
 
-    public boolean isStartSupraspecificTypesOnNewLine() {
-        return startSupraspecificTypesOnNewLine;
+    public boolean isInlineSpecimenTypeInformation() {
+        return inlineSpecimenTypeInformation;
     }
 
-    public void setStartSupraspecificTypesOnNewLine(boolean startSupraspecificTypesOnNewLine) {
-        this.startSupraspecificTypesOnNewLine = startSupraspecificTypesOnNewLine;
+    public void setInlineSpecimenTypeInformation(boolean inlineSpecimenTypeInformation) {
+        this.inlineSpecimenTypeInformation = inlineSpecimenTypeInformation;
+    }
+
+    public boolean isInlineNameTypeInformation() {
+        return inlineNameTypeInformation;
+    }
+
+    public void setInlineNameTypeInformation(boolean inlineNameTypeInformation) {
+        this.inlineNameTypeInformation = inlineNameTypeInformation;
+    }
+
+    public boolean isInlineFreetextTypeInformation() {
+        return inlineFreetextTypeInformation;
+    }
+
+    public void setInlineFreetextTypeInformation(boolean inlineFreetextTypeInformation) {
+        this.inlineFreetextTypeInformation = inlineFreetextTypeInformation;
+    }
+
+    /**
+     * Convenience: true when specimen, name and freetext type information are
+     * all rendered inline on the homotypic-group line.
+     */
+    public boolean isInlineTypeInformation() {
+        return inlineSpecimenTypeInformation && inlineNameTypeInformation && inlineFreetextTypeInformation;
+    }
+
+    /**
+     * Sets or clears inline rendering for specimen, name and freetext types
+     * together. Individual flags may still be changed afterwards.
+     */
+    public void setInlineTypeInformation(boolean inlineTypeInformation) {
+        this.inlineSpecimenTypeInformation = inlineTypeInformation;
+        this.inlineNameTypeInformation = inlineTypeInformation;
+        this.inlineFreetextTypeInformation = inlineTypeInformation;
+    }
+
+    /**
+     * True when at least one type kind is rendered as its own paragraph (i.e.
+     * not inlined on the homotypic-group line). Controls whether type-designation
+     * indentation is meaningful.
+     */
+    public boolean hasSeparateTypeDesignationParagraphs() {
+        if (!oneLinePerHomotypicGroup) {
+            return true;
+        }
+        return !inlineSpecimenTypeInformation || !inlineNameTypeInformation || !inlineFreetextTypeInformation;
     }
 
     public boolean isGenerateCommonNameIndex() {
