@@ -648,7 +648,7 @@ public class PrintPubDocumentBuilderTest {
         List<String> paragraphs = paragraphsAfter(layout, stats);
         assertTrue(paragraphs.contains("Accepted taxa: 1"), paragraphs.toString());
         assertTrue(paragraphs.contains("Synonyms: 3"), paragraphs.toString());
-        assertTrue(paragraphs.contains("Misapplications: 1"), paragraphs.toString());
+        assertTrue(paragraphs.contains("Misapplied names: 1"), paragraphs.toString());
         assertFalse(paragraphs.stream().anyMatch(p -> p.startsWith("Pro parte synonyms:")), paragraphs.toString());
         assertTrue(paragraphs.contains("Original spellings: 1"), paragraphs.toString());
     }

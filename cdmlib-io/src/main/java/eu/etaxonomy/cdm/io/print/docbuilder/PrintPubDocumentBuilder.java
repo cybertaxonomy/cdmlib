@@ -1130,7 +1130,7 @@ public class PrintPubDocumentBuilder {
                 return totals.synonyms;
             }
         },
-        MISAPPLICATIONS("Misapplications") {
+        MISAPPLICATIONS("Misapplied names") {
             @Override
             int value(StatisticsTotals totals) {
                 return totals.misapplied;
