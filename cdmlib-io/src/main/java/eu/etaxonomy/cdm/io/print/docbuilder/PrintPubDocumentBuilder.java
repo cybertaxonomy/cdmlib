@@ -821,11 +821,11 @@ public class PrintPubDocumentBuilder {
         List<StatColumn> columns = new ArrayList<>();
         columns.add(StatColumn.ACCEPTED);
         columns.add(StatColumn.SYNONYMS);
-        if (totals.misapplied > 0) {
-            columns.add(StatColumn.MISAPPLICATIONS);
-        }
         if (totals.proParte > 0) {
             columns.add(StatColumn.PRO_PARTE);
+        }
+        if (totals.misapplied > 0) {
+            columns.add(StatColumn.MISAPPLICATIONS);
         }
         if (totals.originalSpellings > 0) {
             columns.add(StatColumn.ORIGINAL_SPELLINGS);

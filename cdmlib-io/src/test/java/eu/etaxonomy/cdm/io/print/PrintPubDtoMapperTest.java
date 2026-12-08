@@ -326,14 +326,18 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         assertFalse(first.taggedLabel.isEmpty());
         assertFalse(second.taggedLabel.isEmpty());
 
+        // Pro parte synonyms before misapplied names
+        assertEquals(PrintPubConceptRelationDTO.Kind.PRO_PARTE, first.kind);
+        assertEquals(ppName.getUuid(), first.nameDTO.uuid);
+        assertEquals(PrintPubConceptRelationDTO.Kind.MISAPPLIED, second.kind);
+        assertEquals(manName.getUuid(), second.nameDTO.uuid);
+
         String joined = taxonDto.conceptRelations.stream()
                 .map(rel -> TaggedTextFormatter.createString(rel.taggedLabel))
                 .reduce("", (a, b) -> a + " | " + b);
 
         assertTrue(joined.contains("Misapplied nameus") || joined.contains("\"Misapplied nameus\""), joined);
         assertTrue(joined.contains("Proparte synonymus"), joined);
-        assertTrue(taxonDto.conceptRelations.stream().anyMatch(r -> r.nameDTO.uuid.equals(manName.getUuid())));
-        assertTrue(taxonDto.conceptRelations.stream().anyMatch(r -> r.nameDTO.uuid.equals(ppName.getUuid())));
     }
 
     @Test

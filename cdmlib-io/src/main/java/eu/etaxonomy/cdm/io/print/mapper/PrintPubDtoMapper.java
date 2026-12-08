@@ -329,13 +329,7 @@ public class PrintPubDtoMapper {
         List<Language> languages = List.of(Language.DEFAULT());
         List<PrintPubConceptRelationDTO> relations = new ArrayList<>();
 
-        if (config.isIncludeMisappliedNames()) {
-            for (TaxonRelationship rel : taxon.getMisappliedNameRelations()) {
-                addConceptRelation(state, formatter, languages, relations, rel,
-                        PrintPubConceptRelationDTO.Kind.MISAPPLIED);
-            }
-        }
-
+        // Pro parte first, then misapplied names; alphabetical within each kind.
         if (config.isIncludeProParteSynonyms()) {
             for (TaxonRelationship rel : taxon.getProParteAndPartialSynonymRelations()) {
                 addConceptRelation(state, formatter, languages, relations, rel,
@@ -343,9 +337,22 @@ public class PrintPubDtoMapper {
             }
         }
 
-        relations.sort(Comparator.comparing(
-                dto -> dto.nameDTO.scientificName == null ? "" : dto.nameDTO.scientificName,
-                String.CASE_INSENSITIVE_ORDER));
+        if (config.isIncludeMisappliedNames()) {
+            for (TaxonRelationship rel : taxon.getMisappliedNameRelations()) {
+                addConceptRelation(state, formatter, languages, relations, rel,
+                        PrintPubConceptRelationDTO.Kind.MISAPPLIED);
+            }
+        }
+
+        relations.sort(Comparator
+                .comparingInt((PrintPubConceptRelationDTO dto) -> dto.kind == PrintPubConceptRelationDTO.Kind.PRO_PARTE
+                        ? 0
+                        : 1)
+                .thenComparing(
+                        dto -> dto.nameDTO == null || dto.nameDTO.scientificName == null
+                                ? ""
+                                : dto.nameDTO.scientificName,
+                        String.CASE_INSENSITIVE_ORDER));
 
         taxonDto.conceptRelations = relations;
     }
