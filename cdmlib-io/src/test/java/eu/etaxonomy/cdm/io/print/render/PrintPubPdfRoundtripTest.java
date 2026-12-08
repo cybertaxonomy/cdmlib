@@ -28,6 +28,7 @@ import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator;
 import eu.etaxonomy.cdm.io.print.PrintPubExportState;
 import eu.etaxonomy.cdm.io.print.PrintPubOutputFormat;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
@@ -74,10 +75,12 @@ public class PrintPubPdfRoundtripTest {
                 new Run(RunType.BOLD, " important")), PrintPubTextRole.FACT_GROUP));
         processor.add(new PrintPubPageBreakElement());
         processor.add(new PrintPubSectionHeaderElement("Index to Scientific Names", 1));
-        processor.add(new PrintPubTextRunElement(List.of(
-                new Run(RunType.ITALIC, "Abies alba"),
-                new Run(RunType.TEXT, "..."),
-                new Run(RunType.PAGE_REFERENCE, NAME_UUID))));
+        processor.add(new PrintPubColumnSectionElement(2, List.of(
+                new PrintPubTextRunElement(null, List.of(
+                        new Run(RunType.ITALIC, "Abies alba"),
+                        new Run(RunType.DOT_LEADER),
+                        new Run(RunType.PAGE_REFERENCE, NAME_UUID)),
+                        PrintPubTextRole.SCIENTIFIC_NAME_INDEX))));
 
         assertFalse(state.getDocumentModel().isEmpty());
 
@@ -119,7 +122,6 @@ public class PrintPubPdfRoundtripTest {
 
             assertTrue(page3.contains("Index to Scientific Names"), page3);
             assertTrue(page3.contains("Abies alba"), page3);
-            assertTrue(page3.contains("..."), page3);
             // page backlink should resolve to the taxon page (2)
             assertTrue(page3.contains("2"), page3);
 

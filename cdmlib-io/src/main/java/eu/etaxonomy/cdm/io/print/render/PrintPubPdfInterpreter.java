@@ -9,6 +9,7 @@
 package eu.etaxonomy.cdm.io.print.render;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,11 +24,16 @@ import com.itextpdf.text.Font;
 import com.itextpdf.text.FontFactory;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.Phrase;
+import com.itextpdf.text.Rectangle;
+import com.itextpdf.text.TabSettings;
+import com.itextpdf.text.TabStop;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.itextpdf.text.pdf.draw.DottedLineSeparator;
 
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
@@ -48,6 +54,7 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
 public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
 
     private static final float INDENT_CM = 28.35f * 0.8f; // ~0.8 cm in points
+    private static final float COLUMN_GAP = 12f;
 
     private final Document document;
     private final ByteArrayOutputStream output;
@@ -94,10 +101,72 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
                 renderTextRun((PrintPubTextRunElement) element);
             } else if (element instanceof PrintPubTableElement) {
                 renderTable((PrintPubTableElement) element);
+            } else if (element instanceof PrintPubColumnSectionElement) {
+                renderColumnSection((PrintPubColumnSectionElement) element);
             }
         } catch (DocumentException e) {
             throw new RuntimeException("Failed to render PDF element: " + e.getMessage(), e);
         }
+    }
+
+    private void renderColumnSection(PrintPubColumnSectionElement section) throws DocumentException {
+
+        List<Paragraph> paragraphs = new ArrayList<>();
+        float columnWidth = columnContentWidth(section.getColumnCount());
+        for (IPrintPubDocumentElement child : section.getChildren()) {
+            if (child instanceof PrintPubTextRunElement textRun) {
+                paragraphs.add(buildTextRunParagraph(textRun, columnWidth));
+            }
+        }
+        if (paragraphs.isEmpty()) {
+            return;
+        }
+
+        int columns = Math.max(1, section.getColumnCount());
+        if (columns == 1) {
+            for (Paragraph paragraph : paragraphs) {
+                document.add(paragraph);
+            }
+            return;
+        }
+
+        // Balanced columns: first half left, second half right (classic index layout).
+        int mid = (paragraphs.size() + columns - 1) / columns;
+        PdfPTable table = new PdfPTable(columns);
+        table.setWidthPercentage(100f);
+        table.setSpacingBefore(4f);
+        table.setSpacingAfter(6f);
+        table.setSplitLate(false);
+
+        for (int col = 0; col < columns; col++) {
+            PdfPCell cell = new PdfPCell();
+            cell.setBorder(Rectangle.NO_BORDER);
+            cell.setPadding(0f);
+            if (col == 0) {
+                cell.setPaddingRight(COLUMN_GAP / 2f);
+            } else if (col == columns - 1) {
+                cell.setPaddingLeft(COLUMN_GAP / 2f);
+            } else {
+                cell.setPaddingLeft(COLUMN_GAP / 4f);
+                cell.setPaddingRight(COLUMN_GAP / 4f);
+            }
+            int from = col * mid;
+            int to = Math.min(paragraphs.size(), from + mid);
+            for (int i = from; i < to; i++) {
+                cell.addElement(paragraphs.get(i));
+            }
+            if (from >= to) {
+                cell.addElement(new Paragraph(" "));
+            }
+            table.addCell(cell);
+        }
+        document.add(table);
+    }
+
+    private float columnContentWidth(int columnCount) {
+        float usable = document.right() - document.left();
+        int columns = Math.max(1, columnCount);
+        return (usable - COLUMN_GAP * (columns - 1)) / columns;
     }
 
     private void renderTable(PrintPubTableElement tableElement) throws DocumentException {
@@ -172,10 +241,15 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
     }
 
     private void renderTextRun(PrintPubTextRunElement element) throws DocumentException {
+        document.add(buildTextRunParagraph(element, document.right() - document.left()));
+    }
+
+    private Paragraph buildTextRunParagraph(PrintPubTextRunElement element, float contentWidth)
+            throws DocumentException {
 
         Paragraph paragraph = new Paragraph();
-        paragraph.setSpacingAfter(3f);
-        applyRoleLayout(paragraph, element.getRole());
+        paragraph.setSpacingAfter(element.getRole() == PrintPubTextRole.SCIENTIFIC_NAME_INDEX ? 1.5f : 3f);
+        applyRoleLayout(paragraph, element.getRole(), contentWidth);
 
         if (element.getLabel() != null) {
             paragraph.add(new Chunk(element.getLabel() + ": ", fontBold));
@@ -184,6 +258,13 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         for (Run run : element.getRuns()) {
             if (run.type == RunType.LINE_BREAK) {
                 paragraph.add(Chunk.NEWLINE);
+                continue;
+            }
+            if (run.type == RunType.DOT_LEADER) {
+                // name␠␠[dotted tab]␠␠pages — at least two spaces on each side of the dots
+                paragraph.add(new Chunk("  ", fontBody));
+                paragraph.add(Chunk.TABBING);
+                paragraph.add(new Chunk("  ", fontBody));
                 continue;
             }
             if (run.type == RunType.REFERENCE_MARK) {
@@ -223,10 +304,10 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             paragraph.add(new Chunk(run.text == null ? "" : run.text, font));
         }
 
-        document.add(paragraph);
+        return paragraph;
     }
 
-    private void applyRoleLayout(Paragraph paragraph, PrintPubTextRole role) {
+    private void applyRoleLayout(Paragraph paragraph, PrintPubTextRole role, float contentWidth) {
         switch (role) {
         case TAXON_NAME_HIGHER:
             paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 18, Font.BOLD));
@@ -252,6 +333,12 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         case BIBLIOGRAPHY:
             paragraph.setIndentationLeft(INDENT_CM);
             paragraph.setFirstLineIndent(-INDENT_CM);
+            break;
+        case SCIENTIFIC_NAME_INDEX:
+            DottedLineSeparator leader = new DottedLineSeparator();
+            leader.setGap(1.5f);
+            TabStop tabStop = new TabStop(Math.max(40f, contentWidth), leader, TabStop.Alignment.RIGHT);
+            paragraph.setTabSettings(new TabSettings(List.of(tabStop)));
             break;
         case TYPE_DESIGNATION:
         case SYNONYM:

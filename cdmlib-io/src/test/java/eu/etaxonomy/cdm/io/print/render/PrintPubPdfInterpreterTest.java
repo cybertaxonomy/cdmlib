@@ -36,11 +36,11 @@ public class PrintPubPdfInterpreterTest {
         )));
         interpreter.visit(new PrintPubPageBreakElement());
         interpreter.visit(new PrintPubSectionHeaderElement("Index", 1));
-        interpreter.visit(new PrintPubTextRunElement(List.of(
+        interpreter.visit(new PrintPubTextRunElement(null, List.of(
                 new Run(RunType.ITALIC, "Abies alba"),
-                new Run(RunType.TEXT, "..."),
+                new Run(RunType.DOT_LEADER),
                 new Run(RunType.PAGE_REFERENCE, nameUuid)
-        )));
+        ), PrintPubTextRunElement.PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
 
         byte[] pdf = interpreter.getResultBytes();
         assertTrue(pdf.length > 100);

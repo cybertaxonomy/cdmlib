@@ -44,11 +44,11 @@ public class PrintPubOdtInterpreterTest {
                 new Run(RunType.ITALIC, "Abies alba")
         )));
 
-        interpreter.visit(new PrintPubTextRunElement(List.of(
+        interpreter.visit(new PrintPubTextRunElement(null, List.of(
                 new Run(RunType.ITALIC, "Abies alba"),
-                new Run(RunType.TEXT, "..."),
+                new Run(RunType.DOT_LEADER),
                 new Run(RunType.PAGE_REFERENCE, nameUuid)
-        )));
+        ), PrintPubTextRunElement.PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
 
         String contentXml = readContentXml(interpreter.getResultBytes());
 
@@ -57,6 +57,8 @@ public class PrintPubOdtInterpreterTest {
         assertTrue(contentXml.contains("text:reference-ref"), contentXml);
         assertTrue(contentXml.contains("text:ref-name=\"" + nameUuid + "\""), contentXml);
         assertTrue(contentXml.contains("text:reference-format=\"page\""), contentXml);
+        assertTrue(contentXml.contains("<text:tab"), contentXml);
+        assertTrue(contentXml.contains("text:c=\"2\""), contentXml);
 
         // reference-ref must be nested in a paragraph, not a direct child of office:text
         int officeText = contentXml.indexOf("<office:text");
@@ -93,13 +95,13 @@ public class PrintPubOdtInterpreterTest {
                 new Run(RunType.REFERENCE_MARK, anchor2),
                 new Run(RunType.ITALIC, "Abies balsamea")
         )));
-        interpreter.visit(new PrintPubTextRunElement(List.of(
+        interpreter.visit(new PrintPubTextRunElement(null, List.of(
                 new Run(RunType.ITALIC, "Abies balsamea"),
-                new Run(RunType.TEXT, "..."),
+                new Run(RunType.DOT_LEADER),
                 new Run(RunType.PAGE_REFERENCE, anchor1),
                 new Run(RunType.TEXT, ", "),
                 new Run(RunType.PAGE_REFERENCE, anchor2)
-        )));
+        ), PrintPubTextRunElement.PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
 
         String contentXml = readContentXml(interpreter.getResultBytes());
 

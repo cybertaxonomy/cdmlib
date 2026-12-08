@@ -30,6 +30,7 @@ import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator;
 import eu.etaxonomy.cdm.io.print.PrintPubExportState;
 import eu.etaxonomy.cdm.io.print.PrintPubOutputFormat;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
@@ -75,10 +76,12 @@ public class PrintPubOdtRoundtripTest {
                 new Run(RunType.BOLD, " important")), PrintPubTextRole.FACT_GROUP));
         processor.add(new PrintPubPageBreakElement());
         processor.add(new PrintPubSectionHeaderElement("Index to Scientific Names", 1));
-        processor.add(new PrintPubTextRunElement(List.of(
-                new Run(RunType.ITALIC, "Abies alba"),
-                new Run(RunType.TEXT, "..."),
-                new Run(RunType.PAGE_REFERENCE, NAME_UUID))));
+        processor.add(new PrintPubColumnSectionElement(2, List.of(
+                new PrintPubTextRunElement(null, List.of(
+                        new Run(RunType.ITALIC, "Abies alba"),
+                        new Run(RunType.DOT_LEADER),
+                        new Run(RunType.PAGE_REFERENCE, NAME_UUID)),
+                        PrintPubTextRole.SCIENTIFIC_NAME_INDEX))));
 
         assertFalse(state.getDocumentModel().isEmpty());
 
@@ -131,7 +134,13 @@ public class PrintPubOdtRoundtripTest {
         assertTrue(contentXml.contains("montane forests"), contentXml);
         assertTrue(contentXml.contains("PrintPubBold"), contentXml);
 
-        // Index page backlink
+        // Index: two-column section, dotted leaders, page backlink
+        assertTrue(contentXml.contains("text:section"), contentXml);
+        assertTrue(contentXml.contains("fo:column-count=\"2\"") || contentXml.contains("column-count=\"2\""),
+                contentXml);
+        assertTrue(contentXml.contains("<text:tab"), contentXml);
+        assertTrue(contentXml.contains("leader-text=\".\"") || contentXml.contains("style:leader-text=\".\""),
+                contentXml);
         assertTrue(contentXml.contains("text:reference-mark"), contentXml);
         assertTrue(contentXml.contains("text:name=\"" + NAME_UUID + "\""), contentXml);
         assertTrue(contentXml.contains("text:reference-ref"), contentXml);

@@ -32,6 +32,7 @@ import eu.etaxonomy.cdm.io.print.PrintPubCitationRegistry;
 import eu.etaxonomy.cdm.io.print.PrintPubExportState;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFeatureKey;
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
@@ -502,13 +503,14 @@ public class PrintPubDocumentBuilder {
         elements.add(new PrintPubPageBreakElement());
         elements.add(new PrintPubSectionHeaderElement("Index to Scientific Names", 1));
 
+        List<IPrintPubDocumentElement> indexEntries = new ArrayList<>();
         for (NameIndexEntry entry : entries) {
             List<Run> nameRuns = runsFromTaggedName(entry.taggedNameList, TITLE_CACHE_TAGS);
             if (nameRuns.isEmpty() && StringUtils.isNotBlank(entry.scientificName)) {
                 nameRuns.add(new Run(RunType.ITALIC, entry.scientificName.trim()));
             }
             if (!entry.occurrenceAnchors.isEmpty()) {
-                nameRuns.add(new Run(RunType.TEXT, "..."));
+                nameRuns.add(new Run(RunType.DOT_LEADER));
                 boolean firstPage = true;
                 for (UUID anchor : entry.occurrenceAnchors) {
                     if (!firstPage) {
@@ -518,8 +520,9 @@ public class PrintPubDocumentBuilder {
                     nameRuns.add(new Run(RunType.PAGE_REFERENCE, anchor));
                 }
             }
-            elements.add(new PrintPubTextRunElement(nameRuns));
+            indexEntries.add(new PrintPubTextRunElement(null, nameRuns, PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
         }
+        elements.add(new PrintPubColumnSectionElement(2, indexEntries));
 
         return elements;
     }

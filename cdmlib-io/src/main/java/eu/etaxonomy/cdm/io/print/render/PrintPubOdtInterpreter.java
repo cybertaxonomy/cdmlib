@@ -17,12 +17,21 @@ import org.odftoolkit.odfdom.doc.table.OdfTableCell;
 import org.odftoolkit.odfdom.doc.table.OdfTableRow;
 import org.odftoolkit.odfdom.dom.OdfContentDom;
 import org.odftoolkit.odfdom.dom.OdfDocumentNamespace;
+import org.odftoolkit.odfdom.dom.element.style.StyleColumnElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleColumnsElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleParagraphPropertiesElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleSectionPropertiesElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleTabStopElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleTabStopsElement;
 import org.odftoolkit.odfdom.dom.element.text.TextHElement;
 import org.odftoolkit.odfdom.dom.element.text.TextLineBreakElement;
 import org.odftoolkit.odfdom.dom.element.text.TextPElement;
 import org.odftoolkit.odfdom.dom.element.text.TextReferenceMarkElement;
 import org.odftoolkit.odfdom.dom.element.text.TextReferenceRefElement;
+import org.odftoolkit.odfdom.dom.element.text.TextSElement;
+import org.odftoolkit.odfdom.dom.element.text.TextSectionElement;
 import org.odftoolkit.odfdom.dom.element.text.TextSpanElement;
+import org.odftoolkit.odfdom.dom.element.text.TextTabElement;
 import org.odftoolkit.odfdom.dom.style.OdfStyleFamily;
 import org.odftoolkit.odfdom.dom.style.props.OdfParagraphProperties;
 import org.odftoolkit.odfdom.dom.style.props.OdfTextProperties;
@@ -30,6 +39,7 @@ import org.odftoolkit.odfdom.incubator.doc.style.OdfStyle;
 import org.odftoolkit.odfdom.pkg.OdfElement;
 
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
@@ -45,9 +55,15 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
  */
 public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
 
+    private static final String INDEX_ENTRY_STYLE = "PrintPubScientificNameIndex";
+    private static final String TWO_COLUMN_SECTION_STYLE = "PrintPubTwoColumns";
+    /** Right tab within a ~half-page column for page numbers with dotted leaders. */
+    private static final String INDEX_TAB_POSITION = "8.0cm";
+
     private final OdfTextDocument document;
     private final OdfContentDom contentDom;
-    private final OdfElement textRoot;
+    private OdfElement textRoot;
+    private int sectionCounter = 0;
 
     public PrintPubOdtInterpreter() throws Exception {
         this.document = OdfTextDocument.newTextDocument();
@@ -149,6 +165,32 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         synonymIndent.setStyleNameAttribute("PrintPubSynonymIndent");
         synonymIndent.setProperty(OdfParagraphProperties.MarginLeft, "0.8cm");
         synonymIndent.setProperty(OdfParagraphProperties.TextIndent, "-0.8cm");
+
+        // ---------- SCIENTIFIC NAME INDEX (dot leaders) ----------
+
+        OdfStyle indexEntry = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
+        indexEntry.setStyleNameAttribute(INDEX_ENTRY_STYLE);
+        StyleParagraphPropertiesElement indexParaProps = indexEntry.newStyleParagraphPropertiesElement();
+        indexParaProps.setFoMarginLeftAttribute("0cm");
+        indexParaProps.setFoMarginBottomAttribute("0.05cm");
+        StyleTabStopsElement tabStops = indexParaProps.newStyleTabStopsElement();
+        StyleTabStopElement tabStop = tabStops.newStyleTabStopElement(INDEX_TAB_POSITION, "right");
+        tabStop.setStyleLeaderStyleAttribute("dotted");
+        tabStop.setStyleLeaderTextAttribute(".");
+
+        // ---------- TWO-COLUMN SECTION ----------
+
+        OdfStyle twoColumns = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Section);
+        twoColumns.setStyleNameAttribute(TWO_COLUMN_SECTION_STYLE);
+        StyleSectionPropertiesElement sectionProps = twoColumns.newStyleSectionPropertiesElement();
+        StyleColumnsElement columns = sectionProps.newStyleColumnsElement(2);
+        columns.setFoColumnGapAttribute("0.5cm");
+        StyleColumnElement left = columns.newStyleColumnElement("1*");
+        left.setFoStartIndentAttribute("0cm");
+        left.setFoEndIndentAttribute("0cm");
+        StyleColumnElement right = columns.newStyleColumnElement("1*");
+        right.setFoStartIndentAttribute("0cm");
+        right.setFoEndIndentAttribute("0cm");
     }
 
     private void createTaxonNameStyle(String styleName, String fontSize, String marginTop, String marginBottom) {
@@ -182,6 +224,29 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         } else if (element instanceof PrintPubTableElement) {
             renderTable((PrintPubTableElement) element);
 
+        } else if (element instanceof PrintPubColumnSectionElement) {
+            renderColumnSection((PrintPubColumnSectionElement) element);
+
+        }
+    }
+
+    private void renderColumnSection(PrintPubColumnSectionElement section) {
+
+        TextSectionElement sectionElement = contentDom.newOdfElement(TextSectionElement.class);
+        sectionElement.setTextNameAttribute("PrintPubColumns" + (++sectionCounter));
+        if (section.getColumnCount() == 2) {
+            sectionElement.setTextStyleNameAttribute(TWO_COLUMN_SECTION_STYLE);
+        }
+        textRoot.appendChild(sectionElement);
+
+        OdfElement previousRoot = textRoot;
+        textRoot = sectionElement;
+        try {
+            for (IPrintPubDocumentElement child : section.getChildren()) {
+                child.accept(this);
+            }
+        } finally {
+            textRoot = previousRoot;
         }
     }
 
@@ -332,6 +397,10 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
             styleName = "PrintPubBibliography";
             break;
 
+        case SCIENTIFIC_NAME_INDEX:
+            styleName = INDEX_ENTRY_STYLE;
+            break;
+
         case BODY:
             styleName = "PrintPubBody";
             break;
@@ -353,6 +422,12 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
 
             if (run.type == PrintPubTextRunElement.RunType.LINE_BREAK) {
                 paragraph.appendChild(contentDom.newOdfElement(TextLineBreakElement.class));
+                continue;
+            } else if (run.type == PrintPubTextRunElement.RunType.DOT_LEADER) {
+                // name␠␠[dotted tab]␠␠pages — at least two spaces on each side of the dots
+                appendSpaces(paragraph, 2);
+                paragraph.appendChild(contentDom.newOdfElement(TextTabElement.class));
+                appendSpaces(paragraph, 2);
                 continue;
             } else if (run.type == PrintPubTextRunElement.RunType.REFERENCE_MARK) {
                 TextReferenceMarkElement mark = new TextReferenceMarkElement(contentDom);
@@ -386,6 +461,12 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         }
 
         textRoot.appendChild(paragraph);
+    }
+
+    private void appendSpaces(TextPElement paragraph, int count) {
+        TextSElement spaces = contentDom.newOdfElement(TextSElement.class);
+        spaces.setTextCAttribute(count);
+        paragraph.appendChild(spaces);
     }
 
     // =============================

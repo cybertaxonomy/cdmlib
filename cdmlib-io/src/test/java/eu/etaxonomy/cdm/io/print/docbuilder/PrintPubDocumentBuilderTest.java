@@ -27,6 +27,7 @@ import eu.etaxonomy.cdm.io.print.PrintPubExportState;
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubLabeledTextElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubParagraphElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTableElement;
@@ -388,32 +389,19 @@ public class PrintPubDocumentBuilderTest {
         assertTrue(indexStart > 0);
         assertInstanceOf(PrintPubPageBreakElement.class, layout.get(indexStart - 1));
 
-        List<PrintPubTextRunElement> indexEntries = new ArrayList<>();
-        for (int i = indexStart + 1; i < layout.size(); i++) {
-            if (!(layout.get(i) instanceof PrintPubTextRunElement textRun)
-                    || textRun.getRole() != PrintPubTextRole.BODY) {
-                break;
-            }
-            indexEntries.add(textRun);
-        }
-
+        List<PrintPubTextRunElement> indexEntries = scientificIndexEntries(layout);
         assertFalse(indexEntries.isEmpty());
 
-        List<String> names = indexEntries.stream()
-                .map(e -> e.getRuns().stream()
-                        .filter(r -> r.type == RunType.ITALIC || r.type == RunType.TEXT)
-                        .filter(r -> r.text != null && !"...".equals(r.text))
-                        .map(r -> r.text)
-                        .collect(Collectors.joining()))
-                .toList();
+        List<String> names = scientificIndexNames(layout);
 
         List<String> sorted = names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
         assertEquals(sorted, names);
 
+        assertTrue(indexEntries.stream().allMatch(e -> e.getRole() == PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
         assertTrue(indexEntries.stream().allMatch(e -> e.getRuns().stream()
                 .anyMatch(r -> r.type == RunType.PAGE_REFERENCE && r.uuid != null)));
         assertTrue(indexEntries.stream().allMatch(e -> e.getRuns().stream()
-                .anyMatch(r -> r.type == RunType.TEXT && "...".equals(r.text))));
+                .anyMatch(r -> r.type == RunType.DOT_LEADER)));
     }
 
     @Test
@@ -912,12 +900,14 @@ public class PrintPubDocumentBuilderTest {
     private static List<PrintPubTextRunElement> scientificIndexEntries(List<IPrintPubDocumentElement> layout) {
         int indexStart = indexOfSection(layout, "Index to Scientific Names");
         assertTrue(indexStart >= 0);
+        assertTrue(indexStart + 1 < layout.size());
+        PrintPubColumnSectionElement section = assertInstanceOf(
+                PrintPubColumnSectionElement.class, layout.get(indexStart + 1));
+        assertEquals(2, section.getColumnCount());
         List<PrintPubTextRunElement> entries = new ArrayList<>();
-        for (int i = indexStart + 1; i < layout.size(); i++) {
-            if (!(layout.get(i) instanceof PrintPubTextRunElement textRun)
-                    || textRun.getRole() != PrintPubTextRole.BODY) {
-                break;
-            }
+        for (IPrintPubDocumentElement child : section.getChildren()) {
+            PrintPubTextRunElement textRun = assertInstanceOf(PrintPubTextRunElement.class, child);
+            assertEquals(PrintPubTextRole.SCIENTIFIC_NAME_INDEX, textRun.getRole());
             entries.add(textRun);
         }
         return entries;
@@ -925,11 +915,18 @@ public class PrintPubDocumentBuilderTest {
 
     private static List<String> scientificIndexNames(List<IPrintPubDocumentElement> layout) {
         return scientificIndexEntries(layout).stream()
-                .map(e -> e.getRuns().stream()
-                        .filter(r -> r.type == RunType.ITALIC || r.type == RunType.TEXT)
-                        .filter(r -> r.text != null && !"...".equals(r.text))
-                        .map(r -> r.text)
-                        .collect(Collectors.joining()))
+                .map(e -> {
+                    StringBuilder name = new StringBuilder();
+                    for (Run run : e.getRuns()) {
+                        if (run.type == RunType.DOT_LEADER || run.type == RunType.PAGE_REFERENCE) {
+                            break;
+                        }
+                        if ((run.type == RunType.ITALIC || run.type == RunType.TEXT) && run.text != null) {
+                            name.append(run.text);
+                        }
+                    }
+                    return name.toString();
+                })
                 .toList();
     }
 
