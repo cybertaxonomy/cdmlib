@@ -519,7 +519,8 @@ public class PrintPubDocumentBuilder {
 
         List<IPrintPubDocumentElement> indexEntries = new ArrayList<>();
         for (NameIndexEntry entry : entries) {
-            List<Run> nameRuns = runsFromTaggedName(entry.taggedNameList, TITLE_CACHE_TAGS);
+            List<Run> nameRuns = runsFromTaggedName(
+                    withoutNameInSource(entry.taggedNameList), TITLE_CACHE_TAGS);
             if (nameRuns.isEmpty() && StringUtils.isNotBlank(entry.scientificName)) {
                 nameRuns.add(new Run(RunType.ITALIC, entry.scientificName.trim()));
             }
@@ -721,7 +722,8 @@ public class PrintPubDocumentBuilder {
             }
 
             List<Run> runs = new ArrayList<>();
-            List<Run> nameRuns = runsFromTaggedName(nameDto.taggedNameList, TITLE_CACHE_TAGS);
+            List<Run> nameRuns = runsFromTaggedName(
+                    withoutNameInSource(nameDto.taggedNameList), TITLE_CACHE_TAGS);
 
             if (!nameRuns.isEmpty()) {
                 runs.addAll(nameRuns);
@@ -919,6 +921,27 @@ public class PrintPubDocumentBuilder {
         return request.includeWfoId() && hasValues(nameDto.wfoIds)
                 || request.includeIpniId() && hasValues(nameDto.ipniIds)
                 || request.includeProtologueUris() && hasValues(nameDto.links);
+    }
+
+    /**
+     * Drops the original-spelling suffix embedded in {@code getTaggedFullTitle()}
+     * ({@code [as "…"]}). {@link #TITLE_CACHE_TAGS} already excludes
+     * {@link TagEnum#nameInSourceSeparator}, but keeps the enclosed {@code name}/{@code rank}
+     * tags — truncating at the first separator avoids bare epithets in index/appendix labels.
+     * Separate original-spelling index rows use {@code originalSpellings} instead.
+     */
+    private static List<TaggedText> withoutNameInSource(List<TaggedText> taggedName) {
+        if (taggedName == null || taggedName.isEmpty()) {
+            return List.of();
+        }
+        List<TaggedText> truncated = new ArrayList<>(taggedName.size());
+        for (TaggedText taggedText : taggedName) {
+            if (taggedText.getType() == TagEnum.nameInSourceSeparator) {
+                break;
+            }
+            truncated.add(taggedText);
+        }
+        return truncated;
     }
 
     private List<Run> runsFromTaggedName(List<TaggedText> taggedName, EnumSet<TagEnum> supportedTags) {

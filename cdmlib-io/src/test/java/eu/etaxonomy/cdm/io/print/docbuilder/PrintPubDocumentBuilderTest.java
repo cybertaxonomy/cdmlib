@@ -482,6 +482,33 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void scientificNameIndexOmitsEmbeddedOriginalSpellingFromTaggedFullTitle() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        // Mimics NameCacheStrategyBase.addOriginalSpelling() inside getTaggedFullTitle()
+        taxon.nameDTO.taggedNameList = List.of(
+                TaggedText.NewInstance(TagEnum.name, "Jordania"),
+                TaggedText.NewInstance(TagEnum.name, "jj"),
+                TaggedText.NewInstance(TagEnum.authors, "Boiss."),
+                TaggedText.NewInstance(TagEnum.nameInSourceSeparator, " [as \""),
+                TaggedText.NewInstance(TagEnum.name, "jej"),
+                TaggedText.NewInstance(TagEnum.nameInSourceSeparator, "\"]"));
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeScientificNameIndex(true)
+                        .includeOriginalSpellingsInIndex(false)
+                        .build());
+
+        List<String> names = scientificIndexNames(layout);
+        assertTrue(names.stream().anyMatch(n -> n.contains("Jordania") && n.contains("Boiss.")),
+                names.toString());
+        assertFalse(names.stream().anyMatch(n -> n.contains("jej")), names.toString());
+        assertFalse(names.stream().anyMatch(n -> n.contains("[as")), names.toString());
+    }
+
+    @Test
     public void scientificNameIndexAggregatesMultiplePagesForSameMisappliedName() {
 
         PrintPubTaxonSummaryDTO taxon1 = acceptedTaxon();
