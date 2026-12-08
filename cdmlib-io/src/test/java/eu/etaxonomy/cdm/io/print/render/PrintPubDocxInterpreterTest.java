@@ -51,21 +51,40 @@ public class PrintPubDocxInterpreterTest {
         assertTrue(docx.length > 100);
         assertTrue(docx[0] == 'P' && docx[1] == 'K');
 
-        String documentXml = readDocumentXml(docx);
+        String documentXml = readZipEntry(docx, "word/document.xml");
         assertTrue(documentXml.contains("Abies alba"), documentXml);
         assertTrue(documentXml.contains("PAGEREF"), documentXml);
         assertTrue(documentXml.contains("bm_" + nameUuid.toString().replace("-", "")), documentXml);
+        assertTrue(documentXml.contains("footerReference") || documentXml.contains("w:footerReference"),
+                documentXml);
+
+        String footerXml = readFirstFooterXml(docx);
+        assertTrue(footerXml.contains("PAGE"), footerXml);
+        assertTrue(footerXml.contains("center") || footerXml.contains("JcEnumeration")
+                || footerXml.contains("w:jc"), footerXml);
     }
 
-    private static String readDocumentXml(byte[] docxBytes) throws Exception {
+    private static String readFirstFooterXml(byte[] docxBytes) throws Exception {
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(docxBytes))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                if ("word/document.xml".equals(entry.getName())) {
+                if (entry.getName().startsWith("word/footer") && entry.getName().endsWith(".xml")) {
                     return new String(zis.readAllBytes(), StandardCharsets.UTF_8);
                 }
             }
         }
-        throw new AssertionError("word/document.xml missing from DOCX");
+        throw new AssertionError("word/footer*.xml missing from DOCX");
+    }
+
+    private static String readZipEntry(byte[] docxBytes, String entryName) throws Exception {
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(docxBytes))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entryName.equals(entry.getName())) {
+                    return new String(zis.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+        }
+        throw new AssertionError(entryName + " missing from DOCX");
     }
 }

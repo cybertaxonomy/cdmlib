@@ -17,8 +17,11 @@ import org.odftoolkit.odfdom.doc.table.OdfTableCell;
 import org.odftoolkit.odfdom.doc.table.OdfTableRow;
 import org.odftoolkit.odfdom.dom.OdfContentDom;
 import org.odftoolkit.odfdom.dom.OdfDocumentNamespace;
+import org.odftoolkit.odfdom.dom.OdfStylesDom;
 import org.odftoolkit.odfdom.dom.element.style.StyleColumnElement;
 import org.odftoolkit.odfdom.dom.element.style.StyleColumnsElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleFooterElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleMasterPageElement;
 import org.odftoolkit.odfdom.dom.element.style.StyleParagraphPropertiesElement;
 import org.odftoolkit.odfdom.dom.element.style.StyleSectionPropertiesElement;
 import org.odftoolkit.odfdom.dom.element.style.StyleTabStopElement;
@@ -26,6 +29,7 @@ import org.odftoolkit.odfdom.dom.element.style.StyleTabStopsElement;
 import org.odftoolkit.odfdom.dom.element.text.TextHElement;
 import org.odftoolkit.odfdom.dom.element.text.TextLineBreakElement;
 import org.odftoolkit.odfdom.dom.element.text.TextPElement;
+import org.odftoolkit.odfdom.dom.element.text.TextPageNumberElement;
 import org.odftoolkit.odfdom.dom.element.text.TextReferenceMarkElement;
 import org.odftoolkit.odfdom.dom.element.text.TextReferenceRefElement;
 import org.odftoolkit.odfdom.dom.element.text.TextSElement;
@@ -37,6 +41,7 @@ import org.odftoolkit.odfdom.dom.style.props.OdfParagraphProperties;
 import org.odftoolkit.odfdom.dom.style.props.OdfTextProperties;
 import org.odftoolkit.odfdom.incubator.doc.style.OdfStyle;
 import org.odftoolkit.odfdom.pkg.OdfElement;
+import org.w3c.dom.NodeList;
 
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubColumnSectionElement;
@@ -72,6 +77,39 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         this.textRoot = (OdfElement) contentDom.getElementsByTagName("office:text").item(0);
 
         ensureStyles();
+        ensurePageNumberFooter();
+    }
+
+    /**
+     * Adds a centered {@code text:page-number} field to the default master-page footer.
+     */
+    private void ensurePageNumberFooter() throws Exception {
+        OdfStylesDom stylesDom = document.getStylesDom();
+        NodeList masterPages = stylesDom.getElementsByTagNameNS(
+                OdfDocumentNamespace.STYLE.getUri(), "master-page");
+        if (masterPages.getLength() == 0) {
+            return;
+        }
+
+        StyleMasterPageElement masterPage = (StyleMasterPageElement) masterPages.item(0);
+        NodeList existingFooters = masterPage.getElementsByTagNameNS(
+                OdfDocumentNamespace.STYLE.getUri(), "footer");
+        StyleFooterElement footer;
+        if (existingFooters.getLength() > 0) {
+            footer = (StyleFooterElement) existingFooters.item(0);
+            while (footer.hasChildNodes()) {
+                footer.removeChild(footer.getFirstChild());
+            }
+        } else {
+            footer = masterPage.newStyleFooterElement();
+        }
+
+        TextPElement paragraph = footer.newTextPElement();
+        paragraph.setProperty(OdfParagraphProperties.TextAlign, "center");
+        TextPageNumberElement pageNumber = stylesDom.newOdfElement(TextPageNumberElement.class);
+        pageNumber.setStyleNumFormatAttribute("1");
+        pageNumber.setTextContent("1");
+        paragraph.appendChild(pageNumber);
     }
 
     private void ensureStyles() {

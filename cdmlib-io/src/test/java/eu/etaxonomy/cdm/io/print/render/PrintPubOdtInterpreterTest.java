@@ -33,6 +33,21 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
 public class PrintPubOdtInterpreterTest {
 
     @Test
+    public void stylesXmlContainsCenteredPageNumberFooter() throws Exception {
+
+        PrintPubOdtInterpreter interpreter = new PrintPubOdtInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(List.of(
+                new Run(RunType.TEXT, "Sample taxon text")
+        )));
+
+        String stylesXml = readZipEntry(interpreter.getResultBytes(), "styles.xml");
+        assertTrue(stylesXml.contains("<style:footer"), stylesXml);
+        assertTrue(stylesXml.contains("<text:page-number"), stylesXml);
+        assertTrue(stylesXml.contains("fo:text-align=\"center\"")
+                || stylesXml.contains("style:text-align=\"center\""), stylesXml);
+    }
+
+    @Test
     public void pageReferenceIsInsideParagraphWithMatchingMark() throws Exception {
 
         UUID nameUuid = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -50,7 +65,7 @@ public class PrintPubOdtInterpreterTest {
                 new Run(RunType.PAGE_REFERENCE, nameUuid)
         ), PrintPubTextRunElement.PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
 
-        String contentXml = readContentXml(interpreter.getResultBytes());
+        String contentXml = readZipEntry(interpreter.getResultBytes(), "content.xml");
 
         assertTrue(contentXml.contains("text:reference-mark"), contentXml);
         assertTrue(contentXml.contains("text:name=\"" + nameUuid + "\""), contentXml);
@@ -103,7 +118,7 @@ public class PrintPubOdtInterpreterTest {
                 new Run(RunType.PAGE_REFERENCE, anchor2)
         ), PrintPubTextRunElement.PrintPubTextRole.SCIENTIFIC_NAME_INDEX));
 
-        String contentXml = readContentXml(interpreter.getResultBytes());
+        String contentXml = readZipEntry(interpreter.getResultBytes(), "content.xml");
 
         assertTrue(contentXml.contains("text:name=\"" + anchor1 + "\""), contentXml);
         assertTrue(contentXml.contains("text:name=\"" + anchor2 + "\""), contentXml);
@@ -118,15 +133,15 @@ public class PrintPubOdtInterpreterTest {
         return xml.substring(openEnd + 1, close);
     }
 
-    private static String readContentXml(byte[] odtBytes) throws Exception {
+    private static String readZipEntry(byte[] odtBytes, String entryName) throws Exception {
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(odtBytes))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                if ("content.xml".equals(entry.getName())) {
+                if (entryName.equals(entry.getName())) {
                     return new String(zis.readAllBytes(), StandardCharsets.UTF_8);
                 }
             }
         }
-        throw new AssertionError("content.xml missing from ODT");
+        throw new AssertionError(entryName + " missing from ODT");
     }
 }

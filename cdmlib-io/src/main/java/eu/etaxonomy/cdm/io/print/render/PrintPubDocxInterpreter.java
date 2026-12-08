@@ -16,13 +16,20 @@ import java.util.UUID;
 
 import org.docx4j.jaxb.Context;
 import org.docx4j.openpackaging.packages.WordprocessingMLPackage;
+import org.docx4j.openpackaging.parts.WordprocessingML.FooterPart;
 import org.docx4j.openpackaging.parts.WordprocessingML.MainDocumentPart;
+import org.docx4j.relationships.Relationship;
+import org.docx4j.wml.Body;
 import org.docx4j.wml.BooleanDefaultTrue;
 import org.docx4j.wml.Br;
 import org.docx4j.wml.CTBookmark;
 import org.docx4j.wml.CTMarkupRange;
 import org.docx4j.wml.CTTabStop;
+import org.docx4j.wml.Document;
 import org.docx4j.wml.FldChar;
+import org.docx4j.wml.FooterReference;
+import org.docx4j.wml.Ftr;
+import org.docx4j.wml.HdrFtrRef;
 import org.docx4j.wml.HpsMeasure;
 import org.docx4j.wml.Jc;
 import org.docx4j.wml.JcEnumeration;
@@ -38,6 +45,7 @@ import org.docx4j.wml.STBrType;
 import org.docx4j.wml.STFldCharType;
 import org.docx4j.wml.STTabJc;
 import org.docx4j.wml.STTabTlc;
+import org.docx4j.wml.SectPr;
 import org.docx4j.wml.Tabs;
 import org.docx4j.wml.Tbl;
 import org.docx4j.wml.TblPr;
@@ -85,6 +93,45 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         this.wordPackage = WordprocessingMLPackage.createPackage();
         this.mainDocumentPart = wordPackage.getMainDocumentPart();
         this.contentTarget = mainDocumentPart.getContent();
+        ensurePageNumberFooter();
+    }
+
+    /**
+     * Adds a centered Word {@code PAGE} field to the default section footer.
+     */
+    private void ensurePageNumberFooter() throws Exception {
+        FooterPart footerPart = new FooterPart();
+        Ftr footer = factory.createFtr();
+        P paragraph = factory.createP();
+        PPr pPr = factory.createPPr();
+        Jc jc = factory.createJc();
+        jc.setVal(JcEnumeration.CENTER);
+        pPr.setJc(jc);
+        paragraph.setPPr(pPr);
+        addPageField(paragraph);
+        footer.getContent().add(paragraph);
+        footerPart.setJaxbElement(footer);
+
+        Relationship relationship = mainDocumentPart.addTargetPart(footerPart);
+        Document wmlDocument = mainDocumentPart.getContents();
+        Body body = wmlDocument.getBody();
+        SectPr sectPr = body.getSectPr();
+        if (sectPr == null) {
+            sectPr = factory.createSectPr();
+            body.setSectPr(sectPr);
+        }
+        FooterReference footerReference = factory.createFooterReference();
+        footerReference.setId(relationship.getId());
+        footerReference.setType(HdrFtrRef.DEFAULT);
+        sectPr.getEGHdrFtrReferences().add(footerReference);
+    }
+
+    private void addPageField(P paragraph) {
+        paragraph.getContent().add(fldCharRun(STFldCharType.BEGIN));
+        paragraph.getContent().add(instrTextRun(" PAGE "));
+        paragraph.getContent().add(fldCharRun(STFldCharType.SEPARATE));
+        paragraph.getContent().add(textRun("1", false, false, null));
+        paragraph.getContent().add(fldCharRun(STFldCharType.END));
     }
 
     @Override

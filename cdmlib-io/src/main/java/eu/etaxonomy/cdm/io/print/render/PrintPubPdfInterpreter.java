@@ -22,13 +22,16 @@ import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.Phrase;
 import com.itextpdf.text.Rectangle;
 import com.itextpdf.text.TabSettings;
 import com.itextpdf.text.TabStop;
+import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
+import com.itextpdf.text.pdf.PdfPageEventHelper;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.itextpdf.text.pdf.draw.DottedLineSeparator;
 
@@ -71,8 +74,10 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
 
     public PrintPubPdfInterpreter() throws DocumentException {
         this.output = new ByteArrayOutputStream();
-        this.document = new Document();
+        // Extra bottom margin leaves room for the centered page number footer.
+        this.document = new Document(PageSize.A4, 36f, 36f, 36f, 48f);
         this.writer = PdfWriter.getInstance(document, output);
+        this.writer.setPageEvent(new PageNumberFooter());
         this.document.open();
 
         this.fontBody = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.NORMAL, BaseColor.BLACK);
@@ -84,6 +89,27 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         this.headingFonts = new Font[sizes.length];
         for (int i = 0; i < sizes.length; i++) {
             headingFonts[i] = FontFactory.getFont(FontFactory.HELVETICA, sizes[i], Font.BOLD, BaseColor.BLACK);
+        }
+    }
+
+    /**
+     * Draws the current page number centered in the bottom margin of every page.
+     */
+    private static final class PageNumberFooter extends PdfPageEventHelper {
+
+        private final Font pageNumberFont =
+                FontFactory.getFont(FontFactory.HELVETICA, 9, Font.NORMAL, BaseColor.BLACK);
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            Phrase pageNumber = new Phrase(String.valueOf(writer.getPageNumber()), pageNumberFont);
+            ColumnText.showTextAligned(
+                    writer.getDirectContent(),
+                    Element.ALIGN_CENTER,
+                    pageNumber,
+                    (document.right() + document.left()) / 2f,
+                    document.bottom() - 20f,
+                    0);
         }
     }
 

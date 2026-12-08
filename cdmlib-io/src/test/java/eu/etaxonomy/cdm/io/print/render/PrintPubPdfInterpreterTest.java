@@ -8,12 +8,16 @@
  */
 package eu.etaxonomy.cdm.io.print.render;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+
+import com.itextpdf.text.pdf.PdfReader;
+import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
@@ -45,5 +49,16 @@ public class PrintPubPdfInterpreterTest {
         byte[] pdf = interpreter.getResultBytes();
         assertTrue(pdf.length > 100);
         assertTrue(pdf[0] == '%' && pdf[1] == 'P' && pdf[2] == 'D' && pdf[3] == 'F');
+
+        PdfReader reader = new PdfReader(pdf);
+        try {
+            assertEquals(2, reader.getNumberOfPages());
+            String page1 = PdfTextExtractor.getTextFromPage(reader, 1);
+            String page2 = PdfTextExtractor.getTextFromPage(reader, 2);
+            assertTrue(page1.contains("1"), page1);
+            assertTrue(page2.contains("2"), page2);
+        } finally {
+            reader.close();
+        }
     }
 }
