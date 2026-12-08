@@ -155,6 +155,9 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
             if (taxon.getSec() != null) {
                 result.setSecTitleCache(taxon.getSec().getTitleCache());
             }
+            if (taxon.getTaxonStatus() != null) {
+                result.setTaxonStatusSymbol(taxon.getTaxonStatusSymbol());
+            }
         } catch (Exception e) {
             //e.printStackTrace();
             result.addMessage(MessagesDto.NewErrorInstance("Error when loading accepted name data.", e));
@@ -588,6 +591,7 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
         loadBaseData(config, syn, synDto);
         synDto.setLabel(syn.getTitleCache());
         synDto.setTaggedLabel(getTaggedTaxon(syn, config));
+        synDto.setTaxonStatusSymbol(syn.getTaxonStatusSymbol());
 
         if (syn.getName() != null) {
             handleName(config, synDto, syn.getName(), pageDto);

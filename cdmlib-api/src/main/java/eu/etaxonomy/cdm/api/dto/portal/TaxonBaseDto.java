@@ -133,6 +133,10 @@ public class TaxonBaseDto extends IdentifiableDto {
 
     private List<TaggedText> taggedLabel;
 
+    private String taxonStatusSymbol;
+
+// *********************   GETTER / SETTER *******************************************/
+
     public String getNameLabel() {
         return getName().getLabel();
     }
@@ -225,6 +229,13 @@ public class TaxonBaseDto extends IdentifiableDto {
     }
     public void setName(TaxonNameDto name) {
         this.name = name;
+    }
+
+    public String getTaxonStatusSymbol() {
+        return taxonStatusSymbol;
+    }
+    public void setTaxonStatusSymbol(String taxonStatusSymbol) {
+        this.taxonStatusSymbol = taxonStatusSymbol;
     }
 
     //TaxonBase info
