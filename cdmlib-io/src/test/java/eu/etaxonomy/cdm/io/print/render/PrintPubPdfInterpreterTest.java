@@ -19,13 +19,35 @@ import org.junit.jupiter.api.Test;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 
+import eu.etaxonomy.cdm.common.UTF8;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubPageBreakElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubSectionHeaderElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
+import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
 
 public class PrintPubPdfInterpreterTest {
+
+    @Test
+    public void rendersHomotypyMarkerIdenticalTo() throws Exception {
+
+        PrintPubPdfInterpreter interpreter = new PrintPubPdfInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(null, List.of(
+                new Run(RunType.TEXT, UTF8.IDENTICAL_TO.toString() + " "),
+                new Run(RunType.ITALIC, "Abies alba")
+        ), PrintPubTextRole.SYNONYM));
+
+        byte[] pdf = interpreter.getResultBytes();
+        PdfReader reader = new PdfReader(pdf);
+        try {
+            String pageText = PdfTextExtractor.getTextFromPage(reader, 1);
+            assertTrue(pageText.contains(UTF8.IDENTICAL_TO.toString()), pageText);
+            assertTrue(pageText.contains("Abies alba"), pageText);
+        } finally {
+            reader.close();
+        }
+    }
 
     @Test
     public void rendersPdfWithPageBacklink() throws Exception {

@@ -9,6 +9,7 @@
 package eu.etaxonomy.cdm.io.print.render;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,13 +22,13 @@ import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
-import com.itextpdf.text.FontFactory;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.Phrase;
 import com.itextpdf.text.Rectangle;
 import com.itextpdf.text.TabSettings;
 import com.itextpdf.text.TabStop;
+import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
@@ -51,6 +52,12 @@ import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 /**
  * Document interpreter rendering Print/Publication output as PDF via iText 5.
  *
+ * <p>
+ * Uses an embedded Unicode font (DejaVu Sans) so symbols such as {@code ≡}
+ * (homotypic synonym) and {@code −} (invalid designation) are preserved;
+ * Helvetica's WinAnsi encoding cannot represent them.
+ * </p>
+ *
  * Page backlinks for the scientific name index use destinations recorded when
  * {@link RunType#REFERENCE_MARK} is written; {@link RunType#PAGE_REFERENCE}
  * then emits the known page number (index is rendered after the body).
@@ -59,11 +66,14 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
 
     private static final float INDENT_CM = PrintPubLayoutMetrics.BLOCK_INDENT_PT;
     private static final float COLUMN_GAP = 12f;
+    private static final String UNICODE_FONT_RESOURCE =
+            "/eu/etaxonomy/cdm/io/print/fonts/DejaVuSans.ttf";
 
     private final Document document;
     private final ByteArrayOutputStream output;
     private final PdfWriter writer;
 
+    private final BaseFont unicodeBaseFont;
     private final Font fontBody;
     private final Font fontBold;
     private final Font fontItalic;
@@ -77,18 +87,43 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         // Extra bottom margin leaves room for the centered page number footer.
         this.document = new Document(PageSize.A4, 36f, 36f, 36f, 48f);
         this.writer = PdfWriter.getInstance(document, output);
-        this.writer.setPageEvent(new PageNumberFooter());
+        this.unicodeBaseFont = loadUnicodeBaseFont();
+        this.writer.setPageEvent(new PageNumberFooter(unicodeFont(9f, Font.NORMAL)));
         this.document.open();
 
-        this.fontBody = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.NORMAL, BaseColor.BLACK);
-        this.fontBold = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.BOLD, BaseColor.BLACK);
-        this.fontItalic = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.ITALIC, BaseColor.BLACK);
-        this.fontBoldItalic = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.BOLDITALIC, BaseColor.BLACK);
+        this.fontBody = unicodeFont(10f, Font.NORMAL);
+        this.fontBold = unicodeFont(10f, Font.BOLD);
+        this.fontItalic = unicodeFont(10f, Font.ITALIC);
+        this.fontBoldItalic = unicodeFont(10f, Font.BOLDITALIC);
 
         float[] sizes = { 20f, 16f, 14f, 12f, 11f, 10f };
         this.headingFonts = new Font[sizes.length];
         for (int i = 0; i < sizes.length; i++) {
-            headingFonts[i] = FontFactory.getFont(FontFactory.HELVETICA, sizes[i], Font.BOLD, BaseColor.BLACK);
+            headingFonts[i] = unicodeFont(sizes[i], Font.BOLD);
+        }
+    }
+
+    private Font unicodeFont(float size, int style) {
+        return new Font(unicodeBaseFont, size, style, BaseColor.BLACK);
+    }
+
+    private static BaseFont loadUnicodeBaseFont() throws DocumentException {
+        try (InputStream in = PrintPubPdfInterpreter.class.getResourceAsStream(UNICODE_FONT_RESOURCE)) {
+            if (in == null) {
+                throw new DocumentException("Missing Unicode font resource: " + UNICODE_FONT_RESOURCE);
+            }
+            byte[] fontBytes = in.readAllBytes();
+            return BaseFont.createFont(
+                    "DejaVuSans.ttf",
+                    BaseFont.IDENTITY_H,
+                    BaseFont.EMBEDDED,
+                    true,
+                    fontBytes,
+                    null);
+        } catch (DocumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new DocumentException("Failed to load Unicode PDF font: " + e.getMessage());
         }
     }
 
@@ -97,8 +132,11 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
      */
     private static final class PageNumberFooter extends PdfPageEventHelper {
 
-        private final Font pageNumberFont =
-                FontFactory.getFont(FontFactory.HELVETICA, 9, Font.NORMAL, BaseColor.BLACK);
+        private final Font pageNumberFont;
+
+        private PageNumberFooter(Font pageNumberFont) {
+            this.pageNumberFont = pageNumberFont;
+        }
 
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
@@ -337,15 +375,15 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
     private void applyRoleLayout(Paragraph paragraph, PrintPubTextRole role, float contentWidth) {
         switch (role) {
         case TAXON_NAME_HIGHER:
-            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 18, Font.BOLD));
+            paragraph.setFont(headingFonts[0]);
             paragraph.setSpacingBefore(10f);
             break;
         case TAXON_NAME_INTERMEDIATE:
-            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 16, Font.BOLD));
+            paragraph.setFont(headingFonts[1]);
             paragraph.setSpacingBefore(8f);
             break;
         case TAXON_NAME_LOWER:
-            paragraph.setFont(FontFactory.getFont(FontFactory.HELVETICA, 14, Font.BOLD));
+            paragraph.setFont(headingFonts[2]);
             paragraph.setSpacingBefore(6f);
             break;
         case FACT_GROUP_INDENT:
