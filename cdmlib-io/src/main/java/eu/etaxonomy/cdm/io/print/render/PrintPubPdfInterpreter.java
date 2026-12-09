@@ -53,9 +53,9 @@ import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
  * Document interpreter rendering Print/Publication output as PDF via iText 5.
  *
  * <p>
- * Uses an embedded Unicode font (DejaVu Sans) so symbols such as {@code ≡}
- * (homotypic synonym) and {@code −} (invalid designation) are preserved;
- * Helvetica's WinAnsi encoding cannot represent them.
+ * Embeds Liberation Serif (Times-metric-compatible, OFL) with Unicode coverage
+ * for symbols such as {@code ≡} and {@code −}. ODT/DOCX use
+ * {@link PrintPubLayoutMetrics#FONT_FAMILY} (Times New Roman) by name.
  * </p>
  *
  * Page backlinks for the scientific name index use destinations recorded when
@@ -66,14 +66,20 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
 
     private static final float INDENT_CM = PrintPubLayoutMetrics.BLOCK_INDENT_PT;
     private static final float COLUMN_GAP = 12f;
-    private static final String UNICODE_FONT_RESOURCE =
-            "/eu/etaxonomy/cdm/io/print/fonts/DejaVuSans.ttf";
+    private static final String FONT_DIR = "/eu/etaxonomy/cdm/io/print/fonts/";
+    private static final String FONT_REGULAR = FONT_DIR + "LiberationSerif-Regular.ttf";
+    private static final String FONT_BOLD = FONT_DIR + "LiberationSerif-Bold.ttf";
+    private static final String FONT_ITALIC = FONT_DIR + "LiberationSerif-Italic.ttf";
+    private static final String FONT_BOLD_ITALIC = FONT_DIR + "LiberationSerif-BoldItalic.ttf";
 
     private final Document document;
     private final ByteArrayOutputStream output;
     private final PdfWriter writer;
 
-    private final BaseFont unicodeBaseFont;
+    private final BaseFont baseRegular;
+    private final BaseFont baseBold;
+    private final BaseFont baseItalic;
+    private final BaseFont baseBoldItalic;
     private final Font fontBody;
     private final Font fontBold;
     private final Font fontItalic;
@@ -87,34 +93,38 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         // Extra bottom margin leaves room for the centered page number footer.
         this.document = new Document(PageSize.A4, 36f, 36f, 36f, 48f);
         this.writer = PdfWriter.getInstance(document, output);
-        this.unicodeBaseFont = loadUnicodeBaseFont();
-        this.writer.setPageEvent(new PageNumberFooter(unicodeFont(9f, Font.NORMAL)));
+        this.baseRegular = loadEmbeddedFont(FONT_REGULAR, "LiberationSerif-Regular.ttf");
+        this.baseBold = loadEmbeddedFont(FONT_BOLD, "LiberationSerif-Bold.ttf");
+        this.baseItalic = loadEmbeddedFont(FONT_ITALIC, "LiberationSerif-Italic.ttf");
+        this.baseBoldItalic = loadEmbeddedFont(FONT_BOLD_ITALIC, "LiberationSerif-BoldItalic.ttf");
+        this.writer.setPageEvent(new PageNumberFooter(faceFont(baseRegular, 9f)));
         this.document.open();
 
-        this.fontBody = unicodeFont(10f, Font.NORMAL);
-        this.fontBold = unicodeFont(10f, Font.BOLD);
-        this.fontItalic = unicodeFont(10f, Font.ITALIC);
-        this.fontBoldItalic = unicodeFont(10f, Font.BOLDITALIC);
+        this.fontBody = faceFont(baseRegular, PrintPubLayoutMetrics.BODY_FONT_PT);
+        this.fontBold = faceFont(baseBold, PrintPubLayoutMetrics.BODY_FONT_PT);
+        this.fontItalic = faceFont(baseItalic, PrintPubLayoutMetrics.BODY_FONT_PT);
+        this.fontBoldItalic = faceFont(baseBoldItalic, PrintPubLayoutMetrics.BODY_FONT_PT);
 
+        // Section headers (H1–H6); taxon-name sizes come from PrintPubLayoutMetrics.
         float[] sizes = { 20f, 16f, 14f, 12f, 11f, 10f };
         this.headingFonts = new Font[sizes.length];
         for (int i = 0; i < sizes.length; i++) {
-            headingFonts[i] = unicodeFont(sizes[i], Font.BOLD);
+            headingFonts[i] = faceFont(baseBold, sizes[i]);
         }
     }
 
-    private Font unicodeFont(float size, int style) {
-        return new Font(unicodeBaseFont, size, style, BaseColor.BLACK);
+    private static Font faceFont(BaseFont baseFont, float size) {
+        return new Font(baseFont, size, Font.NORMAL, BaseColor.BLACK);
     }
 
-    private static BaseFont loadUnicodeBaseFont() throws DocumentException {
-        try (InputStream in = PrintPubPdfInterpreter.class.getResourceAsStream(UNICODE_FONT_RESOURCE)) {
+    private static BaseFont loadEmbeddedFont(String resourcePath, String logicalName) throws DocumentException {
+        try (InputStream in = PrintPubPdfInterpreter.class.getResourceAsStream(resourcePath)) {
             if (in == null) {
-                throw new DocumentException("Missing Unicode font resource: " + UNICODE_FONT_RESOURCE);
+                throw new DocumentException("Missing PDF font resource: " + resourcePath);
             }
             byte[] fontBytes = in.readAllBytes();
             return BaseFont.createFont(
-                    "DejaVuSans.ttf",
+                    logicalName,
                     BaseFont.IDENTITY_H,
                     BaseFont.EMBEDDED,
                     true,
@@ -123,7 +133,7 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         } catch (DocumentException e) {
             throw e;
         } catch (Exception e) {
-            throw new DocumentException("Failed to load Unicode PDF font: " + e.getMessage());
+            throw new DocumentException("Failed to load PDF font " + logicalName + ": " + e.getMessage());
         }
     }
 
@@ -359,33 +369,59 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
                 continue;
             }
 
-            Font font = fontBody;
-            if (run.type == RunType.BOLD) {
-                font = fontBold;
-            } else if (run.type == RunType.ITALIC || run.type == RunType.CDM_REFERENCE) {
-                font = fontItalic;
-            } else if (run.type == RunType.BOLD_ITALIC) {
-                font = fontBoldItalic;
-            }
-
+            Font font = fontFor(element.getRole(), run.type);
             paragraph.add(new Chunk(run.text == null ? "" : run.text, font));
         }
 
         return paragraph;
     }
 
+    private Font fontFor(PrintPubTextRole role, RunType runType) {
+        float size = taxonFontSizePt(role);
+        BaseFont face = baseRegular;
+        if (runType == RunType.BOLD) {
+            face = baseBold;
+        } else if (runType == RunType.ITALIC || runType == RunType.CDM_REFERENCE) {
+            face = baseItalic;
+        } else if (runType == RunType.BOLD_ITALIC) {
+            face = baseBoldItalic;
+        }
+        if (size == PrintPubLayoutMetrics.BODY_FONT_PT) {
+            if (face == baseBold) {
+                return fontBold;
+            }
+            if (face == baseItalic) {
+                return fontItalic;
+            }
+            if (face == baseBoldItalic) {
+                return fontBoldItalic;
+            }
+            return fontBody;
+        }
+        return faceFont(face, size);
+    }
+
+    private static float taxonFontSizePt(PrintPubTextRole role) {
+        if (role == null) {
+            return PrintPubLayoutMetrics.BODY_FONT_PT;
+        }
+        return switch (role) {
+        case TAXON_NAME_HIGHER -> PrintPubLayoutMetrics.TAXON_FONT_HIGHER_PT;
+        case TAXON_NAME_INTERMEDIATE -> PrintPubLayoutMetrics.TAXON_FONT_INTERMEDIATE_PT;
+        case TAXON_NAME_LOWER -> PrintPubLayoutMetrics.TAXON_FONT_LOWER_PT;
+        default -> PrintPubLayoutMetrics.BODY_FONT_PT;
+        };
+    }
+
     private void applyRoleLayout(Paragraph paragraph, PrintPubTextRole role, float contentWidth) {
         switch (role) {
         case TAXON_NAME_HIGHER:
-            paragraph.setFont(headingFonts[0]);
             paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_PT);
             break;
         case TAXON_NAME_INTERMEDIATE:
-            paragraph.setFont(headingFonts[1]);
             paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_INTERMEDIATE_PT);
             break;
         case TAXON_NAME_LOWER:
-            paragraph.setFont(headingFonts[2]);
             paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_PT);
             break;
         case FACT_GROUP_INDENT:

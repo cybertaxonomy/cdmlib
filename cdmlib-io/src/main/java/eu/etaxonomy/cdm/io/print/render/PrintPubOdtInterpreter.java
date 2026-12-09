@@ -117,15 +117,18 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         // ---------- TEXT STYLES ----------
         OdfStyle bold = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
         bold.setStyleNameAttribute("PrintPubBold");
+        applyDocumentTypeface(bold, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         bold.setProperty(OdfTextProperties.FontWeight, "bold");
 
         OdfStyle italic = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
         italic.setStyleNameAttribute("PrintPubItalic");
+        applyDocumentTypeface(italic, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         italic.setProperty(OdfTextProperties.FontStyle, "italic");
 
         OdfStyle boldItalic = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
 
         boldItalic.setStyleNameAttribute("PrintPubBoldItalic");
+        applyDocumentTypeface(boldItalic, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         boldItalic.setProperty(OdfTextProperties.FontWeight, "bold");
         boldItalic.setProperty(OdfTextProperties.FontStyle, "italic");
 
@@ -133,11 +136,13 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         OdfStyle body = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         body.setStyleNameAttribute("PrintPubBody");
         body.setProperty(OdfParagraphProperties.MarginLeft, "0cm");
+        applyDocumentTypeface(body, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(body);
 
         OdfStyle indent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         indent.setStyleNameAttribute("PrintPubIndent");
         indent.setProperty(OdfParagraphProperties.MarginLeft, "0.8cm");
+        applyDocumentTypeface(indent, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(indent);
 
         OdfStyle pageBreak = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
@@ -151,8 +156,8 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
 
             OdfStyle heading = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
             heading.setStyleNameAttribute("PrintPubHeading" + level);
+            applyDocumentTypeface(heading, headingSizes[level - 1] + "pt");
             heading.setProperty(OdfTextProperties.FontWeight, "bold");
-            heading.setProperty(OdfTextProperties.FontSize, headingSizes[level - 1] + "pt");
             heading.setProperty(OdfParagraphProperties.MarginTop, PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_CM);
             heading.setProperty(OdfParagraphProperties.MarginBottom, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
             heading.setProperty(OdfParagraphProperties.LineHeight, "100%");
@@ -161,11 +166,11 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         // ---------- TAXON NAME STYLE ----------
         // Larger top margin than content paragraphs so taxa stand out clearly.
 
-        createTaxonNameStyle("PrintPubTaxonNameHigher", "18pt",
+        createTaxonNameStyle("PrintPubTaxonNameHigher", PrintPubLayoutMetrics.TAXON_FONT_HIGHER_PT_STR,
                 PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
-        createTaxonNameStyle("PrintPubTaxonNameIntermediate", "16pt",
+        createTaxonNameStyle("PrintPubTaxonNameIntermediate", PrintPubLayoutMetrics.TAXON_FONT_INTERMEDIATE_PT_STR,
                 PrintPubLayoutMetrics.TAXON_BEFORE_INTERMEDIATE_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
-        createTaxonNameStyle("PrintPubTaxonNameLower", "14pt",
+        createTaxonNameStyle("PrintPubTaxonNameLower", PrintPubLayoutMetrics.TAXON_FONT_LOWER_PT_STR,
                 PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
 
         // ---------- BIBLIOGRAPHY ----------
@@ -175,6 +180,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         bibliography.setStyleNameAttribute("PrintPubBibliography");
         bibliography.setProperty(OdfParagraphProperties.MarginLeft, "1cm");
         bibliography.setProperty(OdfParagraphProperties.TextIndent, "-1cm");
+        applyDocumentTypeface(bibliography, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(bibliography);
 
         // ---------- FACT GROUP ----------
@@ -184,6 +190,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         factGroup.setStyleNameAttribute("PrintPubFactGroup");
         factGroup.setProperty(OdfParagraphProperties.MarginLeft, "0.5cm");
         factGroup.setProperty(OdfParagraphProperties.TextIndent, "-0.5cm");
+        applyDocumentTypeface(factGroup, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(factGroup);
 
         // ---------- TYPE DESIGNATIONS ----------
@@ -195,6 +202,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         typeDesignation.setStyleNameAttribute("PrintPubTypeDesignation");
         typeDesignation.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         typeDesignation.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        applyDocumentTypeface(typeDesignation, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(typeDesignation);
 
         OdfStyle typeDesignationIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
@@ -203,6 +211,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.TYPE_INDENT_LEFT_CM);
         typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent,
                 "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
+        applyDocumentTypeface(typeDesignationIndent, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(typeDesignationIndent);
 
         // ---------- SYNONYMS ----------
@@ -213,12 +222,14 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         synonym.setStyleNameAttribute("PrintPubSynonym");
         synonym.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         synonym.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        applyDocumentTypeface(synonym, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(synonym);
 
         // ---------- SCIENTIFIC NAME INDEX (dot leaders) ----------
 
         OdfStyle indexEntry = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         indexEntry.setStyleNameAttribute(INDEX_ENTRY_STYLE);
+        applyDocumentTypeface(indexEntry, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         StyleParagraphPropertiesElement indexParaProps = indexEntry.newStyleParagraphPropertiesElement();
         indexParaProps.setFoMarginLeftAttribute("0cm");
         indexParaProps.setFoMarginTopAttribute("0cm");
@@ -249,10 +260,16 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         OdfStyle style = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         style.setStyleNameAttribute(styleName);
-        style.setProperty(OdfTextProperties.FontSize, fontSize);
+        applyDocumentTypeface(style, fontSize);
         style.setProperty(OdfParagraphProperties.MarginTop, marginTop);
         style.setProperty(OdfParagraphProperties.MarginBottom, marginBottom);
         style.setProperty(OdfParagraphProperties.LineHeight, "100%");
+    }
+
+    private void applyDocumentTypeface(OdfStyle style, String fontSize) {
+        style.setProperty(OdfTextProperties.FontFamily, PrintPubLayoutMetrics.FONT_FAMILY);
+        style.setProperty(OdfTextProperties.FontName, PrintPubLayoutMetrics.FONT_FAMILY);
+        style.setProperty(OdfTextProperties.FontSize, fontSize);
     }
 
     /** Tight within-taxon spacing: no top gap, small bottom gap, single line height. */

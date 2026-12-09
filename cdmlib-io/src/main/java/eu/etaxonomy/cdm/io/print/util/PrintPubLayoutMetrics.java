@@ -74,15 +74,62 @@ public final class PrintPubLayoutMetrics {
 	/** {@link #TYPE_INDENT_LEFT_CM} in Word twips. */
 	public static final long TYPE_INDENT_LEFT_TWIPS = MARKER_HANGING_TWIPS + TYPE_CONTINUATION_TWIPS;
 
+	// ---------- Typography (shared by DOCX / ODT / PDF) ----------
+
+	/**
+	 * Preferred document typeface for ODT/DOCX. PDF embeds Liberation Serif
+	 * (metric-compatible Times substitute) for portable Unicode coverage.
+	 */
+	public static final String FONT_FAMILY = "Times New Roman";
+
+	/** PDF embedded face (Liberation Serif); visually aligned with {@link #FONT_FAMILY}. */
+	public static final String PDF_FONT_FAMILY = "Liberation Serif";
+
+	/** Body / synonym / fact text. */
+	public static final float BODY_FONT_PT = 12f;
+
+	/** Accepted taxon name: family and above. */
+	public static final float TAXON_FONT_HIGHER_PT = 18f;
+
+	/** Accepted taxon name: below family, above species (e.g. genus). */
+	public static final float TAXON_FONT_INTERMEDIATE_PT = 16f;
+
+	/** Accepted taxon name: species and below (same as body). */
+	public static final float TAXON_FONT_LOWER_PT = BODY_FONT_PT;
+
+	/** OOXML {@code w:sz} half-points for body text. */
+	public static final int BODY_FONT_HALF_POINTS = pointsToHalfPoints(BODY_FONT_PT);
+
+	/** OOXML {@code w:sz} half-points for higher taxon names. */
+	public static final int TAXON_FONT_HIGHER_HALF_POINTS = pointsToHalfPoints(TAXON_FONT_HIGHER_PT);
+
+	/** OOXML half-points for intermediate taxon names. */
+	public static final int TAXON_FONT_INTERMEDIATE_HALF_POINTS = pointsToHalfPoints(TAXON_FONT_INTERMEDIATE_PT);
+
+	/** OOXML half-points for lower taxon names. */
+	public static final int TAXON_FONT_LOWER_HALF_POINTS = pointsToHalfPoints(TAXON_FONT_LOWER_PT);
+
+	/** ODT font-size for body text. */
+	public static final String BODY_FONT_PT_STR = pointsToPt(BODY_FONT_PT);
+
+	/** ODT font-size for higher taxon names. */
+	public static final String TAXON_FONT_HIGHER_PT_STR = pointsToPt(TAXON_FONT_HIGHER_PT);
+
+	/** ODT font-size for intermediate taxon names. */
+	public static final String TAXON_FONT_INTERMEDIATE_PT_STR = pointsToPt(TAXON_FONT_INTERMEDIATE_PT);
+
+	/** ODT font-size for lower taxon names. */
+	public static final String TAXON_FONT_LOWER_PT_STR = pointsToPt(TAXON_FONT_LOWER_PT);
+
 	// ---------- Vertical spacing (points; converters below for DOCX/ODT) ----------
 
-	/** Space above a higher-rank taxon name. */
-	public static final float TAXON_BEFORE_HIGHER_PT = 12f;
+	/** Space above a higher-rank taxon name (family+). */
+	public static final float TAXON_BEFORE_HIGHER_PT = 16f;
 
-	/** Space above an intermediate-rank taxon name. */
-	public static final float TAXON_BEFORE_INTERMEDIATE_PT = 9f;
+	/** Space above an intermediate-rank taxon name (genus etc.). */
+	public static final float TAXON_BEFORE_INTERMEDIATE_PT = 10f;
 
-	/** Space above a lower-rank taxon name. */
+	/** Space above a lower-rank taxon name (species and below). */
 	public static final float TAXON_BEFORE_LOWER_PT = 7f;
 
 	/** Space after content paragraphs (within a taxon and below taxon names). */
@@ -141,6 +188,19 @@ public final class PrintPubLayoutMetrics {
 	/** OOXML paragraph spacing units: twentieths of a point (twips). */
 	public static long pointsToTwips(float points) {
 		return Math.round(points * 20f);
+	}
+
+	/** OOXML font size units: half-points ({@code w:sz}). */
+	public static int pointsToHalfPoints(float points) {
+		return Math.round(points * 2f);
+	}
+
+	/** Format a point value as an ODF/CSS point length. */
+	public static String pointsToPt(float points) {
+		if (points == Math.rint(points)) {
+			return String.format(Locale.ROOT, "%.0fpt", points);
+		}
+		return String.format(Locale.ROOT, "%.1fpt", points);
 	}
 
 	/** Format a point value as an ODF centimetre length. */

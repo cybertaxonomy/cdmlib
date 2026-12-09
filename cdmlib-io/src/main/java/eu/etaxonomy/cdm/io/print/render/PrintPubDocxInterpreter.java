@@ -40,6 +40,7 @@ import org.docx4j.wml.PPrBase.Ind;
 import org.docx4j.wml.PPrBase.PStyle;
 import org.docx4j.wml.PPrBase.Spacing;
 import org.docx4j.wml.R;
+import org.docx4j.wml.RFonts;
 import org.docx4j.wml.RPr;
 import org.docx4j.wml.STBrType;
 import org.docx4j.wml.STFldCharType;
@@ -200,9 +201,10 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
     private P buildTextRunParagraph(PrintPubTextRunElement element) {
         P paragraph = factory.createP();
         paragraph.setPPr(pPrForRole(element.getRole()));
+        int fontSizeHalfPoints = fontSizeHalfPointsForRole(element.getRole());
 
         if (element.getLabel() != null) {
-            paragraph.getContent().add(textRun(element.getLabel() + ": ", true, false, null));
+            paragraph.getContent().add(textRun(element.getLabel() + ": ", true, false, fontSizeHalfPoints));
         }
 
         for (Run run : element.getRuns()) {
@@ -213,9 +215,9 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
                 continue;
             }
             if (run.type == RunType.DOT_LEADER) {
-                paragraph.getContent().add(textRun("  ", false, false, null));
+                paragraph.getContent().add(textRun("  ", false, false, fontSizeHalfPoints));
                 paragraph.getContent().add(tabRun());
-                paragraph.getContent().add(textRun("  ", false, false, null));
+                paragraph.getContent().add(textRun("  ", false, false, fontSizeHalfPoints));
                 continue;
             }
             if (run.type == RunType.REFERENCE_MARK) {
@@ -234,9 +236,21 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
             boolean bold = run.type == RunType.BOLD || run.type == RunType.BOLD_ITALIC;
             boolean italic = run.type == RunType.ITALIC || run.type == RunType.BOLD_ITALIC
                     || run.type == RunType.CDM_REFERENCE;
-            paragraph.getContent().add(textRun(run.text == null ? "" : run.text, bold, italic, null));
+            paragraph.getContent().add(textRun(run.text == null ? "" : run.text, bold, italic, fontSizeHalfPoints));
         }
         return paragraph;
+    }
+
+    private static int fontSizeHalfPointsForRole(PrintPubTextRole role) {
+        if (role == null) {
+            return PrintPubLayoutMetrics.BODY_FONT_HALF_POINTS;
+        }
+        return switch (role) {
+        case TAXON_NAME_HIGHER -> PrintPubLayoutMetrics.TAXON_FONT_HIGHER_HALF_POINTS;
+        case TAXON_NAME_INTERMEDIATE -> PrintPubLayoutMetrics.TAXON_FONT_INTERMEDIATE_HALF_POINTS;
+        case TAXON_NAME_LOWER -> PrintPubLayoutMetrics.TAXON_FONT_LOWER_HALF_POINTS;
+        default -> PrintPubLayoutMetrics.BODY_FONT_HALF_POINTS;
+        };
     }
 
     private void renderTable(PrintPubTableElement tableElement) {
@@ -395,22 +409,27 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
 
     private R textRun(String value, boolean bold, boolean italic, Integer fontSizeHalfPoints) {
         R run = factory.createR();
-        if (bold || italic || fontSizeHalfPoints != null) {
-            RPr rPr = factory.createRPr();
-            if (bold) {
-                rPr.setB(on());
-            }
-            if (italic) {
-                rPr.setI(on());
-            }
-            if (fontSizeHalfPoints != null) {
-                HpsMeasure size = factory.createHpsMeasure();
-                size.setVal(BigInteger.valueOf(fontSizeHalfPoints));
-                rPr.setSz(size);
-                rPr.setSzCs(size);
-            }
-            run.setRPr(rPr);
+        RPr rPr = factory.createRPr();
+        RFonts fonts = factory.createRFonts();
+        fonts.setAscii(PrintPubLayoutMetrics.FONT_FAMILY);
+        fonts.setHAnsi(PrintPubLayoutMetrics.FONT_FAMILY);
+        fonts.setCs(PrintPubLayoutMetrics.FONT_FAMILY);
+        fonts.setEastAsia(PrintPubLayoutMetrics.FONT_FAMILY);
+        rPr.setRFonts(fonts);
+        int sizeVal = fontSizeHalfPoints != null
+                ? fontSizeHalfPoints
+                : PrintPubLayoutMetrics.BODY_FONT_HALF_POINTS;
+        HpsMeasure size = factory.createHpsMeasure();
+        size.setVal(BigInteger.valueOf(sizeVal));
+        rPr.setSz(size);
+        rPr.setSzCs(size);
+        if (bold) {
+            rPr.setB(on());
         }
+        if (italic) {
+            rPr.setI(on());
+        }
+        run.setRPr(rPr);
         Text text = factory.createText();
         text.setSpace("preserve");
         text.setValue(value);

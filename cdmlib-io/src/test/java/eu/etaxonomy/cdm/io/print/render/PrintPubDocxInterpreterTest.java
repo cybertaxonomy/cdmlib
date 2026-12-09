@@ -30,6 +30,21 @@ import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 public class PrintPubDocxInterpreterTest {
 
     @Test
+    public void taxonNameRunsUseCentralizedFontSize() throws Exception {
+        PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(null,
+                List.of(new Run(RunType.BOLD_ITALIC, "Familia")),
+                PrintPubTextRole.TAXON_NAME_HIGHER));
+
+        String documentXml = readZipEntry(interpreter.getResultBytes(), "word/document.xml");
+        String halfPoints = String.valueOf(PrintPubLayoutMetrics.TAXON_FONT_HIGHER_HALF_POINTS);
+        assertTrue(documentXml.contains("w:sz w:val=\"" + halfPoints + "\""), documentXml);
+        assertTrue(documentXml.contains("w:szCs w:val=\"" + halfPoints + "\""), documentXml);
+        assertTrue(documentXml.contains("w:ascii=\"" + PrintPubLayoutMetrics.FONT_FAMILY + "\""),
+                documentXml);
+    }
+
+    @Test
     public void indentedTypeDesignationHangsContinuationFurtherRight() throws Exception {
         PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
         interpreter.visit(new PrintPubTextRunElement(null,
