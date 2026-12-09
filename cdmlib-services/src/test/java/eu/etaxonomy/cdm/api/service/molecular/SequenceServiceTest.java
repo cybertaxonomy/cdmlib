@@ -39,10 +39,14 @@ public class SequenceServiceTest extends CdmServicesTransactionalSpringIntegrati
         Sequence sequenceA = Sequence.NewInstance("");
         Sequence sequenceB = Sequence.NewInstance("");
         SingleRead singleRead = SingleRead.NewInstance();
-
         sequenceA.addSingleRead(singleRead);
-        sequenceService.moveSingleRead(sequenceA.getUuid(), sequenceB.getUuid(), singleRead.getUuid());
+        sequenceService.save(sequenceA);
+        sequenceService.save(sequenceB);
+        commitAndStartNewTransaction();
 
+        sequenceService.moveSingleRead(sequenceA.getUuid(), sequenceB.getUuid(), singleRead.getUuid());
+        sequenceA = sequenceService.load(sequenceA.getUuid());
+        sequenceB = sequenceService.load(sequenceB.getUuid());
         assertTrue(sequenceA.getSingleReads().isEmpty(), "SingleRead was not correctly removed from origin");
         assertEquals(1, sequenceB.getSingleReads().size(), "SingleRead was not correctly moved to target");
         assertEquals(singleRead, sequenceB.getSingleReads().iterator().next(), "Moved SingleRead is not equal to origin SingleRead");
