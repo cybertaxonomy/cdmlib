@@ -266,11 +266,30 @@ public class PrintPubExportConfigurator
     }
 
     /**
-     * Convenience: true when specimen, name and freetext type information are
-     * all rendered inline on the homotypic-group line.
+     * Convenience: true when every <em>included</em> type kind is rendered inline
+     * on the homotypic-group line (ignored kinds do not count).
      */
     public boolean isInlineTypeInformation() {
-        return inlineSpecimenTypeInformation && inlineNameTypeInformation && inlineFreetextTypeInformation;
+        boolean anyIncluded = false;
+        if (includeNameTypes) {
+            anyIncluded = true;
+            if (!inlineNameTypeInformation) {
+                return false;
+            }
+        }
+        if (includeSpecimenTypes) {
+            anyIncluded = true;
+            if (!inlineSpecimenTypeInformation) {
+                return false;
+            }
+        }
+        if (includeFreetextTypeInformation) {
+            anyIncluded = true;
+            if (!inlineFreetextTypeInformation) {
+                return false;
+            }
+        }
+        return anyIncluded;
     }
 
     /**
@@ -284,15 +303,20 @@ public class PrintPubExportConfigurator
     }
 
     /**
-     * True when at least one type kind is rendered as its own paragraph (i.e.
-     * not inlined on the homotypic-group line). Controls whether type-designation
-     * indentation is meaningful.
+     * True when at least one included type kind is rendered as its own paragraph
+     * (i.e. not inlined on the homotypic-group line). Controls whether
+     * type-designation indentation is meaningful.
      */
     public boolean hasSeparateTypeDesignationParagraphs() {
+        if (!includeNameTypes && !includeSpecimenTypes && !includeFreetextTypeInformation) {
+            return false;
+        }
         if (!oneLinePerHomotypicGroup) {
             return true;
         }
-        return !inlineSpecimenTypeInformation || !inlineNameTypeInformation || !inlineFreetextTypeInformation;
+        return includeNameTypes && !inlineNameTypeInformation
+                || includeSpecimenTypes && !inlineSpecimenTypeInformation
+                || includeFreetextTypeInformation && !inlineFreetextTypeInformation;
     }
 
     public boolean isGenerateCommonNameIndex() {
