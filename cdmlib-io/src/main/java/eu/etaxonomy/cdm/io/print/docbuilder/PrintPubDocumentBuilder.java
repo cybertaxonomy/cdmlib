@@ -397,10 +397,11 @@ public class PrintPubDocumentBuilder {
             prefix = HOMOTYPIC_MARKER;
         }
 
-        // Line break only between synonyms inside the same paragraph, never before the first.
+        // Separate subsequent synonyms: new line (multi-line mode) or a space (one-line mode).
         boolean newLine = !firstInParagraph && !oneLinePerHomotypicGroup;
+        boolean leadingSpace = !firstInParagraph && oneLinePerHomotypicGroup;
 
-        List<Run> runs = synonymRuns(synonym, prefix, newLine, taxonUuid, anchors);
+        List<Run> runs = synonymRuns(synonym, prefix, newLine, leadingSpace, taxonUuid, anchors);
 
         if (request.includeSynonymConceptReferences() && StringUtils.isNotBlank(synonym.secReference)) {
             String citationSuffix = citations.incrementShortCitation(synonym.secReference);
@@ -1047,12 +1048,14 @@ public class PrintPubDocumentBuilder {
     }
 
     private List<Run> synonymRuns(PrintPubSynonymDTO synonym, String prefix, boolean newLine,
-            UUID taxonUuid, OccurrenceAnchorFactory anchors) {
+            boolean leadingSpace, UUID taxonUuid, OccurrenceAnchorFactory anchors) {
 
         List<Run> runs = new ArrayList<>();
 
         if (newLine) {
             runs.add(new Run(RunType.LINE_BREAK, ""));
+        } else if (leadingSpace) {
+            runs.add(new Run(RunType.TEXT, " "));
         }
 
         runs.add(new Run(RunType.TEXT, prefix));

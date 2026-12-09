@@ -892,6 +892,37 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void oneLineHomotypicGroupInsertsSpaceBeforeSubsequentSynonyms() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        PrintPubSynonymGroupDTO hetero = new PrintPubSynonymGroupDTO();
+        hetero.synonyms.add(synonym(HETEROTYPIC_UUID, "Abies pectinata", false));
+        hetero.synonyms.add(synonym(INVALID_UUID, "Abies alba var. invalid", true));
+        taxon.heterotypicSynonymGroups.add(hetero);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeSynonyms(true)
+                        .oneLinePerHomotypicGroup(true)
+                        .build());
+
+        String synonymText = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
+                .findFirst()
+                .orElseThrow()
+                .getRuns().stream()
+                .filter(r -> r.text != null)
+                .map(r -> r.text)
+                .collect(Collectors.joining());
+
+        assertTrue(synonymText.contains(" " + UTF8.MINUS), synonymText);
+        assertFalse(synonymText.contains(UTF8.EQUALS_SIGN + "Abies"), synonymText);
+    }
+
+    @Test
     public void multiLineHomotypicGroupInsertsLineBreakBetweenSynonyms() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
