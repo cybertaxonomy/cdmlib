@@ -39,7 +39,9 @@ import eu.etaxonomy.cdm.persistence.dao.molecular.ISingleReadDao;
  */
 @Service
 @Transactional(readOnly = true)
-public class SequenceServiceImpl extends AnnotatableServiceBase<Sequence, ISequenceDao> implements ISequenceService{
+public class SequenceServiceImpl
+        extends AnnotatableServiceBase<Sequence, ISequenceDao>
+        implements ISequenceService{
 
     @Autowired
     private ISingleReadDao singleReadDao;
@@ -50,9 +52,8 @@ public class SequenceServiceImpl extends AnnotatableServiceBase<Sequence, ISeque
         this.dao = dao;
     }
 
-    @Override
     @Transactional(readOnly = false)
-    public UpdateResult moveSingleRead(Sequence from, Sequence to, SingleRead singleRead) {
+    private UpdateResult moveSingleRead(Sequence from, Sequence to, SingleRead singleRead) {
         UpdateResult result = new UpdateResult();
         from.removeSingleRead(singleRead);
         save(from);

@@ -252,6 +252,7 @@ public class TermServiceImpl
 	 * to allow DeleteResult return type*/
 	@Override
 	@Deprecated
+	@Transactional(readOnly = false)
 	public DeleteResult delete(DefinedTermBase term){
 		DeleteResult result = new DeleteResult();
 
@@ -389,8 +390,6 @@ public class TermServiceImpl
 	@Override
 	@Transactional(readOnly = false)
 	public DeleteResult delete(UUID termUuid, TermDeletionConfigurator config){
-
-
 	    return delete(dao.load(termUuid), config);
 	}
 
