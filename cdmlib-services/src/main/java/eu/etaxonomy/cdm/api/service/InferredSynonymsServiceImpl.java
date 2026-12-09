@@ -268,6 +268,7 @@ public class InferredSynonymsServiceImpl
                     inferredSynonyms.add(potentialCombination);
                     excludedNameCaches.add(potentialCombination.getName().getNameCache());
                     throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+                    //don't forget to re-enable tests
 //                    taxon.addSynonym(potentialCombination, SynonymType.POTENTIAL_COMBINATION_OF);
                 }
             }
@@ -379,6 +380,7 @@ public class InferredSynonymsServiceImpl
 
         //add synonym to taxon
         throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+        //don't forget to re-enable tests
 //        taxon.addSynonym(inferredEpithetSynonym, SynonymType.INFERRED_EPITHET_OF);
 //        return inferredEpithetSynonym;
     }
@@ -439,6 +441,7 @@ public class InferredSynonymsServiceImpl
         inferredSynName.addSource(originalSource);
 
         throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+        //don't forget to re-enable tests
 //        taxon.addSynonym(inferredGenus, SynonymType.INFERRED_GENUS_OF);
 //        return inferredGenus;
     }

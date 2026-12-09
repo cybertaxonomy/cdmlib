@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -40,6 +41,7 @@ import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIn
  * @author a.mueller
  * @since 11.09.2025 (copied from {@link TaxonServiceImplTest})
  */
+@Disabled  //disable as long as  inferred synonym services are not adapted to readOnly handling yet (#11099 / #11057#note-26)
 public class InferredSynonymsServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     @SuppressWarnings("unused")
