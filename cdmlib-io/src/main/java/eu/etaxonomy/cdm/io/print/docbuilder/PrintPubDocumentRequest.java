@@ -43,7 +43,6 @@ public record PrintPubDocumentRequest(
         boolean statisticsByRank,
         boolean indentFacts,
         boolean indentTypeDesignations,
-        boolean indentSynonyms,
         boolean inlineSpecimenTypeInformation,
         boolean inlineNameTypeInformation,
         boolean inlineFreetextTypeInformation
@@ -117,7 +116,6 @@ public record PrintPubDocumentRequest(
 
         private boolean indentFacts;
         private boolean indentTypeDesignations;
-        private boolean indentSynonyms;
 
         private boolean inlineSpecimenTypeInformation;
         private boolean inlineNameTypeInformation;
@@ -256,11 +254,6 @@ public record PrintPubDocumentRequest(
 		    return this;
 		}
 
-		public Builder indentSynonyms(boolean value) {
-            this.indentSynonyms = value;
-            return this;
-        }
-
         public Builder inlineSpecimenTypeInformation(boolean value) {
             this.inlineSpecimenTypeInformation = value;
             return this;
@@ -282,7 +275,7 @@ public record PrintPubDocumentRequest(
 					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
 					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
 					includeWfoId, includeIpniId, includeProtologueUris, includeStatisticsAppendix, statisticsByRank,
-					indentFacts, indentTypeDesignations, indentSynonyms, inlineSpecimenTypeInformation,
+					indentFacts, indentTypeDesignations, inlineSpecimenTypeInformation,
 					inlineNameTypeInformation, inlineFreetextTypeInformation);
         }
     }

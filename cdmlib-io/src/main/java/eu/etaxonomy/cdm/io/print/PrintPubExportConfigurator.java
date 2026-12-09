@@ -91,7 +91,6 @@ public class PrintPubExportConfigurator
     private boolean indentFacts;
     /** When true, type-designation paragraphs are indented (default). */
     private boolean indentTypeDesignations = true;
-    private boolean indentSynonyms;
 
     // 5. Fact sorting
     private UUID featureTreeUuid;
@@ -430,14 +429,6 @@ public class PrintPubExportConfigurator
 
     public void setIndentTypeDesignations(boolean indentTypeDesignations) {
         this.indentTypeDesignations = indentTypeDesignations;
-    }
-
-    public boolean isIndentSynonyms() {
-        return indentSynonyms;
-    }
-
-    public void setIndentSynonyms(boolean indentSynonyms) {
-        this.indentSynonyms = indentSynonyms;
     }
 
     public PrintPubOutputFormat getOutputFormat() {

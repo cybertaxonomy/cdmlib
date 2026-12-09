@@ -138,8 +138,7 @@ public class PrintPubDocumentBuilderTest {
         assertTrue(layout.stream()
                 .filter(PrintPubTextRunElement.class::isInstance)
                 .map(PrintPubTextRunElement.class::cast)
-                .anyMatch(e -> e.getRole() == PrintPubTextRole.SYNONYM
-                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT));
+                .anyMatch(e -> e.getRole() == PrintPubTextRole.SYNONYM));
     }
 
     @Test
@@ -228,8 +227,7 @@ public class PrintPubDocumentBuilderTest {
         List<Run> synonymRuns = withSynonyms.stream()
                 .filter(PrintPubTextRunElement.class::isInstance)
                 .map(PrintPubTextRunElement.class::cast)
-                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM
-                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
                 .flatMap(e -> e.getRuns().stream())
                 .toList();
 
@@ -260,13 +258,12 @@ public class PrintPubDocumentBuilderTest {
                         .includeSynonyms(true)
                         .includeSynonymConceptReferences(true)
                         .oneLinePerHomotypicGroup(true)
-                        .indentSynonyms(true)
                         .build());
 
         List<PrintPubTextRunElement> synonymElements = withSynonyms.stream()
                 .filter(PrintPubTextRunElement.class::isInstance)
                 .map(PrintPubTextRunElement.class::cast)
-                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
                 .toList();
 
         assertFalse(synonymElements.isEmpty());
@@ -291,8 +288,7 @@ public class PrintPubDocumentBuilderTest {
         assertTrue(withoutSynonyms.stream()
                 .filter(PrintPubTextRunElement.class::isInstance)
                 .map(PrintPubTextRunElement.class::cast)
-                .noneMatch(e -> e.getRole() == PrintPubTextRole.SYNONYM
-                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT));
+                .noneMatch(e -> e.getRole() == PrintPubTextRole.SYNONYM));
     }
 
     @Test
@@ -311,7 +307,6 @@ public class PrintPubDocumentBuilderTest {
         List<IPrintPubDocumentElement> layout = builder.buildLayout(
                 PrintPubDocumentRequest.builder()
                         .taxa(List.of(taxon))
-                        .indentSynonyms(false)
                         .build());
 
         PrintPubTextRunElement relation = layout.stream()
@@ -355,7 +350,6 @@ public class PrintPubDocumentBuilderTest {
         List<IPrintPubDocumentElement> layout = builder.buildLayout(
                 PrintPubDocumentRequest.builder()
                         .taxa(List.of(taxon))
-                        .indentSynonyms(false)
                         .build());
 
         String text = layout.stream()
@@ -916,8 +910,7 @@ public class PrintPubDocumentBuilderTest {
         PrintPubTextRunElement synonymParagraph = layout.stream()
                 .filter(PrintPubTextRunElement.class::isInstance)
                 .map(PrintPubTextRunElement.class::cast)
-                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM
-                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
                 .findFirst()
                 .orElseThrow();
 
@@ -977,8 +970,7 @@ public class PrintPubDocumentBuilderTest {
                 .collect(Collectors.toList());
 
         PrintPubTextRunElement synonymParagraph = textElements.stream()
-                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM
-                        || e.getRole() == PrintPubTextRole.SYNONYM_INDENT)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
                 .findFirst()
                 .orElseThrow();
 
@@ -992,8 +984,7 @@ public class PrintPubDocumentBuilderTest {
 
         PrintPubTextRunElement nameTypeParagraph = textElements.stream()
                 .filter(e -> e.getRole() == PrintPubTextRole.TYPE_DESIGNATION
-                        || e.getRole() == PrintPubTextRole.TYPE_DESIGNATION_INDENT
-                        || e.getRole() == PrintPubTextRole.TYPE_DESIGNATION_BLOCK_INDENT)
+                        || e.getRole() == PrintPubTextRole.TYPE_DESIGNATION_INDENT)
                 .findFirst()
                 .orElseThrow();
         assertEquals("Type: Abies alba", nameTypeParagraph.getRuns().get(0).text);

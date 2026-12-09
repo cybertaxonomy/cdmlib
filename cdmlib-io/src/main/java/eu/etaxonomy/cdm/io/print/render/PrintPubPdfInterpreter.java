@@ -397,16 +397,6 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             paragraph.setIndentationLeft(PrintPubLayoutMetrics.TYPE_INDENT_LEFT_PT);
             paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.TYPE_CONTINUATION_PT);
             break;
-        case TYPE_DESIGNATION_BLOCK_INDENT:
-            // First line at block-synonym wrap depth; continuation further indented.
-            paragraph.setIndentationLeft(PrintPubLayoutMetrics.TYPE_BLOCK_INDENT_LEFT_PT);
-            paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.TYPE_CONTINUATION_PT);
-            break;
-        case SYNONYM_INDENT:
-            // First line at block indent; wraps under text after the homotypy marker.
-            paragraph.setIndentationLeft(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_PT);
-            paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.MARKER_HANGING_PT);
-            break;
         case BIBLIOGRAPHY:
             paragraph.setIndentationLeft(INDENT_CM);
             paragraph.setFirstLineIndent(-INDENT_CM);

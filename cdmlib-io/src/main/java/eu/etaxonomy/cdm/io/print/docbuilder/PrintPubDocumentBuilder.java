@@ -273,13 +273,11 @@ public class PrintPubDocumentBuilder {
         }
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
-        PrintPubTextRole role = request.indentSynonyms() ? PrintPubTextRole.SYNONYM_INDENT
-                : PrintPubTextRole.SYNONYM;
 
         for (PrintPubConceptRelationDTO relation : taxonDto.conceptRelations) {
             List<Run> runs = conceptRelationRuns(relation, taxonDto.uuid, anchors);
             if (!runs.isEmpty()) {
-                elements.add(new PrintPubTextRunElement(null, runs, role));
+                elements.add(new PrintPubTextRunElement(null, runs, PrintPubTextRole.SYNONYM));
             }
         }
 
@@ -335,10 +333,7 @@ public class PrintPubDocumentBuilder {
                 inlineTypes && request.inlineFreetextTypeInformation(), runs, additionalElements);
 
         if (!runs.isEmpty()) {
-            PrintPubTextRole role = request.indentSynonyms() ? PrintPubTextRole.SYNONYM_INDENT
-                    : PrintPubTextRole.SYNONYM;
-
-            elements.add(new PrintPubTextRunElement(null, runs, role));
+            elements.add(new PrintPubTextRunElement(null, runs, PrintPubTextRole.SYNONYM));
         }
 
         elements.addAll(additionalElements);
@@ -372,14 +367,12 @@ public class PrintPubDocumentBuilder {
 
     /**
      * Indented type paragraphs: first line aligns with the synonym wrap depth;
-     * continuation lines sit further right ({@code TYPE_*_INDENT} roles).
+     * continuation lines sit further right ({@link PrintPubTextRole#TYPE_DESIGNATION_INDENT}).
      */
     private PrintPubTextRole typeDesignationRole(PrintPubDocumentRequest request) {
-        if (!request.indentTypeDesignations()) {
-            return PrintPubTextRole.TYPE_DESIGNATION;
-        }
-        return request.indentSynonyms() ? PrintPubTextRole.TYPE_DESIGNATION_BLOCK_INDENT
-                : PrintPubTextRole.TYPE_DESIGNATION_INDENT;
+        return request.indentTypeDesignations()
+                ? PrintPubTextRole.TYPE_DESIGNATION_INDENT
+                : PrintPubTextRole.TYPE_DESIGNATION;
     }
 
     /**

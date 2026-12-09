@@ -446,12 +446,6 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
             // First line at synonym wrap depth; continuation further indented.
             return withContinuationHanging(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS,
                     PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS);
-        case TYPE_DESIGNATION_BLOCK_INDENT:
-            // First line at block-synonym wrap depth; continuation further indented.
-            return withContinuationHanging(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS,
-                    PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS);
-        case SYNONYM_INDENT:
-            return withBlockAndMarkerHanging();
         case BIBLIOGRAPHY:
             return withHangingIndent(HANGING_INDENT_TWIPS);
         case SCIENTIFIC_NAME_INDEX:
@@ -464,18 +458,6 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         default:
             return withContentSpacing(null, 0L);
         }
-    }
-
-    /**
-     * First line at block indent; wrapped lines hang past the homotypy marker.
-     */
-    private PPr withBlockAndMarkerHanging() {
-        PPr pPr = withContentSpacing(null, 0L);
-        Ind ind = factory.createPPrBaseInd();
-        ind.setLeft(BigInteger.valueOf(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS));
-        ind.setHanging(BigInteger.valueOf(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS));
-        pPr.setInd(ind);
-        return pPr;
     }
 
     /**

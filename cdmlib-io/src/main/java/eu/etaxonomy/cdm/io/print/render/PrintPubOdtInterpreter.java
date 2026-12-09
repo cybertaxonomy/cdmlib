@@ -205,15 +205,6 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
                 "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
         applyCompactVerticalSpacing(typeDesignationIndent);
 
-        OdfStyle typeDesignationBlockIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
-
-        typeDesignationBlockIndent.setStyleNameAttribute("PrintPubTypeDesignationBlockIndent");
-        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.MarginLeft,
-                PrintPubLayoutMetrics.TYPE_BLOCK_INDENT_LEFT_CM);
-        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.TextIndent,
-                "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
-        applyCompactVerticalSpacing(typeDesignationBlockIndent);
-
         // ---------- SYNONYMS ----------
         // Hanging indent past "= "/"≡ "/"− " so wraps align under the name text.
 
@@ -223,13 +214,6 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         synonym.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         synonym.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
         applyCompactVerticalSpacing(synonym);
-
-        OdfStyle synonymIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
-
-        synonymIndent.setStyleNameAttribute("PrintPubSynonymIndent");
-        synonymIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
-        synonymIndent.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
-        applyCompactVerticalSpacing(synonymIndent);
 
         // ---------- SCIENTIFIC NAME INDEX (dot leaders) ----------
 
@@ -460,16 +444,8 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
             styleName = "PrintPubTypeDesignationIndent";
             break;
 
-        case TYPE_DESIGNATION_BLOCK_INDENT:
-            styleName = "PrintPubTypeDesignationBlockIndent";
-            break;
-
         case SYNONYM:
             styleName = "PrintPubSynonym";
-            break;
-
-        case SYNONYM_INDENT:
-            styleName = "PrintPubSynonymIndent";
             break;
 
         case BIBLIOGRAPHY:

@@ -52,21 +52,14 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         TAXON_NAME_INTERMEDIATE,
         TAXON_NAME_LOWER,
         SYNONYM,
-        SYNONYM_INDENT,
         FACT_GROUP,
         FACT_GROUP_INDENT,
         TYPE_DESIGNATION,
         /**
-         * Indented type designation: first line at unindented-synonym wrap depth;
+         * Indented type designation: first line at synonym wrap depth;
          * wrapped lines further right by {@code TYPE_CONTINUATION}.
          */
         TYPE_DESIGNATION_INDENT,
-        /**
-         * Indented type designation with indented synonyms: first line at
-         * block-synonym wrap depth; wrapped lines further right by
-         * {@code TYPE_CONTINUATION}.
-         */
-        TYPE_DESIGNATION_BLOCK_INDENT,
         BIBLIOGRAPHY,
         SCIENTIFIC_NAME_INDEX
     }

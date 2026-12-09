@@ -40,10 +40,7 @@ public final class PrintPubLayoutMetrics {
 	/** {@link #MARKER_HANGING_CM} in Word twips. */
 	public static final long MARKER_HANGING_TWIPS = cmToTwips(0.45);
 
-	/**
-	 * Additional left indent for optionally indented synonym paragraphs
-	 * (first line starts here; wraps start at this plus {@link #MARKER_HANGING_CM}).
-	 */
+	/** Generic block indent used for bibliography / fact hanging layouts. */
 	public static final String BLOCK_INDENT_CM = "0.8cm";
 
 	/** {@link #BLOCK_INDENT_CM} in PDF points. */
@@ -51,15 +48,6 @@ public final class PrintPubLayoutMetrics {
 
 	/** {@link #BLOCK_INDENT_CM} in Word twips. */
 	public static final long BLOCK_INDENT_TWIPS = cmToTwips(0.8);
-
-	/** Combined left indent for indented synonym paragraphs (block + marker hang). */
-	public static final String BLOCK_PLUS_MARKER_CM = "1.25cm";
-
-	/** {@link #BLOCK_PLUS_MARKER_CM} in PDF points. */
-	public static final float BLOCK_PLUS_MARKER_PT = BLOCK_INDENT_PT + MARKER_HANGING_PT;
-
-	/** {@link #BLOCK_PLUS_MARKER_CM} in Word twips. */
-	public static final long BLOCK_PLUS_MARKER_TWIPS = BLOCK_INDENT_TWIPS + MARKER_HANGING_TWIPS;
 
 	/**
 	 * Extra indent for wrapped lines of indented type-designation paragraphs.
@@ -85,18 +73,6 @@ public final class PrintPubLayoutMetrics {
 
 	/** {@link #TYPE_INDENT_LEFT_CM} in Word twips. */
 	public static final long TYPE_INDENT_LEFT_TWIPS = MARKER_HANGING_TWIPS + TYPE_CONTINUATION_TWIPS;
-
-	/**
-	 * Left margin for block-indented type designations (first line at
-	 * {@link #BLOCK_PLUS_MARKER_CM}, wraps at this value).
-	 */
-	public static final String TYPE_BLOCK_INDENT_LEFT_CM = "1.65cm";
-
-	/** {@link #TYPE_BLOCK_INDENT_LEFT_CM} in PDF points. */
-	public static final float TYPE_BLOCK_INDENT_LEFT_PT = BLOCK_PLUS_MARKER_PT + TYPE_CONTINUATION_PT;
-
-	/** {@link #TYPE_BLOCK_INDENT_LEFT_CM} in Word twips. */
-	public static final long TYPE_BLOCK_INDENT_LEFT_TWIPS = BLOCK_PLUS_MARKER_TWIPS + TYPE_CONTINUATION_TWIPS;
 
 	// ---------- Vertical spacing (points; converters below for DOCX/ODT) ----------
 
