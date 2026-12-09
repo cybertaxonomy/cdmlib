@@ -43,6 +43,7 @@ import org.docx4j.wml.R;
 import org.docx4j.wml.RPr;
 import org.docx4j.wml.STBrType;
 import org.docx4j.wml.STFldCharType;
+import org.docx4j.wml.STLineSpacingRule;
 import org.docx4j.wml.STTabJc;
 import org.docx4j.wml.STTabTlc;
 import org.docx4j.wml.SectPr;
@@ -163,15 +164,18 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
 
     private void renderParagraph(PrintPubParagraphElement para) {
         P paragraph = factory.createP();
+        PPr pPr = withContentSpacing(null, 0L);
         if (para.isIndented()) {
-            paragraph.setPPr(withLeftIndent(null, HANGING_INDENT_TWIPS * 4 / 5));
+            withLeftIndent(pPr, HANGING_INDENT_TWIPS * 4 / 5);
         }
+        paragraph.setPPr(pPr);
         paragraph.getContent().add(textRun(para.getText() == null ? "" : para.getText(), false, false, null));
         contentTarget.add(paragraph);
     }
 
     private void renderLabeledText(PrintPubLabeledTextElement labeled) {
         P paragraph = factory.createP();
+        paragraph.setPPr(withContentSpacing(null, 0L));
         String label = labeled.getLabel() == null ? "" : labeled.getLabel();
         String text = labeled.getText() == null ? "" : labeled.getText();
         paragraph.getContent().add(textRun(label + ": ", true, false, null));
@@ -431,19 +435,21 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
     private PPr pPrForRole(PrintPubTextRole role) {
         switch (role) {
         case TAXON_NAME_HIGHER:
-            return withSpacingAndSize(null, 200, 36);
+            return withContentSpacing(null, PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_TWIPS);
         case TAXON_NAME_INTERMEDIATE:
-            return withSpacingAndSize(null, 160, 32);
+            return withContentSpacing(null, PrintPubLayoutMetrics.TAXON_BEFORE_INTERMEDIATE_TWIPS);
         case TAXON_NAME_LOWER:
-            return withSpacingAndSize(null, 120, 28);
+            return withContentSpacing(null, PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_TWIPS);
         case FACT_GROUP_INDENT:
             return withHangingIndent(SMALL_HANGING_TWIPS);
         case TYPE_DESIGNATION_INDENT:
-            // Align with the 2nd line / wrap of an unindented homotypic synonym paragraph.
-            return withLeftIndent(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS);
+            // First line at synonym wrap depth; continuation further indented.
+            return withContinuationHanging(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS,
+                    PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS);
         case TYPE_DESIGNATION_BLOCK_INDENT:
-            // Align with the 2nd line / wrap of a block-indented homotypic synonym paragraph.
-            return withLeftIndent(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS);
+            // First line at block-synonym wrap depth; continuation further indented.
+            return withContinuationHanging(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS,
+                    PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS);
         case SYNONYM_INDENT:
             return withBlockAndMarkerHanging();
         case BIBLIOGRAPHY:
@@ -456,7 +462,7 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         case FACT_GROUP:
         case BODY:
         default:
-            return null;
+            return withContentSpacing(null, 0L);
         }
     }
 
@@ -464,7 +470,7 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
      * First line at block indent; wrapped lines hang past the homotypy marker.
      */
     private PPr withBlockAndMarkerHanging() {
-        PPr pPr = factory.createPPr();
+        PPr pPr = withContentSpacing(null, 0L);
         Ind ind = factory.createPPrBaseInd();
         ind.setLeft(BigInteger.valueOf(PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_TWIPS));
         ind.setHanging(BigInteger.valueOf(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS));
@@ -472,9 +478,22 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         return pPr;
     }
 
+    /**
+     * First line at {@code firstLineLeftTwips}; wrapped lines at
+     * {@code firstLineLeftTwips + wrapExtraTwips}.
+     */
+    private PPr withContinuationHanging(long firstLineLeftTwips, long wrapExtraTwips) {
+        PPr pPr = withContentSpacing(null, 0L);
+        Ind ind = factory.createPPrBaseInd();
+        ind.setLeft(BigInteger.valueOf(firstLineLeftTwips + wrapExtraTwips));
+        ind.setHanging(BigInteger.valueOf(wrapExtraTwips));
+        pPr.setInd(ind);
+        return pPr;
+    }
+
     /** Flat left indent with no hanging first line. */
     private PPr withLeftIndent(long leftTwips) {
-        PPr pPr = factory.createPPr();
+        PPr pPr = withContentSpacing(null, 0L);
         Ind ind = factory.createPPrBaseInd();
         ind.setLeft(BigInteger.valueOf(leftTwips));
         pPr.setInd(ind);
@@ -482,7 +501,7 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
     }
 
     private PPr withIndexTab() {
-        PPr pPr = factory.createPPr();
+        PPr pPr = withContentSpacing(null, 0L);
         Tabs tabs = factory.createTabs();
         CTTabStop tab = factory.createCTTabStop();
         tab.setVal(STTabJc.RIGHT);
@@ -490,14 +509,12 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         tab.setPos(BigInteger.valueOf(INDEX_TAB_POS_TWIPS));
         tabs.getTab().add(tab);
         pPr.setTabs(tabs);
-        Spacing spacing = factory.createPPrBaseSpacing();
-        spacing.setAfter(BigInteger.valueOf(40));
-        pPr.setSpacing(spacing);
+        pPr.getSpacing().setAfter(BigInteger.valueOf(PrintPubLayoutMetrics.INDEX_AFTER_TWIPS));
         return pPr;
     }
 
     private PPr withHangingIndent(long hangingTwips) {
-        PPr pPr = factory.createPPr();
+        PPr pPr = withContentSpacing(null, 0L);
         Ind ind = factory.createPPrBaseInd();
         ind.setLeft(BigInteger.valueOf(hangingTwips));
         ind.setHanging(BigInteger.valueOf(hangingTwips));
@@ -513,12 +530,19 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         return pPr;
     }
 
-    private PPr withSpacingAndSize(PPr existing, long beforeTwentieths, int halfPoints) {
+    /**
+     * Explicit single line spacing and compact after-spacing so Word does not
+     * apply its default ~1.15/1.5 line spacing and large paragraph gaps.
+     * Taxon names pass a larger {@code beforeTwips} than content paragraphs.
+     */
+    private PPr withContentSpacing(PPr existing, long beforeTwips) {
         PPr pPr = existing == null ? factory.createPPr() : existing;
         Spacing spacing = factory.createPPrBaseSpacing();
-        spacing.setBefore(BigInteger.valueOf(beforeTwentieths));
+        spacing.setBefore(BigInteger.valueOf(beforeTwips));
+        spacing.setAfter(BigInteger.valueOf(PrintPubLayoutMetrics.CONTENT_AFTER_TWIPS));
+        spacing.setLine(BigInteger.valueOf(PrintPubLayoutMetrics.DOCX_SINGLE_LINE));
+        spacing.setLineRule(STLineSpacingRule.AUTO);
         pPr.setSpacing(spacing);
-        // font size is applied per run for taxon names; keep paragraph spacing here
         return pPr;
     }
 

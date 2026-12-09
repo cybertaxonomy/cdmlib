@@ -85,7 +85,8 @@ public class PrintPubExportConfigurator
     private boolean statisticsByRank = false;
 
     private boolean indentFacts;
-    private boolean indentTypeDesignations;
+    /** When true, type-designation paragraphs are indented (default). */
+    private boolean indentTypeDesignations = true;
     private boolean indentSynonyms;
 
     // 5. Fact sorting

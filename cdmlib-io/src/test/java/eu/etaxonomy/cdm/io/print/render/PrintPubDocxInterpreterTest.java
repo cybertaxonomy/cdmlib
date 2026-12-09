@@ -25,8 +25,36 @@ import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.PrintPubTextRole;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.Run;
 import eu.etaxonomy.cdm.io.print.docmodel.PrintPubTextRunElement.RunType;
+import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 
 public class PrintPubDocxInterpreterTest {
+
+    @Test
+    public void usesCompactSingleLineSpacingWithLargerGapAboveTaxa() throws Exception {
+        PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(null,
+                List.of(new Run(RunType.BOLD_ITALIC, "Genus A")),
+                PrintPubTextRole.TAXON_NAME_LOWER));
+        interpreter.visit(new PrintPubTextRunElement(null,
+                List.of(new Run(RunType.TEXT, "= Synonym a")),
+                PrintPubTextRole.SYNONYM));
+
+        String documentXml = readZipEntry(interpreter.getResultBytes(), "word/document.xml");
+
+        // Single line spacing (240) — not Word's default ~1.15/1.5
+        assertTrue(documentXml.contains("w:line=\"" + PrintPubLayoutMetrics.DOCX_SINGLE_LINE + "\""),
+                documentXml);
+        assertTrue(documentXml.contains("w:lineRule=\"auto\""), documentXml);
+
+        // Taxon names keep a larger spacing before than within-taxon paragraphs
+        assertTrue(documentXml.contains(
+                "w:before=\"" + PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_TWIPS + "\""), documentXml);
+        assertTrue(documentXml.contains("w:before=\"0\""), documentXml);
+        assertTrue(documentXml.contains(
+                "w:after=\"" + PrintPubLayoutMetrics.CONTENT_AFTER_TWIPS + "\""), documentXml);
+        assertTrue(PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_TWIPS
+                > PrintPubLayoutMetrics.CONTENT_AFTER_TWIPS);
+    }
 
     @Test
     public void rendersDocxWithPageBacklink() throws Exception {

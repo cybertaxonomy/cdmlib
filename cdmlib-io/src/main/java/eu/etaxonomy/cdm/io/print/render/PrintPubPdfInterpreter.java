@@ -293,13 +293,13 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         if (para.isIndented()) {
             p.setIndentationLeft(INDENT_CM);
         }
-        p.setSpacingAfter(4f);
+        p.setSpacingAfter(PrintPubLayoutMetrics.CONTENT_AFTER_PT);
         document.add(p);
     }
 
     private void renderLabeledText(PrintPubLabeledTextElement labeled) throws DocumentException {
         Paragraph p = new Paragraph();
-        p.setSpacingAfter(4f);
+        p.setSpacingAfter(PrintPubLayoutMetrics.CONTENT_AFTER_PT);
         p.add(new Chunk((labeled.getLabel() == null ? "" : labeled.getLabel()) + ": ", fontBold));
         p.add(new Chunk(labeled.getText() == null ? "" : labeled.getText(), fontBody));
         document.add(p);
@@ -313,7 +313,9 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             throws DocumentException {
 
         Paragraph paragraph = new Paragraph();
-        paragraph.setSpacingAfter(element.getRole() == PrintPubTextRole.SCIENTIFIC_NAME_INDEX ? 1.5f : 3f);
+        paragraph.setSpacingAfter(element.getRole() == PrintPubTextRole.SCIENTIFIC_NAME_INDEX
+                ? PrintPubLayoutMetrics.INDEX_AFTER_PT
+                : PrintPubLayoutMetrics.CONTENT_AFTER_PT);
         applyRoleLayout(paragraph, element.getRole(), contentWidth);
 
         if (element.getLabel() != null) {
@@ -376,15 +378,15 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         switch (role) {
         case TAXON_NAME_HIGHER:
             paragraph.setFont(headingFonts[0]);
-            paragraph.setSpacingBefore(10f);
+            paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_PT);
             break;
         case TAXON_NAME_INTERMEDIATE:
             paragraph.setFont(headingFonts[1]);
-            paragraph.setSpacingBefore(8f);
+            paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_INTERMEDIATE_PT);
             break;
         case TAXON_NAME_LOWER:
             paragraph.setFont(headingFonts[2]);
-            paragraph.setSpacingBefore(6f);
+            paragraph.setSpacingBefore(PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_PT);
             break;
         case FACT_GROUP_INDENT:
             paragraph.setIndentationLeft(INDENT_CM * 0.6f);

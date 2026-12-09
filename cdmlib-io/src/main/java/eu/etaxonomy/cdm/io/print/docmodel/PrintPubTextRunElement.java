@@ -56,9 +56,16 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         FACT_GROUP,
         FACT_GROUP_INDENT,
         TYPE_DESIGNATION,
-        /** Continuation indent matching the 2nd line of an unindented synonym paragraph. */
+        /**
+         * Indented type designation: first line at unindented-synonym wrap depth;
+         * wrapped lines further right by {@code TYPE_CONTINUATION}.
+         */
         TYPE_DESIGNATION_INDENT,
-        /** Continuation indent matching the 2nd line of a block-indented synonym paragraph. */
+        /**
+         * Indented type designation with indented synonyms: first line at
+         * block-synonym wrap depth; wrapped lines further right by
+         * {@code TYPE_CONTINUATION}.
+         */
         TYPE_DESIGNATION_BLOCK_INDENT,
         BIBLIOGRAPHY,
         SCIENTIFIC_NAME_INDEX

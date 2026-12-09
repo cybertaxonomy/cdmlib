@@ -133,10 +133,12 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         OdfStyle body = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         body.setStyleNameAttribute("PrintPubBody");
         body.setProperty(OdfParagraphProperties.MarginLeft, "0cm");
+        applyCompactVerticalSpacing(body);
 
         OdfStyle indent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         indent.setStyleNameAttribute("PrintPubIndent");
         indent.setProperty(OdfParagraphProperties.MarginLeft, "0.8cm");
+        applyCompactVerticalSpacing(indent);
 
         OdfStyle pageBreak = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
         pageBreak.setStyleNameAttribute("PrintPubPageBreak");
@@ -151,15 +153,20 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
             heading.setStyleNameAttribute("PrintPubHeading" + level);
             heading.setProperty(OdfTextProperties.FontWeight, "bold");
             heading.setProperty(OdfTextProperties.FontSize, headingSizes[level - 1] + "pt");
-            heading.setProperty(OdfParagraphProperties.MarginTop, "0.4cm");
-            heading.setProperty(OdfParagraphProperties.MarginBottom, "0.2cm");
+            heading.setProperty(OdfParagraphProperties.MarginTop, PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_CM);
+            heading.setProperty(OdfParagraphProperties.MarginBottom, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
+            heading.setProperty(OdfParagraphProperties.LineHeight, "100%");
         }
 
         // ---------- TAXON NAME STYLE ----------
+        // Larger top margin than content paragraphs so taxa stand out clearly.
 
-        createTaxonNameStyle("PrintPubTaxonNameHigher", "18pt", "0.4cm", "0.15cm");
-        createTaxonNameStyle("PrintPubTaxonNameIntermediate", "16pt", "0.3cm", "0.1cm");
-        createTaxonNameStyle("PrintPubTaxonNameLower", "14pt", "0.2cm", "0.05cm");
+        createTaxonNameStyle("PrintPubTaxonNameHigher", "18pt",
+                PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
+        createTaxonNameStyle("PrintPubTaxonNameIntermediate", "16pt",
+                PrintPubLayoutMetrics.TAXON_BEFORE_INTERMEDIATE_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
+        createTaxonNameStyle("PrintPubTaxonNameLower", "14pt",
+                PrintPubLayoutMetrics.TAXON_BEFORE_LOWER_CM, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
 
         // ---------- BIBLIOGRAPHY ----------
 
@@ -168,6 +175,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         bibliography.setStyleNameAttribute("PrintPubBibliography");
         bibliography.setProperty(OdfParagraphProperties.MarginLeft, "1cm");
         bibliography.setProperty(OdfParagraphProperties.TextIndent, "-1cm");
+        applyCompactVerticalSpacing(bibliography);
 
         // ---------- FACT GROUP ----------
 
@@ -176,6 +184,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         factGroup.setStyleNameAttribute("PrintPubFactGroup");
         factGroup.setProperty(OdfParagraphProperties.MarginLeft, "0.5cm");
         factGroup.setProperty(OdfParagraphProperties.TextIndent, "-0.5cm");
+        applyCompactVerticalSpacing(factGroup);
 
         // ---------- TYPE DESIGNATIONS ----------
         // Unindented: same first-line depth as synonyms. Indented: same depth as the
@@ -186,18 +195,21 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         typeDesignation.setStyleNameAttribute("PrintPubTypeDesignation");
         typeDesignation.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         typeDesignation.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        applyCompactVerticalSpacing(typeDesignation);
 
         OdfStyle typeDesignationIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationIndent.setStyleNameAttribute("PrintPubTypeDesignationIndent");
         typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        applyCompactVerticalSpacing(typeDesignationIndent);
 
         OdfStyle typeDesignationBlockIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationBlockIndent.setStyleNameAttribute("PrintPubTypeDesignationBlockIndent");
         typeDesignationBlockIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
         typeDesignationBlockIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        applyCompactVerticalSpacing(typeDesignationBlockIndent);
 
         // ---------- SYNONYMS ----------
         // Hanging indent past "= "/"≡ "/"− " so wraps align under the name text.
@@ -207,12 +219,14 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         synonym.setStyleNameAttribute("PrintPubSynonym");
         synonym.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
         synonym.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        applyCompactVerticalSpacing(synonym);
 
         OdfStyle synonymIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         synonymIndent.setStyleNameAttribute("PrintPubSynonymIndent");
         synonymIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
         synonymIndent.setProperty(OdfParagraphProperties.TextIndent, "-" + PrintPubLayoutMetrics.MARKER_HANGING_CM);
+        applyCompactVerticalSpacing(synonymIndent);
 
         // ---------- SCIENTIFIC NAME INDEX (dot leaders) ----------
 
@@ -220,7 +234,9 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         indexEntry.setStyleNameAttribute(INDEX_ENTRY_STYLE);
         StyleParagraphPropertiesElement indexParaProps = indexEntry.newStyleParagraphPropertiesElement();
         indexParaProps.setFoMarginLeftAttribute("0cm");
-        indexParaProps.setFoMarginBottomAttribute("0.05cm");
+        indexParaProps.setFoMarginTopAttribute("0cm");
+        indexParaProps.setFoMarginBottomAttribute(PrintPubLayoutMetrics.INDEX_AFTER_CM);
+        indexParaProps.setFoLineHeightAttribute("100%");
         StyleTabStopsElement tabStops = indexParaProps.newStyleTabStopsElement();
         StyleTabStopElement tabStop = tabStops.newStyleTabStopElement(INDEX_TAB_POSITION, "right");
         tabStop.setStyleLeaderStyleAttribute("dotted");
@@ -249,6 +265,14 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         style.setProperty(OdfTextProperties.FontSize, fontSize);
         style.setProperty(OdfParagraphProperties.MarginTop, marginTop);
         style.setProperty(OdfParagraphProperties.MarginBottom, marginBottom);
+        style.setProperty(OdfParagraphProperties.LineHeight, "100%");
+    }
+
+    /** Tight within-taxon spacing: no top gap, small bottom gap, single line height. */
+    private void applyCompactVerticalSpacing(OdfStyle style) {
+        style.setProperty(OdfParagraphProperties.MarginTop, "0cm");
+        style.setProperty(OdfParagraphProperties.MarginBottom, PrintPubLayoutMetrics.CONTENT_AFTER_CM);
+        style.setProperty(OdfParagraphProperties.LineHeight, "100%");
     }
 
     @Override
