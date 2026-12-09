@@ -43,6 +43,12 @@ public class DnaSampleDefaultCacheStrategy
 
 	private static final UUID uuid = UUID.fromString("48e72fbc-9714-4df6-b031-ba361fbf3f59");
 
+    public static DnaSampleDefaultCacheStrategy NewInstance(){
+        return new DnaSampleDefaultCacheStrategy();
+    }
+
+    private DnaSampleDefaultCacheStrategy() {};
+
 	@Override
 	protected UUID getUuid() {
 		return uuid;
