@@ -211,6 +211,7 @@ public class PrintPubDocumentBuilder {
             }
 
             runs.addAll(runsFromTaggedNameForTitle(nameDto.taggedNameList));
+            runs.addAll(runsFromTaggedNameForTitle(nameDto.nameRelationshipAnnotations));
         }
 
         if (StringUtils.isNotBlank(taxonDto.secReferenceCitation)) {
@@ -1071,6 +1072,10 @@ public class PrintPubDocumentBuilder {
             runs.addAll(nameRuns);
         } else if (StringUtils.isNotBlank(synonym.titleCache)) {
             runs.addAll(htmlRuns(synonym.titleCache.trim()));
+        }
+
+        if (synonym.nameDTO != null) {
+            runs.addAll(runsFromTaggedName(synonym.nameDTO.nameRelationshipAnnotations, FULL_TITLE_CACHE_TAGS));
         }
 
         return runs;

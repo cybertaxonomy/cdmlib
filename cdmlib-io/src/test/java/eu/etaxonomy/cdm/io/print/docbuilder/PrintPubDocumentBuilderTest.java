@@ -200,6 +200,25 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void taxonHeadingAppendsNameRelationshipAnnotationsBeforeSec() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        taxon.nameDTO.nameRelationshipAnnotations = List.of(
+                TaggedText.NewSeparatorInstance(" ("),
+                TaggedText.NewSeparatorInstance("non "),
+                TaggedText.NewInstance(TagEnum.name, "Abies alba"),
+                TaggedText.NewInstance(TagEnum.authors, "Mill."),
+                TaggedText.NewSeparatorInstance(")"));
+        taxon.secReferenceCitation = "Smith 2020";
+
+        List<Run> runs = firstTaxonHeading(builder.buildLayout(requestWith(taxon))).getRuns();
+        String text = runs.stream().map(r -> r.text == null ? "" : r.text).collect(Collectors.joining());
+
+        assertTrue(text.contains("(non Abies alba Mill.)"), text);
+        assertTrue(text.indexOf("(non ") < text.indexOf(" sec. "), text);
+    }
+
+    @Test
     public void secundumHtmlMarkupIsConvertedToRuns() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();

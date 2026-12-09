@@ -8,6 +8,8 @@
 */
 package eu.etaxonomy.cdm.io.print;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import eu.etaxonomy.cdm.database.ICdmDataSource;
@@ -16,6 +18,8 @@ import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.io.out.IFactExportConfigurator;
 import eu.etaxonomy.cdm.io.out.TaxonTreeExportConfiguratorBase;
+import eu.etaxonomy.cdm.model.common.RelationshipBase.Direction;
+import eu.etaxonomy.cdm.model.name.NameRelationshipType;
 
 /**
  * Configuration class for the Print Publication export.
@@ -43,6 +47,13 @@ public class PrintPubExportConfigurator
     private boolean includeTaxonomicConceptReference = true; // "Secundum" for accepted taxa
     private boolean includeSynonymConceptReference = false; // "Secundum" for synonyms
     private boolean oneLinePerHomotypicGroup = true;
+    /**
+     * Name relationships appended after a printed name (e.g. later homonym as
+     * {@code (non …)}). Empty list disables the feature; defaults cover later
+     * and treated-as-later homonyms.
+     */
+    private List<PrintPubNameRelationshipDisplay> nameRelationshipDisplays =
+            PrintPubNameRelationshipDisplay.defaultHomonymDisplays();
 
     // 2. Type Information & Formatting
     /** Include {@code NameTypeDesignation}s (e.g. genus typified by a species name). */
@@ -429,6 +440,59 @@ public class PrintPubExportConfigurator
 
     public void setOneLinePerHomotypicGroup(boolean oneLinePerHomotypicGroup) {
         this.oneLinePerHomotypicGroup = oneLinePerHomotypicGroup;
+    }
+
+    public List<PrintPubNameRelationshipDisplay> getNameRelationshipDisplays() {
+        if (nameRelationshipDisplays == null) {
+            nameRelationshipDisplays = new ArrayList<>();
+        }
+        return nameRelationshipDisplays;
+    }
+
+    public void setNameRelationshipDisplays(List<PrintPubNameRelationshipDisplay> nameRelationshipDisplays) {
+        this.nameRelationshipDisplays = nameRelationshipDisplays == null
+                ? new ArrayList<>()
+                : new ArrayList<>(nameRelationshipDisplays);
+    }
+
+    /** Later homonym shown as {@code (non …)} on the later name (default on). */
+    public boolean isDisplayLaterHomonym() {
+        return hasNameRelationshipDisplay(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom);
+    }
+
+    public void setDisplayLaterHomonym(boolean displayLaterHomonym) {
+        setNameRelationshipDisplayEnabled(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom, "non",
+                displayLaterHomonym);
+    }
+
+    /** Treated-as-later homonym shown as {@code (non …)} (default on). */
+    public boolean isDisplayTreatedAsLaterHomonym() {
+        return hasNameRelationshipDisplay(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom);
+    }
+
+    public void setDisplayTreatedAsLaterHomonym(boolean displayTreatedAsLaterHomonym) {
+        setNameRelationshipDisplayEnabled(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom,
+                "non", displayTreatedAsLaterHomonym);
+    }
+
+    private boolean hasNameRelationshipDisplay(UUID typeUuid, Direction annotatedSide) {
+        for (PrintPubNameRelationshipDisplay display : getNameRelationshipDisplays()) {
+            if (display != null && typeUuid.equals(display.getRelationshipTypeUuid())
+                    && annotatedSide == display.getAnnotatedSide()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void setNameRelationshipDisplayEnabled(UUID typeUuid, Direction annotatedSide, String label,
+            boolean enabled) {
+        List<PrintPubNameRelationshipDisplay> displays = getNameRelationshipDisplays();
+        displays.removeIf(display -> display != null && typeUuid.equals(display.getRelationshipTypeUuid())
+                && annotatedSide == display.getAnnotatedSide());
+        if (enabled) {
+            displays.add(PrintPubNameRelationshipDisplay.of(typeUuid, annotatedSide, label));
+        }
     }
 
     public boolean isMonitorNames() {

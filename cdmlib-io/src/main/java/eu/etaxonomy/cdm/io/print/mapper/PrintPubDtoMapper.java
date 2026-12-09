@@ -30,6 +30,7 @@ import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator;
 import eu.etaxonomy.cdm.io.print.PrintPubExportConfigurator.FeatureSortMode;
 import eu.etaxonomy.cdm.io.print.PrintPubExportState;
+import eu.etaxonomy.cdm.io.print.PrintPubNameRelationshipDisplay;
 import eu.etaxonomy.cdm.io.print.compare.IPrintPubFactOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.IPrintPubFeatureOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFactOrderStrategyResolver;
@@ -57,7 +58,9 @@ import eu.etaxonomy.cdm.model.description.Feature;
 import eu.etaxonomy.cdm.model.description.TaxonDescription;
 import eu.etaxonomy.cdm.model.description.TextData;
 import eu.etaxonomy.cdm.model.media.ExternalLink;
+import eu.etaxonomy.cdm.model.common.RelationshipBase.Direction;
 import eu.etaxonomy.cdm.model.name.HomotypicalGroup;
+import eu.etaxonomy.cdm.model.name.NameRelationship;
 import eu.etaxonomy.cdm.model.name.NameTypeDesignation;
 import eu.etaxonomy.cdm.model.name.NomenclaturalSource;
 import eu.etaxonomy.cdm.model.name.NomenclaturalStatus;
@@ -128,7 +131,7 @@ public class PrintPubDtoMapper {
 
         TaxonName name = HibernateProxyHelper.deproxy(taxon.getName());
 
-        mapAcceptedName(taxon, name, taxonDto);
+        mapAcceptedName(state, taxon, name, taxonDto);
 
         if (name != null) {
 
@@ -211,7 +214,8 @@ public class PrintPubDtoMapper {
         return label == null ? null : label.replaceFirst("^<[^>]+>", "").trim();
     }
 
-    private void mapAcceptedName(Taxon taxon, TaxonName name, PrintPubTaxonSummaryDTO taxonDto) {
+    private void mapAcceptedName(PrintPubExportState state, Taxon taxon, TaxonName name,
+            PrintPubTaxonSummaryDTO taxonDto) {
 
         if (name != null) {
             taxonDto.nameDTO.uuid = name.getUuid();
@@ -224,6 +228,7 @@ public class PrintPubDtoMapper {
 
             taxonDto.nameDTO.headingLevel = determineHeadingLevel(name);
             fillRank(name, taxonDto.nameDTO);
+            appendNameRelationshipAnnotations(state, name, taxonDto.nameDTO);
         } else {
             taxonDto.titleCache = taxon.getTitleCache();
         }
@@ -521,6 +526,7 @@ public class PrintPubDtoMapper {
 
             synDto.nameDTO.scientificName = TaggedTextFormatter.createString(name.getTaggedName());
             fillRank(name, synDto.nameDTO);
+            appendNameRelationshipAnnotations(state, name, synDto.nameDTO);
 
             synDto.titleCache = name.getTitleCache();
 
@@ -539,6 +545,76 @@ public class PrintPubDtoMapper {
         extractOriginalSpellings(name, synDto.nameDTO);
 
         return synDto;
+    }
+
+    /**
+     * Appends configured name-relationship annotations (e.g. {@code (non …)}) for
+     * body rendering. Index / scientificName stay free of these suffixes.
+     */
+    private void appendNameRelationshipAnnotations(PrintPubExportState state, TaxonName name,
+            PrintPubNameDTO nameDto) {
+
+        if (state == null || name == null || nameDto == null) {
+            return;
+        }
+
+        List<PrintPubNameRelationshipDisplay> displays = state.getConfig().getNameRelationshipDisplays();
+        if (displays == null || displays.isEmpty()) {
+            return;
+        }
+
+        List<TaggedText> annotations = nameDto.nameRelationshipAnnotations;
+        if (annotations == null) {
+            annotations = new ArrayList<>();
+            nameDto.nameRelationshipAnnotations = annotations;
+        }
+
+        Set<UUID> alreadyShown = new HashSet<>();
+
+        for (PrintPubNameRelationshipDisplay display : displays) {
+            if (display == null || display.getRelationshipTypeUuid() == null) {
+                continue;
+            }
+
+            Direction annotatedSide = display.getAnnotatedSide();
+            boolean annotateFromSide = annotatedSide == Direction.relatedFrom;
+            Set<NameRelationship> relationships = annotateFromSide
+                    ? name.getRelationsFromThisName()
+                    : name.getRelationsToThisName();
+
+            if (relationships == null || relationships.isEmpty()) {
+                continue;
+            }
+
+            for (NameRelationship relationship : relationships) {
+                if (relationship == null || relationship.getType() == null) {
+                    continue;
+                }
+                if (!display.getRelationshipTypeUuid().equals(relationship.getType().getUuid())) {
+                    continue;
+                }
+
+                TaxonName related = HibernateProxyHelper.deproxy(annotateFromSide
+                        ? relationship.getToName()
+                        : relationship.getFromName());
+                if (related == null || related.equals(name)) {
+                    continue;
+                }
+                if (!alreadyShown.add(related.getUuid())) {
+                    continue;
+                }
+
+                annotations.add(TaggedText.NewSeparatorInstance(" ("));
+                annotations.add(TaggedText.NewSeparatorInstance(display.getLabel() + " "));
+                List<TaggedText> relatedTagged = related.getTaggedName();
+                if (relatedTagged != null) {
+                    annotations.addAll(relatedTagged);
+                } else if (StringUtils.isNotBlank(related.getTitleCache())) {
+                    annotations.add(TaggedText.NewInstance(TagEnum.name, related.getTitleCache()));
+                }
+                annotations.add(TaggedText.NewSeparatorInstance(")"));
+            }
+        }
     }
 
     /**

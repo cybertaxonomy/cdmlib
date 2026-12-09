@@ -30,6 +30,12 @@ public class PrintPubNameDTO {
     public List<String> ipniIds = new ArrayList<>();
 
     /**
+     * Configured name-relationship annotations appended after the printed name
+     * in the body (e.g. {@code (non Earlier name Author)}), not in the index.
+     */
+    public List<TaggedText> nameRelationshipAnnotations = new ArrayList<>();
+
+    /**
      * Original spellings from the name's nomenclatural source
      * ({@code nameUsedInSource}). Used for the scientific name index; page
      * backlinks reuse the corrected name's occurrence anchors.

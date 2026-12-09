@@ -48,6 +48,7 @@ import eu.etaxonomy.cdm.model.description.TextData;
 import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.media.ExternalLink;
 import eu.etaxonomy.cdm.model.media.ExternalLinkType;
+import eu.etaxonomy.cdm.model.name.NameRelationshipType;
 import eu.etaxonomy.cdm.model.name.NomenclaturalStatusType;
 import eu.etaxonomy.cdm.model.name.Rank;
 import eu.etaxonomy.cdm.model.name.SpecimenTypeDesignationStatus;
@@ -454,6 +455,67 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         assertEquals(originalSpelling.getUuid(), originalDto.uuid);
         assertTrue(originalDto.scientificName.contains("spezies"), originalDto.scientificName);
         assertEquals("Species", dto.nameDTO.rankLabel);
+    }
+
+    @Test
+    public void testMapNodeToDto_LaterHomonymAnnotation() {
+
+        TaxonName later = taxonNode.getTaxon().getName();
+        Person earlierAuthor = Person.NewInstance();
+        earlierAuthor.setNomenclaturalTitle("Earl.");
+        TaxonName earlier = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        earlier.setGenusOrUninomial("Genus");
+        earlier.setSpecificEpithet("species");
+        earlier.setCombinationAuthorship(earlierAuthor);
+
+        later.addRelationshipToName(earlier, NameRelationshipType.LATER_HOMONYM());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
+        assertTrue(annotation.contains("(non "), annotation);
+        assertTrue(annotation.contains("Genus"), annotation);
+        assertTrue(annotation.contains("species"), annotation);
+        assertTrue(annotation.contains("Earl."), annotation);
+        assertTrue(annotation.endsWith(")"), annotation);
+        assertFalse(dto.nameDTO.scientificName.contains("non "), dto.nameDTO.scientificName);
+    }
+
+    @Test
+    public void testMapNodeToDto_TreatedAsLaterHomonymAnnotation() {
+
+        TaxonName treated = taxonNode.getTaxon().getName();
+        Person otherAuthor = Person.NewInstance();
+        otherAuthor.setNomenclaturalTitle("Mill.");
+        TaxonName other = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        other.setGenusOrUninomial("Genus");
+        other.setSpecificEpithet("species");
+        other.setCombinationAuthorship(otherAuthor);
+
+        treated.addRelationshipToName(other, NameRelationshipType.TREATED_AS_LATER_HOMONYM());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
+        assertTrue(annotation.contains("(non "), annotation);
+        assertTrue(annotation.contains("Mill."), annotation);
+    }
+
+    @Test
+    public void testMapNodeToDto_NameRelationshipDisplaysCanBeDisabled() {
+
+        TaxonName later = taxonNode.getTaxon().getName();
+        TaxonName earlier = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        earlier.setGenusOrUninomial("Genus");
+        earlier.setSpecificEpithet("species");
+        later.addRelationshipToName(earlier, NameRelationshipType.LATER_HOMONYM());
+
+        config.setNameRelationshipDisplays(List.of());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        assertTrue(dto.nameDTO.nameRelationshipAnnotations == null
+                || dto.nameDTO.nameRelationshipAnnotations.isEmpty());
     }
 
     @Test
