@@ -221,8 +221,7 @@ public class CommonServiceImpl
         return genericDao.getHqlResult(hqlQuery, params, clazz);
     }
 
-    @Override
-    public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, IMergeStrategy mergeStrategy) throws MergeException {
+    private <T extends IMergable> void merge(T mergeFirst, T mergeSecond, IMergeStrategy mergeStrategy) throws MergeException {
         if (mergeStrategy == null){
             mergeStrategy = DefaultMergeStrategy.NewInstance(((CdmBase)mergeFirst).getClass());
         }
