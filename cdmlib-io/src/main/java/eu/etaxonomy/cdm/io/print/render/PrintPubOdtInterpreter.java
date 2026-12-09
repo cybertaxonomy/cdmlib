@@ -195,8 +195,8 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         applyCompactVerticalSpacing(factGroup);
 
         // ---------- TYPE DESIGNATIONS ----------
-        // Unindented: same first-line depth as synonyms.
-        // Indented: first line at synonym wrap depth; wraps further by TYPE_CONTINUATION.
+        // Unindented: hanging like synonyms (wrap under name text).
+        // Indented: flat left indent at synonym wrap depth (all lines aligned).
 
         OdfStyle typeDesignation = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
@@ -210,8 +210,7 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
 
         typeDesignationIndent.setStyleNameAttribute("PrintPubTypeDesignationIndent");
         typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.TYPE_INDENT_LEFT_CM);
-        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent,
-                "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
+        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
         applyDocumentTypeface(typeDesignationIndent, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
         applyCompactVerticalSpacing(typeDesignationIndent);
 

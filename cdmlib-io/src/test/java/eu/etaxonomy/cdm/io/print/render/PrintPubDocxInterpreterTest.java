@@ -8,6 +8,7 @@
  */
 package eu.etaxonomy.cdm.io.print.render;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -59,7 +60,7 @@ public class PrintPubDocxInterpreterTest {
     }
 
     @Test
-    public void indentedTypeDesignationHangsContinuationFurtherRight() throws Exception {
+    public void indentedTypeDesignationUsesFlatLeftIndent() throws Exception {
         PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
         interpreter.visit(new PrintPubTextRunElement(null,
                 List.of(new Run(RunType.TEXT, "Holotype: a long type designation that wraps")),
@@ -67,10 +68,9 @@ public class PrintPubDocxInterpreterTest {
 
         String documentXml = readZipEntry(interpreter.getResultBytes(), "word/document.xml");
         long left = PrintPubLayoutMetrics.TYPE_INDENT_LEFT_TWIPS;
-        long hanging = PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS;
         assertTrue(documentXml.contains("w:left=\"" + left + "\""), documentXml);
-        assertTrue(documentXml.contains("w:hanging=\"" + hanging + "\""), documentXml);
-        assertTrue(left > PrintPubLayoutMetrics.MARKER_HANGING_TWIPS);
+        assertTrue(!documentXml.contains("w:hanging="), documentXml);
+        assertEquals(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS, left);
     }
 
     @Test

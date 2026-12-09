@@ -465,9 +465,8 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         case FACT_GROUP_INDENT:
             return withHangingIndent(SMALL_HANGING_TWIPS);
         case TYPE_DESIGNATION_INDENT:
-            // First line at synonym wrap depth; continuation further indented.
-            return withContinuationHanging(PrintPubLayoutMetrics.MARKER_HANGING_TWIPS,
-                    PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS);
+            // Flat indent at synonym wrap depth (no further wrap indent).
+            return withLeftIndent(PrintPubLayoutMetrics.TYPE_INDENT_LEFT_TWIPS);
         case BIBLIOGRAPHY:
             return withHangingIndent(HANGING_INDENT_TWIPS);
         case SCIENTIFIC_NAME_INDEX:
@@ -480,19 +479,6 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         default:
             return withContentSpacing(null, 0L);
         }
-    }
-
-    /**
-     * First line at {@code firstLineLeftTwips}; wrapped lines at
-     * {@code firstLineLeftTwips + wrapExtraTwips}.
-     */
-    private PPr withContinuationHanging(long firstLineLeftTwips, long wrapExtraTwips) {
-        PPr pPr = withContentSpacing(null, 0L);
-        Ind ind = factory.createPPrBaseInd();
-        ind.setLeft(BigInteger.valueOf(firstLineLeftTwips + wrapExtraTwips));
-        ind.setHanging(BigInteger.valueOf(wrapExtraTwips));
-        pPr.setInd(ind);
-        return pPr;
     }
 
     /** Flat left indent with no hanging first line. */

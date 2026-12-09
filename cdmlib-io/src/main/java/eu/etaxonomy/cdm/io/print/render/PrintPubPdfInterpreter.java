@@ -428,9 +428,9 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
             paragraph.setFirstLineIndent(-INDENT_CM * 0.6f);
             break;
         case TYPE_DESIGNATION_INDENT:
-            // First line at synonym wrap depth; continuation further indented.
+            // Flat indent at synonym wrap depth (no further wrap indent).
             paragraph.setIndentationLeft(PrintPubLayoutMetrics.TYPE_INDENT_LEFT_PT);
-            paragraph.setFirstLineIndent(-PrintPubLayoutMetrics.TYPE_CONTINUATION_PT);
+            paragraph.setFirstLineIndent(0f);
             break;
         case BIBLIOGRAPHY:
             paragraph.setIndentationLeft(INDENT_CM);

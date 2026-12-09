@@ -56,8 +56,8 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         FACT_GROUP_INDENT,
         TYPE_DESIGNATION,
         /**
-         * Indented type designation: first line at synonym wrap depth;
-         * wrapped lines further right by {@code TYPE_CONTINUATION}.
+         * Indented type designation: flat left indent at synonym wrap depth
+         * (all lines, including wraps).
          */
         TYPE_DESIGNATION_INDENT,
         BIBLIOGRAPHY,

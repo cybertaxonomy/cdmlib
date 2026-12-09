@@ -50,29 +50,16 @@ public final class PrintPubLayoutMetrics {
 	public static final long BLOCK_INDENT_TWIPS = cmToTwips(0.8);
 
 	/**
-	 * Extra indent for wrapped lines of indented type-designation paragraphs.
-	 * First line aligns with the synonym wrap depth; continuation lines sit
-	 * further right by this amount.
+	 * Left indent for indented type-designation paragraphs (all lines, no
+	 * hanging). Aligns with the synonym wrap depth ({@link #MARKER_HANGING_CM}).
 	 */
-	public static final String TYPE_CONTINUATION_CM = "0.4cm";
-
-	/** {@link #TYPE_CONTINUATION_CM} in PDF points. */
-	public static final float TYPE_CONTINUATION_PT = cmToPoints(0.4f);
-
-	/** {@link #TYPE_CONTINUATION_CM} in Word twips. */
-	public static final long TYPE_CONTINUATION_TWIPS = cmToTwips(0.4);
-
-	/**
-	 * Left margin for indented type designations (first line at
-	 * {@link #MARKER_HANGING_CM}, wraps at this value).
-	 */
-	public static final String TYPE_INDENT_LEFT_CM = "0.85cm";
+	public static final String TYPE_INDENT_LEFT_CM = MARKER_HANGING_CM;
 
 	/** {@link #TYPE_INDENT_LEFT_CM} in PDF points. */
-	public static final float TYPE_INDENT_LEFT_PT = MARKER_HANGING_PT + TYPE_CONTINUATION_PT;
+	public static final float TYPE_INDENT_LEFT_PT = MARKER_HANGING_PT;
 
 	/** {@link #TYPE_INDENT_LEFT_CM} in Word twips. */
-	public static final long TYPE_INDENT_LEFT_TWIPS = MARKER_HANGING_TWIPS + TYPE_CONTINUATION_TWIPS;
+	public static final long TYPE_INDENT_LEFT_TWIPS = MARKER_HANGING_TWIPS;
 
 	// ---------- Typography (shared by DOCX / ODT / PDF) ----------
 

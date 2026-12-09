@@ -372,8 +372,8 @@ public class PrintPubDocumentBuilder {
     }
 
     /**
-     * Indented type paragraphs: first line aligns with the synonym wrap depth;
-     * continuation lines sit further right ({@link PrintPubTextRole#TYPE_DESIGNATION_INDENT}).
+     * Indented type paragraphs use a flat left indent at synonym wrap depth
+     * ({@link PrintPubTextRole#TYPE_DESIGNATION_INDENT}).
      */
     private PrintPubTextRole typeDesignationRole(PrintPubDocumentRequest request) {
         return request.indentTypeDesignations()
