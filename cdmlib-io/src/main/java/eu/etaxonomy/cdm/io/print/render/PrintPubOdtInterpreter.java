@@ -187,8 +187,8 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         applyCompactVerticalSpacing(factGroup);
 
         // ---------- TYPE DESIGNATIONS ----------
-        // Unindented: same first-line depth as synonyms. Indented: same depth as the
-        // 2nd line / wrap of a homotypic synonym paragraph (continuation indent).
+        // Unindented: same first-line depth as synonyms.
+        // Indented: first line at synonym wrap depth; wraps further by TYPE_CONTINUATION.
 
         OdfStyle typeDesignation = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
@@ -200,15 +200,18 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         OdfStyle typeDesignationIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationIndent.setStyleNameAttribute("PrintPubTypeDesignationIndent");
-        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.MARKER_HANGING_CM);
-        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        typeDesignationIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.TYPE_INDENT_LEFT_CM);
+        typeDesignationIndent.setProperty(OdfParagraphProperties.TextIndent,
+                "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
         applyCompactVerticalSpacing(typeDesignationIndent);
 
         OdfStyle typeDesignationBlockIndent = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
 
         typeDesignationBlockIndent.setStyleNameAttribute("PrintPubTypeDesignationBlockIndent");
-        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.MarginLeft, PrintPubLayoutMetrics.BLOCK_PLUS_MARKER_CM);
-        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.TextIndent, "0cm");
+        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.MarginLeft,
+                PrintPubLayoutMetrics.TYPE_BLOCK_INDENT_LEFT_CM);
+        typeDesignationBlockIndent.setProperty(OdfParagraphProperties.TextIndent,
+                "-" + PrintPubLayoutMetrics.TYPE_CONTINUATION_CM);
         applyCompactVerticalSpacing(typeDesignationBlockIndent);
 
         // ---------- SYNONYMS ----------

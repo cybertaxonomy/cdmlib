@@ -30,6 +30,21 @@ import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 public class PrintPubDocxInterpreterTest {
 
     @Test
+    public void indentedTypeDesignationHangsContinuationFurtherRight() throws Exception {
+        PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(null,
+                List.of(new Run(RunType.TEXT, "Holotype: a long type designation that wraps")),
+                PrintPubTextRole.TYPE_DESIGNATION_INDENT));
+
+        String documentXml = readZipEntry(interpreter.getResultBytes(), "word/document.xml");
+        long left = PrintPubLayoutMetrics.TYPE_INDENT_LEFT_TWIPS;
+        long hanging = PrintPubLayoutMetrics.TYPE_CONTINUATION_TWIPS;
+        assertTrue(documentXml.contains("w:left=\"" + left + "\""), documentXml);
+        assertTrue(documentXml.contains("w:hanging=\"" + hanging + "\""), documentXml);
+        assertTrue(left > PrintPubLayoutMetrics.MARKER_HANGING_TWIPS);
+    }
+
+    @Test
     public void usesCompactSingleLineSpacingWithLargerGapAboveTaxa() throws Exception {
         PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
         interpreter.visit(new PrintPubTextRunElement(null,
