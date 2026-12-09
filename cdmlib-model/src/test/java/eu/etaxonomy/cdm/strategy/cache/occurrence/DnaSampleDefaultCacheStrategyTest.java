@@ -33,7 +33,7 @@ public class DnaSampleDefaultCacheStrategyTest extends TermTestBase {
 
         DnaSample dnaSample = DnaSample.NewInstance();
         dnaSample.setUuid(UUID.fromString("b5fa679f-12a1-4f47-906a-28b41c90f019"));
-        DnaSampleDefaultCacheStrategy strategy = new DnaSampleDefaultCacheStrategy();
+        DnaSampleDefaultCacheStrategy strategy = DnaSampleDefaultCacheStrategy.NewInstance();
 
         assertEquals("DnaSample#0<b5fa679f-12a1-4f47-906a-28b41c90f019>", strategy.getTitleCache(dnaSample));
 
