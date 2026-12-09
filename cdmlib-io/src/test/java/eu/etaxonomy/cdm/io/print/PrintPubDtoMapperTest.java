@@ -158,6 +158,17 @@ public class PrintPubDtoMapperTest extends TermTestBase {
     }
 
     @Test
+    public void testMapNodeToDto_SpecimenTypesCanBeDisabled() {
+
+        config.setIncludeSpecimenTypes(false);
+
+        PrintPubTaxonSummaryDTO taxonDto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        assertNotNull(taxonDto.homotypicSynonymGroup);
+        assertNull(taxonDto.homotypicSynonymGroup.specimenTypeString);
+    }
+
+    @Test
     public void testMapNodeToDto_HeadingLevelByRank() {
 
         TaxonName familyName = TaxonNameFactory.NewBotanicalInstance(Rank.FAMILY());

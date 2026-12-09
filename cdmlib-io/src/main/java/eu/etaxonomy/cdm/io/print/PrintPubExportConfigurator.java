@@ -45,8 +45,12 @@ public class PrintPubExportConfigurator
     private boolean oneLinePerHomotypicGroup = true;
 
     // 2. Type Information & Formatting
-    private boolean includeSupraspecificTypes = true;
-    private boolean includeSpeciesTypes = true;
+    /** Include {@code NameTypeDesignation}s (e.g. genus typified by a species name). */
+    private boolean includeNameTypes = true;
+    /** Include {@code SpecimenTypeDesignation}s. */
+    private boolean includeSpecimenTypes = true;
+    /** Include {@code TextualTypeDesignation}s (freetext type information). */
+    private boolean includeFreetextTypeInformation = true;
     /**
      * When true (and {@link #oneLinePerHomotypicGroup} is true), specimen type
      * designations are appended to the homotypic-group paragraph with a space
@@ -209,20 +213,33 @@ public class PrintPubExportConfigurator
         this.includeSynonymConceptReference = includeSynonymConceptReference;
     }
 
-    public boolean isIncludeSupraspecificTypes() {
-        return includeSupraspecificTypes;
+    public boolean isIncludeNameTypes() {
+        return includeNameTypes;
     }
 
-    public void setIncludeSupraspecificTypes(boolean includeSupraspecificTypes) {
-        this.includeSupraspecificTypes = includeSupraspecificTypes;
+    public void setIncludeNameTypes(boolean includeNameTypes) {
+        this.includeNameTypes = includeNameTypes;
     }
 
-    public boolean isIncludeSpeciesTypes() {
-        return includeSpeciesTypes;
+    public boolean isIncludeSpecimenTypes() {
+        return includeSpecimenTypes;
     }
 
-    public void setIncludeSpeciesTypes(boolean includeSpeciesTypes) {
-        this.includeSpeciesTypes = includeSpeciesTypes;
+    public void setIncludeSpecimenTypes(boolean includeSpecimenTypes) {
+        this.includeSpecimenTypes = includeSpecimenTypes;
+    }
+
+    public boolean isIncludeFreetextTypeInformation() {
+        return includeFreetextTypeInformation;
+    }
+
+    public void setIncludeFreetextTypeInformation(boolean includeFreetextTypeInformation) {
+        this.includeFreetextTypeInformation = includeFreetextTypeInformation;
+    }
+
+    /** True when at least one type-designation kind is selected for export. */
+    public boolean isIncludeAnyTypes() {
+        return includeNameTypes || includeSpecimenTypes || includeFreetextTypeInformation;
     }
 
     public boolean isInlineSpecimenTypeInformation() {

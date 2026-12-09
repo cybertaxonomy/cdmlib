@@ -137,8 +137,8 @@ public class PrintPubDtoMapper {
 
         if (state.getConfig().isDoSynonyms()) {
             extractSynonymGroups(state, taxon, taxonDto);
-        } else if (includeAnyTypes(state.getConfig(), taxon.getName())) {
-            // handle accepted name types
+        } else if (state.getConfig().isIncludeAnyTypes()) {
+            // handle accepted name types without synonym export
             taxonDto.homotypicSynonymGroup = new PrintPubSynonymGroupDTO();
             extractTypes(state, taxon.getName().getHomotypicalGroup(), taxonDto.homotypicSynonymGroup);
         }
@@ -156,12 +156,6 @@ public class PrintPubDtoMapper {
         extractOriginalSpellings(name, taxonDto.nameDTO);
 
         return taxonDto;
-    }
-
-    private boolean includeAnyTypes(PrintPubExportConfigurator config, TaxonName name) {
-        return config.isIncludeSpeciesTypes() && config.isIncludeSupraspecificTypes()
-                || config.isIncludeSpeciesTypes() && !name.isSupraSpecific()
-                || config.isIncludeSupraspecificTypes() && name.isSupraSpecific();
     }
 
     private void sortAndFilterFacts(PrintPubExportState state, PrintPubTaxonSummaryDTO taxonDto) {
@@ -439,6 +433,11 @@ public class PrintPubDtoMapper {
             return;
         }
 
+        PrintPubExportConfigurator config = state.getConfig();
+        if (!config.isIncludeAnyTypes()) {
+            return;
+        }
+
         Set<TypeDesignationBase<?>> designations = homotypicGroup.getTypeDesignations();
         if (designations == null || designations.isEmpty()) {
             return;
@@ -453,17 +452,29 @@ public class PrintPubDtoMapper {
         for (TypeDesignationBase<?> designation : designations) {
             TypeDesignationBase<?> deproxied = HibernateProxyHelper.deproxy(designation);
             if (deproxied instanceof SpecimenTypeDesignation) {
-                specimenTypes.add(deproxied);
+                if (config.isIncludeSpecimenTypes()) {
+                    specimenTypes.add(deproxied);
+                }
             } else if (deproxied instanceof NameTypeDesignation) {
-                nameTypes.add(deproxied);
+                if (config.isIncludeNameTypes()) {
+                    nameTypes.add(deproxied);
+                }
             } else if (deproxied instanceof TextualTypeDesignation) {
-                freetextTypes.add(deproxied);
+                if (config.isIncludeFreetextTypeInformation()) {
+                    freetextTypes.add(deproxied);
+                }
             }
         }
 
-        homotypicGroupDTO.specimenTypeString = formatTypeDesignations(specimenTypes, typifiedName);
-        homotypicGroupDTO.nameTypeString = formatTypeDesignations(nameTypes, typifiedName);
-        homotypicGroupDTO.freetextTypeString = formatTypeDesignations(freetextTypes, typifiedName);
+        if (config.isIncludeSpecimenTypes()) {
+            homotypicGroupDTO.specimenTypeString = formatTypeDesignations(specimenTypes, typifiedName);
+        }
+        if (config.isIncludeNameTypes()) {
+            homotypicGroupDTO.nameTypeString = formatTypeDesignations(nameTypes, typifiedName);
+        }
+        if (config.isIncludeFreetextTypeInformation()) {
+            homotypicGroupDTO.freetextTypeString = formatTypeDesignations(freetextTypes, typifiedName);
+        }
     }
 
     private TaxonName firstTypifiedName(HomotypicalGroup homotypicGroup) {
@@ -580,7 +591,9 @@ public class PrintPubDtoMapper {
         Reference reference = HibernateProxyHelper.deproxy(synonym.getSec());
         state.addReference(reference, PrintPubReferenceSourceType.SYNONYM_SEC);
 
-        synDto.secReference = OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS.format(secSource, null);
+        String microReference = secSource.getCitationMicroReference();
+        synDto.secReference = OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS
+                .format(reference, microReference, null, null);
     }
 
     private void extractIdentifiers(TaxonName name, PrintPubNameDTO nameDto) {
