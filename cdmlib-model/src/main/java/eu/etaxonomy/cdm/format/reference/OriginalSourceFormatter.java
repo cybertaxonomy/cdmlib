@@ -56,6 +56,10 @@ public class OriginalSourceFormatter extends CdmFormatterBase<OriginalSourceBase
 
     @Override
     public String format(OriginalSourceBase source) {
+        return format(source, null);
+    }
+
+    public String format(OriginalSourceBase source, String uniqueString ) {
         if (source == null){
             return null;
         }
@@ -65,7 +69,7 @@ public class OriginalSourceFormatter extends CdmFormatterBase<OriginalSourceBase
         if (reference == null && isBlank(microReference) && accessed == null){
             return null;
         }
-        return format(reference, microReference, accessed );
+        return format(reference, microReference, accessed, uniqueString);
     }
 
     /**
@@ -86,7 +90,9 @@ public class OriginalSourceFormatter extends CdmFormatterBase<OriginalSourceBase
         return format(reference, microReference, accessed, null);
     }
 
-    public String format(Reference reference, String microReference, TimePeriodBase accessed, String uniqueString){
+    public String format(Reference reference, String microReference, TimePeriodBase accessed,
+            String uniqueString){
+
         if (reference == null){
             return null;
         }

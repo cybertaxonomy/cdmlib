@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.common.URI;
+import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.io.print.compare.FactAlphabeticalOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.FactPortalLikeOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.FeatureAlphabeticalOrderStrategy;
@@ -220,7 +221,10 @@ public class PrintPubDtoMapperTest extends TermTestBase {
 
         Reference synSec = ReferenceFactory.newBook();
         synSec.setTitle("Syn sec book");
+        synSec.setAuthorship(Person.NewTitledInstance("Miller"));
+        synSec.setDatePublished(TimePeriodParser.parseStringVerbatim("1999"));
         synonym.setSec(synSec);
+        synonym.setSecMicroReference("12");
 
         config.setIncludeSynonymConceptReference(true);
 
@@ -233,7 +237,11 @@ public class PrintPubDtoMapperTest extends TermTestBase {
                 .orElseThrow();
 
         assertNotNull(mapped.secReference);
-        assertTrue(mapped.secReference.contains("Syn sec book"), mapped.secReference);
+        // Short citation (author + year + detail), not the long title cache.
+        assertTrue(mapped.secReference.contains("Miller"), mapped.secReference);
+        assertTrue(mapped.secReference.contains("1999"), mapped.secReference);
+        assertTrue(mapped.secReference.contains("12"), mapped.secReference);
+        assertFalse(mapped.secReference.contains("Syn sec book"), mapped.secReference);
     }
 
     @Test

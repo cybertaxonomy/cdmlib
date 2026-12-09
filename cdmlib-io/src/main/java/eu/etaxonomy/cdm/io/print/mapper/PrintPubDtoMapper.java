@@ -572,11 +572,15 @@ public class PrintPubDtoMapper {
             return;
         }
 
-        Reference reference = HibernateProxyHelper.deproxy(synonym.getSec());
+        SecundumSource secSource = synonym.getSecSource();
 
+        if (!isRelevantSource(secSource)) {
+            return;
+        }
+        Reference reference = HibernateProxyHelper.deproxy(synonym.getSec());
         state.addReference(reference, PrintPubReferenceSourceType.SYNONYM_SEC);
 
-        synDto.secReference = reference.getTitleCache();
+        OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS.format(secSource, null);
     }
 
     private void extractIdentifiers(TaxonName name, PrintPubNameDTO nameDto) {
