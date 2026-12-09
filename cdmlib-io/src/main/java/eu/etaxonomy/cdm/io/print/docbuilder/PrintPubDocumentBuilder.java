@@ -311,17 +311,22 @@ public class PrintPubDocumentBuilder {
             boolean oneLinePerHomotypicGroup, boolean isHomotypicToAccepted, UUID taxonUuid,
             OccurrenceAnchorFactory anchors) {
 
+        // firstInGroup → "=" vs "≡" marker; firstInParagraph → leading LINE_BREAK.
+        // Homotypic synonyms of the accepted name start with firstInGroup=false (≡)
+        // but must not get a leading LINE_BREAK (that created a blank line after the taxon).
         boolean firstInGroup = !isHomotypicToAccepted;
+        boolean firstInParagraph = true;
         List<Run> runs = new ArrayList<>();
         List<IPrintPubDocumentElement> additionalElements = new ArrayList<>();
         for (PrintPubSynonymDTO synonym : groupDto.synonyms) {
 
-            SynonymModel model = renderSingleSynonym(request, citations, firstInGroup, synonym,
-                    oneLinePerHomotypicGroup, taxonUuid, anchors);
+            SynonymModel model = renderSingleSynonym(request, citations, firstInGroup, firstInParagraph,
+                    synonym, oneLinePerHomotypicGroup, taxonUuid, anchors);
 
             runs.addAll(model.runs());
             additionalElements.addAll(model.additionalElements());
             firstInGroup = false;
+            firstInParagraph = false;
         }
 
         boolean inlineTypes = request.oneLinePerHomotypicGroup();
@@ -380,8 +385,8 @@ public class PrintPubDocumentBuilder {
      * the synonym, such as type-specimen paragraphs.
      */
     private SynonymModel renderSingleSynonym(PrintPubDocumentRequest request, PrintPubCitationRegistry citations,
-            boolean firstInGroup, PrintPubSynonymDTO synonym, boolean oneLinePerHomotypicGroup, UUID taxonUuid,
-            OccurrenceAnchorFactory anchors) {
+            boolean firstInGroup, boolean firstInParagraph, PrintPubSynonymDTO synonym,
+            boolean oneLinePerHomotypicGroup, UUID taxonUuid, OccurrenceAnchorFactory anchors) {
         String prefix;
 
         if (synonym.isInvalidDesignation) {
@@ -392,7 +397,8 @@ public class PrintPubDocumentBuilder {
             prefix = HOMOTYPIC_MARKER;
         }
 
-        boolean newLine = !firstInGroup && !oneLinePerHomotypicGroup;
+        // Line break only between synonyms inside the same paragraph, never before the first.
+        boolean newLine = !firstInParagraph && !oneLinePerHomotypicGroup;
 
         List<Run> runs = synonymRuns(synonym, prefix, newLine, taxonUuid, anchors);
 

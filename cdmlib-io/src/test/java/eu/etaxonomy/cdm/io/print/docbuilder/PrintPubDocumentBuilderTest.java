@@ -918,6 +918,36 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void acceptedHomotypicSynonymDoesNotStartWithBlankLine() {
+
+        PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
+        PrintPubSynonymGroupDTO homo = new PrintPubSynonymGroupDTO();
+        homo.synonyms.add(synonym(HOMOTYPIC_UUID, "Abies pectinata", false));
+        homo.synonyms.add(synonym(INVALID_UUID, "Abies alba var. invalid", true));
+        taxon.homotypicSynonymGroup = homo;
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .taxa(List.of(taxon))
+                        .includeSynonyms(true)
+                        .oneLinePerHomotypicGroup(false)
+                        .build());
+
+        PrintPubTextRunElement synonymParagraph = layout.stream()
+                .filter(PrintPubTextRunElement.class::isInstance)
+                .map(PrintPubTextRunElement.class::cast)
+                .filter(e -> e.getRole() == PrintPubTextRole.SYNONYM)
+                .findFirst()
+                .orElseThrow();
+
+        // Must not lead with LINE_BREAK (that was a blank line under the accepted name)
+        assertTrue(synonymParagraph.getRuns().get(0).type != RunType.LINE_BREAK,
+                synonymParagraph.getRuns().toString());
+        // Still break between the two synonyms inside the paragraph
+        assertTrue(synonymParagraph.getRuns().stream().anyMatch(r -> r.type == RunType.LINE_BREAK));
+    }
+
+    @Test
     public void typeSpecimenIsRenderedAsTypeDesignationParagraph() {
 
         PrintPubTaxonSummaryDTO taxon = acceptedTaxon();
