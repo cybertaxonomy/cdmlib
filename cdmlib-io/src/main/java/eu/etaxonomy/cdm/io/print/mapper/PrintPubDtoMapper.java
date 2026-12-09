@@ -580,7 +580,7 @@ public class PrintPubDtoMapper {
         Reference reference = HibernateProxyHelper.deproxy(synonym.getSec());
         state.addReference(reference, PrintPubReferenceSourceType.SYNONYM_SEC);
 
-        OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS.format(secSource, null);
+        synDto.secReference = OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS.format(secSource, null);
     }
 
     private void extractIdentifiers(TaxonName name, PrintPubNameDTO nameDto) {
