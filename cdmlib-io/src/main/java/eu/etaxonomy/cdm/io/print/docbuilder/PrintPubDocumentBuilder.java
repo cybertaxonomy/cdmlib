@@ -1052,7 +1052,9 @@ public class PrintPubDocumentBuilder {
 
         List<Run> runs = new ArrayList<>();
 
-        runs.add(new Run(newLine ? RunType.LINE_BREAK : RunType.TEXT, newLine ? "" : " "));
+        if (newLine) {
+            runs.add(new Run(RunType.LINE_BREAK, ""));
+        }
 
         runs.add(new Run(RunType.TEXT, prefix));
 
