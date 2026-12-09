@@ -30,6 +30,20 @@ import eu.etaxonomy.cdm.io.print.util.PrintPubLayoutMetrics;
 public class PrintPubDocxInterpreterTest {
 
     @Test
+    public void sectionHeaderLevel1UsesLargeBoldFont() throws Exception {
+        PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
+        interpreter.visit(new PrintPubSectionHeaderElement("Taxonomic Hierarchy", 1));
+
+        String documentXml = readZipEntry(interpreter.getResultBytes(), "word/document.xml");
+        String halfPoints = String.valueOf(PrintPubLayoutMetrics.sectionHeadingHalfPoints(1));
+        assertTrue(documentXml.contains("Taxonomic Hierarchy"), documentXml);
+        assertTrue(documentXml.contains("w:sz w:val=\"" + halfPoints + "\""), documentXml);
+        assertTrue(documentXml.contains("<w:b"), documentXml);
+        assertTrue(PrintPubLayoutMetrics.sectionHeadingHalfPoints(1)
+                >= PrintPubLayoutMetrics.TAXON_FONT_HIGHER_HALF_POINTS);
+    }
+
+    @Test
     public void taxonNameRunsUseCentralizedFontSize() throws Exception {
         PrintPubDocxInterpreter interpreter = new PrintPubDocxInterpreter();
         interpreter.visit(new PrintPubTextRunElement(null,

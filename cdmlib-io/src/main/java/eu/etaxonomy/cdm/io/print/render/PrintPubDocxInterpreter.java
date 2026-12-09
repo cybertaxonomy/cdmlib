@@ -159,7 +159,10 @@ public class PrintPubDocxInterpreter implements IPrintPubDocumentInterpreter {
         int level = Math.max(1, Math.min(6, header.getLevel()));
         P paragraph = factory.createP();
         paragraph.setPPr(pStyle("Heading" + level));
-        paragraph.getContent().add(textRun(header.getTitle() == null ? "" : header.getTitle(), false, false, null));
+        // Explicit size/bold: textRun always sets w:sz, which would otherwise
+        // force body 12pt over Word's Heading style (ODT/PDF use 20pt for H1).
+        paragraph.getContent().add(textRun(header.getTitle() == null ? "" : header.getTitle(), true, false,
+                PrintPubLayoutMetrics.sectionHeadingHalfPoints(level)));
         contentTarget.add(paragraph);
     }
 

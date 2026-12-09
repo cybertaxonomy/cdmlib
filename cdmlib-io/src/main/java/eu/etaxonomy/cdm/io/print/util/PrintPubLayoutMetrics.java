@@ -121,6 +121,34 @@ public final class PrintPubLayoutMetrics {
 	/** ODT font-size for lower taxon names. */
 	public static final String TAXON_FONT_LOWER_PT_STR = pointsToPt(TAXON_FONT_LOWER_PT);
 
+	/**
+	 * Section header sizes for levels 1–6 (points). Level 1 matches / exceeds the
+	 * family taxon size so titles like "Taxonomic Hierarchy" stay prominent.
+	 */
+	public static final float[] SECTION_HEADING_FONT_PT = { 20f, 16f, 14f, 12f, 11f, 10f };
+
+	/** OOXML {@code w:sz} half-points for section header levels 1–6. */
+	public static final int[] SECTION_HEADING_HALF_POINTS = {
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[0]),
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[1]),
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[2]),
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[3]),
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[4]),
+			pointsToHalfPoints(SECTION_HEADING_FONT_PT[5])
+	};
+
+	/** Point size for a 1-based section header level (clamped to 1–6). */
+	public static float sectionHeadingFontPt(int level) {
+		int index = Math.max(1, Math.min(6, level)) - 1;
+		return SECTION_HEADING_FONT_PT[index];
+	}
+
+	/** OOXML half-points for a 1-based section header level (clamped to 1–6). */
+	public static int sectionHeadingHalfPoints(int level) {
+		int index = Math.max(1, Math.min(6, level)) - 1;
+		return SECTION_HEADING_HALF_POINTS[index];
+	}
+
 	// ---------- Vertical spacing (points; converters below for DOCX/ODT) ----------
 
 	/** Space above a higher-rank taxon name (family+). */

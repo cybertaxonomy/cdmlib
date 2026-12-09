@@ -152,13 +152,12 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         pageBreak.setProperty(OdfParagraphProperties.BreakBefore, "page");
 
         // ---------- HEADINGS ----------
-        int[] headingSizes = new int[] { 20, 16, 14, 12, 11, 10 };
-
         for (int level = 1; level <= 6; level++) {
 
             OdfStyle heading = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Paragraph);
             heading.setStyleNameAttribute("PrintPubHeading" + level);
-            applyDocumentTypeface(heading, headingSizes[level - 1] + "pt");
+            applyDocumentTypeface(heading,
+                    PrintPubLayoutMetrics.pointsToPt(PrintPubLayoutMetrics.sectionHeadingFontPt(level)));
             heading.setProperty(OdfTextProperties.FontWeight, "bold");
             heading.setProperty(OdfParagraphProperties.MarginTop, PrintPubLayoutMetrics.TAXON_BEFORE_HIGHER_CM);
             heading.setProperty(OdfParagraphProperties.MarginBottom, PrintPubLayoutMetrics.CONTENT_AFTER_CM);

@@ -106,10 +106,9 @@ public class PrintPubPdfInterpreter implements IPrintPubDocumentInterpreter {
         this.fontBoldItalic = faceFont(baseBoldItalic, PrintPubLayoutMetrics.BODY_FONT_PT);
 
         // Section headers (H1–H6); taxon-name sizes come from PrintPubLayoutMetrics.
-        float[] sizes = { 20f, 16f, 14f, 12f, 11f, 10f };
-        this.headingFonts = new Font[sizes.length];
-        for (int i = 0; i < sizes.length; i++) {
-            headingFonts[i] = faceFont(baseBold, sizes[i]);
+        this.headingFonts = new Font[PrintPubLayoutMetrics.SECTION_HEADING_FONT_PT.length];
+        for (int i = 0; i < headingFonts.length; i++) {
+            headingFonts[i] = faceFont(baseBold, PrintPubLayoutMetrics.SECTION_HEADING_FONT_PT[i]);
         }
     }
 
