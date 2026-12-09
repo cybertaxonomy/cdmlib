@@ -267,7 +267,8 @@ public class InferredSynonymsServiceImpl
                     potentialCombination.getTitleCache();
                     inferredSynonyms.add(potentialCombination);
                     excludedNameCaches.add(potentialCombination.getName().getNameCache());
-                    taxon.addSynonym(potentialCombination, SynonymType.POTENTIAL_COMBINATION_OF);
+                    throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+//                    taxon.addSynonym(potentialCombination, SynonymType.POTENTIAL_COMBINATION_OF);
                 }
             }
         }
@@ -377,9 +378,9 @@ public class InferredSynonymsServiceImpl
         }
 
         //add synonym to taxon
-        taxon.addSynonym(inferredEpithetSynonym, SynonymType.INFERRED_EPITHET_OF);
-
-        return inferredEpithetSynonym;
+        throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+//        taxon.addSynonym(inferredEpithetSynonym, SynonymType.INFERRED_EPITHET_OF);
+//        return inferredEpithetSynonym;
     }
 
     private Synonym createInferredGenus(Taxon taxon,
@@ -437,9 +438,9 @@ public class InferredSynonymsServiceImpl
                 idInSourceSyn + "; " + idInSourceTaxon, INFERRED_GENUS_NAMESPACE, sourceReference, null);
         inferredSynName.addSource(originalSource);
 
-        taxon.addSynonym(inferredGenus, SynonymType.INFERRED_GENUS_OF);
-
-        return inferredGenus;
+        throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+//        taxon.addSynonym(inferredGenus, SynonymType.INFERRED_GENUS_OF);
+//        return inferredGenus;
     }
 
     private Synonym createPotentialCombination(SynonymWrapper parentSyn,
