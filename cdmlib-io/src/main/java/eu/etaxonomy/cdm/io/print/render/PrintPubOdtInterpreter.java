@@ -115,20 +115,22 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
     private void ensureStyles() {
 
         // ---------- TEXT STYLES ----------
+        // Character styles must not set FontSize — that would override larger
+        // taxon paragraph sizes for bold/italic name runs.
         OdfStyle bold = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
         bold.setStyleNameAttribute("PrintPubBold");
-        applyDocumentTypeface(bold, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
+        applyDocumentFontFamily(bold);
         bold.setProperty(OdfTextProperties.FontWeight, "bold");
 
         OdfStyle italic = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
         italic.setStyleNameAttribute("PrintPubItalic");
-        applyDocumentTypeface(italic, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
+        applyDocumentFontFamily(italic);
         italic.setProperty(OdfTextProperties.FontStyle, "italic");
 
         OdfStyle boldItalic = contentDom.getOrCreateAutomaticStyles().newStyle(OdfStyleFamily.Text);
 
         boldItalic.setStyleNameAttribute("PrintPubBoldItalic");
-        applyDocumentTypeface(boldItalic, PrintPubLayoutMetrics.BODY_FONT_PT_STR);
+        applyDocumentFontFamily(boldItalic);
         boldItalic.setProperty(OdfTextProperties.FontWeight, "bold");
         boldItalic.setProperty(OdfTextProperties.FontStyle, "italic");
 
@@ -266,9 +268,13 @@ public class PrintPubOdtInterpreter implements IPrintPubDocumentInterpreter {
         style.setProperty(OdfParagraphProperties.LineHeight, "100%");
     }
 
-    private void applyDocumentTypeface(OdfStyle style, String fontSize) {
+    private void applyDocumentFontFamily(OdfStyle style) {
         style.setProperty(OdfTextProperties.FontFamily, PrintPubLayoutMetrics.FONT_FAMILY);
         style.setProperty(OdfTextProperties.FontName, PrintPubLayoutMetrics.FONT_FAMILY);
+    }
+
+    private void applyDocumentTypeface(OdfStyle style, String fontSize) {
+        applyDocumentFontFamily(style);
         style.setProperty(OdfTextProperties.FontSize, fontSize);
     }
 

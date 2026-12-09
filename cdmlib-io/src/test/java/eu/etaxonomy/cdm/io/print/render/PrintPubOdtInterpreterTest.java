@@ -48,6 +48,38 @@ public class PrintPubOdtInterpreterTest {
     }
 
     @Test
+    public void characterStylesDoNotOverrideTaxonParagraphFontSize() throws Exception {
+
+        PrintPubOdtInterpreter interpreter = new PrintPubOdtInterpreter();
+        interpreter.visit(new PrintPubTextRunElement(null, List.of(
+                new Run(RunType.BOLD_ITALIC, "Pinaceae"),
+                new Run(RunType.TEXT, " sec. Author")
+        ), PrintPubTextRunElement.PrintPubTextRole.TAXON_NAME_HIGHER));
+
+        String contentXml = readZipEntry(interpreter.getResultBytes(), "content.xml");
+
+        assertTrue(contentXml.contains("style:name=\"PrintPubTaxonNameHigher\""), contentXml);
+        assertTrue(contentXml.contains("fo:font-size=\"18pt\""), contentXml);
+        assertTrue(contentXml.contains("style:name=\"PrintPubTaxonNameIntermediate\""), contentXml);
+        assertTrue(contentXml.contains("fo:font-size=\"16pt\""), contentXml);
+
+        // Bold/italic character styles must inherit size from the paragraph
+        String boldItalicStyle = extractAutomaticStyle(contentXml, "PrintPubBoldItalic");
+        assertTrue(boldItalicStyle.contains("fo:font-weight=\"bold\""), boldItalicStyle);
+        assertTrue(boldItalicStyle.contains("fo:font-style=\"italic\""), boldItalicStyle);
+        assertTrue(!boldItalicStyle.contains("fo:font-size"),
+                "PrintPubBoldItalic must not set font-size: " + boldItalicStyle);
+
+        String boldStyle = extractAutomaticStyle(contentXml, "PrintPubBold");
+        assertTrue(!boldStyle.contains("fo:font-size"),
+                "PrintPubBold must not set font-size: " + boldStyle);
+
+        String italicStyle = extractAutomaticStyle(contentXml, "PrintPubItalic");
+        assertTrue(!italicStyle.contains("fo:font-size"),
+                "PrintPubItalic must not set font-size: " + italicStyle);
+    }
+
+    @Test
     public void pageReferenceIsInsideParagraphWithMatchingMark() throws Exception {
 
         UUID nameUuid = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -131,6 +163,16 @@ public class PrintPubOdtInterpreterTest {
         int openEnd = xml.indexOf('>', refIdx);
         int close = xml.indexOf("</text:reference-ref>", openEnd);
         return xml.substring(openEnd + 1, close);
+    }
+
+    private static String extractAutomaticStyle(String contentXml, String styleName) {
+        String marker = "style:name=\"" + styleName + "\"";
+        int nameIdx = contentXml.indexOf(marker);
+        assertTrue(nameIdx > 0, "missing style " + styleName + " in " + contentXml);
+        int styleStart = contentXml.lastIndexOf("<style:style", nameIdx);
+        int styleEnd = contentXml.indexOf("</style:style>", nameIdx);
+        assertTrue(styleStart >= 0 && styleEnd > styleStart, contentXml);
+        return contentXml.substring(styleStart, styleEnd + "</style:style>".length());
     }
 
     private static String readZipEntry(byte[] odtBytes, String entryName) throws Exception {
