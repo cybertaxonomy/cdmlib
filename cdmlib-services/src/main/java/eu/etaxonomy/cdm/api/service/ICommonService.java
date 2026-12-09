@@ -120,6 +120,18 @@ public interface ICommonService /*extends IService<OriginalSourceBase>*/{
 	 */
 	public <T extends CdmBase> boolean isMergeable(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) throws MergeException;
 
+
+	/**
+	 * Merges mergeSecond into mergeFirst. All references to mergeSecond will be replaced by references
+	 * to merge first. If no merge strategy is defined (null), the DefaultMergeStrategy will be taken as default.
+	 * @param <T>
+	 * @param mergeFirst
+	 * @param mergeSecond
+	 * @param mergeStrategy
+	 * @throws MergeException
+	 */
+	public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, IMergeStrategy mergeStrategy) throws MergeException;
+
 	/**
 	 * Returns all objects that match the object to match according to the given match strategy.
 	 * If no match strategy is defined the default match strategy is taken.
