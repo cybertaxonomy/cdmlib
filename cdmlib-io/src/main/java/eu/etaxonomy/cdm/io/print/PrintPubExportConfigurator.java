@@ -479,6 +479,19 @@ public class PrintPubExportConfigurator
                 PrintPubNameRelationshipDisplay.DEFAULT_LABEL, displayTreatedAsLaterHomonym);
     }
 
+    /**
+     * Unspecific {@code non} relationship included in the shared
+     * {@code (non … nec …)} annotation on the {@code relatedFrom} name (default on).
+     */
+    public boolean isDisplayUnspecificNon() {
+        return hasNameRelationshipDisplay(NameRelationshipType.uuidNonUnspecific, Direction.relatedFrom);
+    }
+
+    public void setDisplayUnspecificNon(boolean displayUnspecificNon) {
+        setNameRelationshipDisplayEnabled(NameRelationshipType.uuidNonUnspecific, Direction.relatedFrom,
+                PrintPubNameRelationshipDisplay.DEFAULT_LABEL, displayUnspecificNon);
+    }
+
     private boolean hasNameRelationshipDisplay(UUID typeUuid, Direction annotatedSide) {
         for (PrintPubNameRelationshipDisplay display : getNameRelationshipDisplays()) {
             if (display != null && typeUuid.equals(display.getRelationshipTypeUuid())

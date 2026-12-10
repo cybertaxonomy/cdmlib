@@ -59,13 +59,15 @@ public class PrintPubNameRelationshipDisplay implements Serializable {
     }
 
     /**
-     * Default PrintPub rules: later homonym and treated-as-later homonym share
-     * one {@code (non … nec …)} annotation on the later / treated-as-later name.
+     * Default PrintPub rules: later / treated-as-later homonym and unspecific
+     * {@code non} share one {@code (non … nec …)} annotation on the
+     * {@code relatedFrom} name (one direction only for now).
      */
     public static List<PrintPubNameRelationshipDisplay> defaultHomonymDisplays() {
-        List<PrintPubNameRelationshipDisplay> defaults = new ArrayList<>(2);
+        List<PrintPubNameRelationshipDisplay> defaults = new ArrayList<>(3);
         defaults.add(of(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom, DEFAULT_LABEL));
         defaults.add(of(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom, DEFAULT_LABEL));
+        defaults.add(of(NameRelationshipType.uuidNonUnspecific, Direction.relatedFrom, DEFAULT_LABEL));
         return defaults;
     }
 

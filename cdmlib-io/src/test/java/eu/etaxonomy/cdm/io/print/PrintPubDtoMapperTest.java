@@ -567,6 +567,26 @@ public class PrintPubDtoMapperTest extends TermTestBase {
     }
 
     @Test
+    public void testMapNodeToDto_UnspecificNonAnnotation() {
+
+        TaxonName subject = taxonNode.getTaxon().getName();
+        Person otherAuthor = Person.NewInstance();
+        otherAuthor.setNomenclaturalTitle("NonA.");
+        TaxonName other = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        other.setGenusOrUninomial("Genus");
+        other.setSpecificEpithet("species");
+        other.setCombinationAuthorship(otherAuthor);
+
+        subject.addRelationshipToName(other, NameRelationshipType.UNSPECIFIC_NON());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
+        assertTrue(annotation.contains("(non "), annotation);
+        assertTrue(annotation.contains("NonA."), annotation);
+    }
+
+    @Test
     public void testMapNodeToDto_NameRelationshipDisplaysCanBeDisabled() {
 
         TaxonName later = taxonNode.getTaxon().getName();
