@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.common.URI;
-import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.io.print.compare.FactAlphabeticalOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.FactPortalLikeOrderStrategy;
 import eu.etaxonomy.cdm.io.print.compare.FeatureAlphabeticalOrderStrategy;
@@ -38,6 +37,7 @@ import eu.etaxonomy.cdm.io.print.dto.PrintPubTaxonHeadingLevel;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubTaxonSummaryDTO;
 import eu.etaxonomy.cdm.io.print.mapper.PrintPubBibliographyCollector;
 import eu.etaxonomy.cdm.io.print.mapper.PrintPubDtoMapper;
+import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.description.CommonTaxonName;
 import eu.etaxonomy.cdm.model.description.Distribution;
@@ -582,7 +582,7 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
 
         String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
-        assertTrue(annotation.contains("(non "), annotation);
+        assertTrue(annotation.contains("(non "), "Annotation is:'" + annotation +"'");
         assertTrue(annotation.contains("NonA."), annotation);
     }
 
