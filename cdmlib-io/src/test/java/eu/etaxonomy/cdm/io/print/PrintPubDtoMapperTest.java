@@ -502,6 +502,71 @@ public class PrintPubDtoMapperTest extends TermTestBase {
     }
 
     @Test
+    public void testMapNodeToDto_MultipleEarlierHomonymsUseNecInOneParenthesis() {
+
+        TaxonName later = taxonNode.getTaxon().getName();
+
+        Person authorA = Person.NewInstance();
+        authorA.setNomenclaturalTitle("Aaa.");
+        TaxonName earlierA = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        earlierA.setGenusOrUninomial("Genus");
+        earlierA.setSpecificEpithet("species");
+        earlierA.setCombinationAuthorship(authorA);
+
+        Person authorZ = Person.NewInstance();
+        authorZ.setNomenclaturalTitle("Zzz.");
+        TaxonName earlierZ = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        earlierZ.setGenusOrUninomial("Genus");
+        earlierZ.setSpecificEpithet("species");
+        earlierZ.setCombinationAuthorship(authorZ);
+
+        later.addRelationshipToName(earlierZ, NameRelationshipType.LATER_HOMONYM());
+        later.addRelationshipToName(earlierA, NameRelationshipType.LATER_HOMONYM());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
+        assertTrue(annotation.startsWith("(non "), annotation);
+        assertTrue(annotation.contains(" nec "), annotation);
+        assertTrue(annotation.endsWith(")"), annotation);
+        assertEquals(1, annotation.chars().filter(ch -> ch == '(').count(), annotation);
+        assertTrue(annotation.indexOf("Aaa.") < annotation.indexOf(" nec "), annotation);
+        assertTrue(annotation.indexOf(" nec ") < annotation.indexOf("Zzz."), annotation);
+    }
+
+    @Test
+    public void testMapNodeToDto_LaterAndTreatedShareOneNonNecParenthesis() {
+
+        TaxonName subject = taxonNode.getTaxon().getName();
+
+        Person authorEarl = Person.NewInstance();
+        authorEarl.setNomenclaturalTitle("Earl.");
+        TaxonName earlier = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        earlier.setGenusOrUninomial("Genus");
+        earlier.setSpecificEpithet("species");
+        earlier.setCombinationAuthorship(authorEarl);
+
+        Person authorMill = Person.NewInstance();
+        authorMill.setNomenclaturalTitle("Mill.");
+        TaxonName treatedOther = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        treatedOther.setGenusOrUninomial("Genus");
+        treatedOther.setSpecificEpithet("species");
+        treatedOther.setCombinationAuthorship(authorMill);
+
+        subject.addRelationshipToName(earlier, NameRelationshipType.LATER_HOMONYM());
+        subject.addRelationshipToName(treatedOther, NameRelationshipType.TREATED_AS_LATER_HOMONYM());
+
+        PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
+
+        String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
+        assertEquals(1, annotation.chars().filter(ch -> ch == '(').count(), annotation);
+        assertTrue(annotation.contains("(non "), annotation);
+        assertTrue(annotation.contains(" nec "), annotation);
+        assertTrue(annotation.contains("Earl."), annotation);
+        assertTrue(annotation.contains("Mill."), annotation);
+    }
+
+    @Test
     public void testMapNodeToDto_NameRelationshipDisplaysCanBeDisabled() {
 
         TaxonName later = taxonNode.getTaxon().getName();
