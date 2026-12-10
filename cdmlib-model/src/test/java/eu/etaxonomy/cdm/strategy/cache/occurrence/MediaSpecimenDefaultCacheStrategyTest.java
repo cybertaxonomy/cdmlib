@@ -79,21 +79,21 @@ public class MediaSpecimenDefaultCacheStrategyTest extends TermTestBase {
 
         //collection and accession number
         specimen.setAccessionNumber("123");
-        assertEquals("[icon] B 123", strategy.getTitleCache(specimen));
+        assertEquals("[icon] B: 123", strategy.getTitleCache(specimen));
 
         //with collection, accession number and titled media
         Media media = Media.NewInstance();
         media.putTitle(Language.DEFAULT(), "Media title");
         media.setArtist(Person.NewTitledInstance("Artist"));
         specimen.setMediaSpecimen(media);
-        assertEquals("[icon] B 123 (Media title)", strategy.getTitleCache(specimen));
+        assertEquals("[icon] B: 123 (Media title)", strategy.getTitleCache(specimen));
         //#9632 test putXXX
         specimen.getMediaSpecimen().putTitle(Language.DEFAULT(), "Media Second Title");
-        assertEquals("[icon] B 123 (Media Second Title)", strategy.getTitleCache(specimen));
+        assertEquals("[icon] B: 123 (Media Second Title)", strategy.getTitleCache(specimen));
 
         //with collection, accession number, titled media and artist
         specimen.getMediaSpecimen().setArtist(Person.NewTitledInstance("Artist 2"));
-        assertEquals("[icon] B 123 (Media Second Title)", strategy.getTitleCache(specimen));
+        assertEquals("[icon] B: 123 (Media Second Title)", strategy.getTitleCache(specimen));
 
         //remove collection and accession number
         //titled media and artist only
@@ -173,7 +173,7 @@ public class MediaSpecimenDefaultCacheStrategyTest extends TermTestBase {
         specimen.setMediaSpecimen(media);
         specimen.resetTitleCache();
         //TODO this may change in future, e.g. inner bracket -> -
-        assertEquals("Germany, Somewhere ([icon] B 123 (Media title))", strategy.getTitleCache(specimen));
+        assertEquals("Germany, Somewhere ([icon] B: 123 (Media title))", strategy.getTitleCache(specimen));
 
         Reference book = ReferenceFactory.newBook();
         book.setTitle("My book");

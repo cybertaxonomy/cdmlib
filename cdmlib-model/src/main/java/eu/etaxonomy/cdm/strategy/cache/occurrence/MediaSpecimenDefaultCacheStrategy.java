@@ -80,7 +80,7 @@ public class MediaSpecimenDefaultCacheStrategy
 	    String result = "";
 
 	    //add code if it exists
-        String collectionData = CdmUtils.Nz(getCollectionAndAccession(specimen));
+        String collectionData = CdmUtils.Nz(getSpecimenLabel(specimen));
         Media media = specimen.getMediaSpecimen();
         if (media == null) {
             result += collectionData;
