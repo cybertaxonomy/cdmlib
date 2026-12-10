@@ -8,10 +8,13 @@
 */
 package eu.etaxonomy.cdm.strategy.cache.occurrence;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.model.common.CdmBase;
@@ -169,6 +172,31 @@ public abstract class OccurrenceCacheStrategyBase<T extends SpecimenOrObservatio
         } else {
             return textData;
         }
+    }
+
+    protected SortedSet<FieldUnit> getFieldUnits(DerivedUnit specimen) {
+        SortedSet<FieldUnit> result = new TreeSet<>(getFieldUnitComparator());
+        if (specimen.getOriginals() != null){
+            for (SpecimenOrObservationBase<?> sob : specimen.getOriginals()){
+                if (sob.isInstanceOf(FieldUnit.class)){
+                    result.add(CdmBase.deproxy(sob, FieldUnit.class));
+                }else{
+                    result.addAll(getFieldUnits(CdmBase.deproxy(sob, DerivedUnit.class)));
+                }
+            }
+        }
+        return result;
+    }
+
+    //very preliminary comparator to guarantee a defined order
+    private Comparator<FieldUnit> getFieldUnitComparator() {
+        return new Comparator<FieldUnit>() {
+
+            @Override
+            public int compare(FieldUnit o1, FieldUnit o2) {
+                return o1.getUuid().compareTo(o2.getUuid());
+            }
+        };
     }
 
 }

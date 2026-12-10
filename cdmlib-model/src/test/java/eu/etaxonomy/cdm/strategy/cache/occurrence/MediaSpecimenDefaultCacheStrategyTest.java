@@ -20,10 +20,15 @@ import eu.etaxonomy.cdm.common.URI;
 import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.model.common.IdentifiableSource;
 import eu.etaxonomy.cdm.model.common.Language;
+import eu.etaxonomy.cdm.model.common.LanguageString;
+import eu.etaxonomy.cdm.model.location.Country;
 import eu.etaxonomy.cdm.model.media.ImageFile;
 import eu.etaxonomy.cdm.model.media.Media;
 import eu.etaxonomy.cdm.model.media.MediaRepresentation;
 import eu.etaxonomy.cdm.model.occurrence.Collection;
+import eu.etaxonomy.cdm.model.occurrence.DerivationEventType;
+import eu.etaxonomy.cdm.model.occurrence.FieldUnit;
+import eu.etaxonomy.cdm.model.occurrence.GatheringEvent;
 import eu.etaxonomy.cdm.model.occurrence.MediaSpecimen;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationType;
 import eu.etaxonomy.cdm.model.reference.Reference;
@@ -41,13 +46,24 @@ public class MediaSpecimenDefaultCacheStrategyTest extends TermTestBase {
     private MediaSpecimen specimen;
     private Collection collection;
 
+    private FieldUnit fieldUnit;
+
+
     @BeforeEach
     public void setUp() {
         strategy = MediaSpecimenDefaultCacheStrategy.NewInstance();
         specimen = MediaSpecimen.NewInstance(SpecimenOrObservationType.Media);
         specimen.setUuid(UUID.fromString("b5fa679f-12a1-4f47-906a-28b41c90f019"));
+
         collection = Collection.NewInstance();
         collection.setCode("B");
+
+        fieldUnit = FieldUnit.NewInstance();
+        GatheringEvent gatheringEvent = GatheringEvent.NewInstance();
+        fieldUnit.setGatheringEvent(gatheringEvent);
+        gatheringEvent.setCountry(Country.GERMANY());
+        gatheringEvent.setLocality(LanguageString.NewInstance("Somewhere", Language.ENGLISH()));
+
     }
 
     @Test
@@ -140,5 +156,36 @@ public class MediaSpecimenDefaultCacheStrategyTest extends TermTestBase {
         specimen.setAccessionNumber("123");
         assertEquals("[icon] 123 (Media title)", strategy.getTitleCache(specimen));
     }
+
+    @Test
+    //TODO this is all first implementation, nothing fixed
+    public void testMediaSpecimen_withFieldUnit() {
+
+        fieldUnit.addDerivedUnit(specimen, DerivationEventType.ACCESSIONING());
+//        strategy = MediaSpecimenDefaultCacheStrategy.NewInstance(true);
+        specimen.setCollection(collection);
+        specimen.setAccessionNumber("123");
+
+        //with collection, accession number and titled media
+        Media media = Media.NewInstance();
+        media.putTitle(Language.DEFAULT(), "Media title");
+        media.setArtist(Person.NewTitledInstance("Artist"));
+        specimen.setMediaSpecimen(media);
+        specimen.resetTitleCache();
+        //TODO this may change in future, e.g. inner bracket -> -
+        assertEquals("Germany, Somewhere ([icon] B 123 (Media title))", strategy.getTitleCache(specimen));
+
+        Reference book = ReferenceFactory.newBook();
+        book.setTitle("My book");
+        book.setDatePublished(TimePeriodParser.parseStringVerbatim("1972"));
+        IdentifiableSource source = IdentifiableSource.NewPrimaryMediaSourceInstance(book, "25");
+        specimen.getMediaSpecimen().addSource(source);
+
+        specimen.setCollection(null);
+        specimen.setAccessionNumber(null);
+        specimen.resetTitleCache();
+        assertEquals("Germany, Somewhere ([icon] Media title in My book 1972: 25)", strategy.getTitleCache(specimen));
+    }
+
 
 }

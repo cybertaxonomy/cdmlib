@@ -8,9 +8,7 @@
 */
 package eu.etaxonomy.cdm.strategy.cache.occurrence;
 
-import java.util.Comparator;
 import java.util.SortedSet;
-import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -20,12 +18,10 @@ import org.apache.logging.log4j.Logger;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.model.agent.Institution;
-import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.occurrence.Collection;
 import eu.etaxonomy.cdm.model.occurrence.DerivedUnit;
 import eu.etaxonomy.cdm.model.occurrence.FieldUnit;
-import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationBase;
 
 /**
  * Formatting class for DerivedUnits.
@@ -122,7 +118,7 @@ public class DerivedUnitDefaultCacheStrategy
         SortedSet<FieldUnit> fieldUnits = getFieldUnits(specimen);
         if(!skipFieldUnit){
             for (FieldUnit fieldUnit : fieldUnits){
-                result = CdmUtils.concat("; ", fieldUnitCacheStrategy.getTitleCache(fieldUnit, true));
+                result = CdmUtils.concat("; ", result, fieldUnitCacheStrategy.getTitleCache(fieldUnit, true));
             }
         }
 
@@ -167,32 +163,6 @@ public class DerivedUnitDefaultCacheStrategy
         }
         return result;
     }
-
-    private SortedSet<FieldUnit> getFieldUnits(DerivedUnit specimen) {
-        SortedSet<FieldUnit> result = new TreeSet<>(getFieldUnitComparator());
-        if (specimen.getOriginals() != null){
-            for (SpecimenOrObservationBase<?> sob : specimen.getOriginals()){
-                if (sob.isInstanceOf(FieldUnit.class)){
-                    result.add(CdmBase.deproxy(sob, FieldUnit.class));
-                }else{
-                    result.addAll(getFieldUnits(CdmBase.deproxy(sob, DerivedUnit.class)));
-                }
-            }
-        }
-        return result;
-    }
-
-    //very preliminary comparator to guarantee a defined order
-    private Comparator<FieldUnit> getFieldUnitComparator() {
-        return new Comparator<FieldUnit>() {
-
-            @Override
-            public int compare(FieldUnit o1, FieldUnit o2) {
-                return o1.getUuid().compareTo(o2.getUuid());
-            }
-        };
-    }
-
 
     //NOTE still need to discuss, if the identity cache for derived units
     //should also include the identity cache for field units (see also #5951).
