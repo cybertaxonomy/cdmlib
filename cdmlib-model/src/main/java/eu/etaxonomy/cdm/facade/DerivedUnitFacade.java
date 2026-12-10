@@ -2155,8 +2155,6 @@ public class DerivedUnitFacade {
 	            return ((OccurrenceCacheStrategyBase<?>)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
 	        }else if (derivedUnit.cacheStrategy() instanceof DerivedUnitFacadeCacheStrategy){
                 return ((DerivedUnitFacadeCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this);
-            }else if (derivedUnit.cacheStrategy() instanceof MediaSpecimenDefaultCacheStrategy) {
-                return ((MediaSpecimenDefaultCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
             }
 	    }
 	    return null;
