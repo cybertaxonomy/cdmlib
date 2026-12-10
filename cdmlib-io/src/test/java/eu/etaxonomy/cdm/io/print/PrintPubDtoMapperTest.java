@@ -577,12 +577,14 @@ public class PrintPubDtoMapperTest extends TermTestBase {
         other.setSpecificEpithet("species");
         other.setCombinationAuthorship(otherAuthor);
 
+        assertNotNull(NameRelationshipType.UNSPECIFIC_NON(),
+                "UNSPECIFIC_NON missing from term store / TermsDataSet");
         subject.addRelationshipToName(other, NameRelationshipType.UNSPECIFIC_NON());
 
         PrintPubTaxonSummaryDTO dto = mapper.mapNodeToDto(taxonNode, 1, state);
 
         String annotation = TaggedTextFormatter.createString(dto.nameDTO.nameRelationshipAnnotations);
-        assertTrue(annotation.contains("(non "), "Annotation is:'" + annotation +"'");
+        assertTrue(annotation.contains("(non "), "Annotation is:'" + annotation + "'");
         assertTrue(annotation.contains("NonA."), annotation);
     }
 
