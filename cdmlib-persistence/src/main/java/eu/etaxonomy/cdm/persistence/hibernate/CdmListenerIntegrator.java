@@ -11,6 +11,7 @@ package eu.etaxonomy.cdm.persistence.hibernate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.boot.Metadata;
+import org.hibernate.boot.spi.BootstrapContext;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
@@ -31,14 +32,14 @@ public class CdmListenerIntegrator implements Integrator {
 
     @Override
     public void integrate(Metadata metadata,
-            SessionFactoryImplementor sessionFactory,
-            SessionFactoryServiceRegistry serviceRegistry)
+            BootstrapContext bootstrapContext,
+            SessionFactoryImplementor sessionFactory)
     {
         if (logger.isInfoEnabled()) {
             logger.info("Registering event listeners");
         }
 
-        final EventListenerRegistry eventRegistry = serviceRegistry.getService(EventListenerRegistry.class);
+        final EventListenerRegistry eventRegistry = sessionFactory.getEventListenerRegistry();
 
         //duplication strategy
         eventRegistry.addDuplicationStrategy(CdmListenerDuplicationStrategy.NewInstance);
@@ -50,11 +51,8 @@ public class CdmListenerIntegrator implements Integrator {
 //      l3Listener.setValidationExecutor(validationExecutor);
 
         // prepend to register before or append to register after
-        // this example will register a persist event listener
-        //SaveEntityListener does not exist anymore
-        eventRegistry.prependListeners(EventType.SAVE, new CacheStrategyGenerator() /*, new SaveEntityListener()*/);
-        eventRegistry.prependListeners(EventType.UPDATE, new CacheStrategyGenerator(), new UpdateEntityListener());
-        eventRegistry.prependListeners(EventType.SAVE_UPDATE, new CacheStrategyGenerator() /*, new SaveOrUpdateEntityListener()*/);
+        eventRegistry.prependListeners(EventType.PERSIST, new CacheStrategyGeneratorListener());
+        eventRegistry.appendListeners(EventType.MERGE, new CacheStrategyGeneratorListener());
         eventRegistry.appendListeners(EventType.MERGE, new PostMergeEntityListener());
 //      eventRegistry.appendListeners(EventType.DELETE, new CdmDeleteListener());
         eventRegistry.appendListeners(EventType.POST_LOAD, new CdmPostDataChangeObservableListener());
@@ -82,5 +80,4 @@ public class CdmListenerIntegrator implements Integrator {
         //nothing to do for now
         logger.warn("Disintegrate ListenerIntegrator not yet implemented");
     }
-
 }

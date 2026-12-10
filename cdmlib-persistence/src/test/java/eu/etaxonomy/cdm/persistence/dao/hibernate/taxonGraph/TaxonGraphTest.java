@@ -8,6 +8,9 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.taxonGraph;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,11 +19,8 @@ import java.util.UUID;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.metadata.CdmPreference;
 import eu.etaxonomy.cdm.model.metadata.CdmPreference.PrefKey;
@@ -35,18 +35,17 @@ import eu.etaxonomy.cdm.model.taxon.TaxonRelationshipType;
 import eu.etaxonomy.cdm.persistence.dao.common.IPreferenceDao;
 import eu.etaxonomy.cdm.persistence.dao.name.ITaxonNameDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
-import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
 import eu.etaxonomy.cdm.persistence.dao.taxonGraph.ITaxonGraphDao;
 import eu.etaxonomy.cdm.persistence.dao.taxonGraph.TaxonGraphException;
 import eu.etaxonomy.cdm.persistence.dto.TaxonGraphEdgeDTO;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.kohlbecker
  * @since Sep 27, 2018
  */
-public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
+public class TaxonGraphTest extends CdmTransactionalSpringIntegrationTest {
 
     @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
@@ -55,19 +54,16 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         INSERT, UPDATE;
     }
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonGraphDao taxonGraphDao;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNameDao nameDao;
 
-    @SpringBeanByType
-    private ITaxonDao taxonDao;
-
-    @SpringBeanByType
+    @Autowired
     private IPreferenceDao prefDao;
 
     protected static UUID uuid_secRef = UUID.fromString("34e1ff99-63c4-4296-81b6-b20afb98902e");
@@ -109,10 +105,7 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml"),
-        @DataSet
-    })
+    @CdmDataSet(cleanSweep = true) // ClearDB + TaxonGraphTest.xml (Unitils @DataSets)
     public void testNewTaxonName() throws TaxonGraphException{
 
         setUuidPref();
@@ -129,18 +122,15 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         commitAndStartNewTransaction();
 
          // printDataSet(System.err,"TaxonRelationship");
-        Assert.assertTrue("a taxon should have been created", n_t_argentinensis.getTaxa().size() > 0);
+        assertTrue(n_t_argentinensis.getTaxa().size() > 0, "a taxon should have been created");
 
         List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_t_argentinensis, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals(1, edges.size());
-        Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+        assertEquals(1, edges.size());
+        assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml"),
-        @DataSet
-    })
+    @CdmDataSet(cleanSweep = true)
     public void testChangeNomRef() throws TaxonGraphException{
 
         setUuidPref();
@@ -152,7 +142,6 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         TaxonName n_trachelomonas_a = nameDao.load(uuid_n_trachelomonas_a);
         Reference oldNomReference = n_trachelomonas_a.getNomenclaturalReference();
         n_trachelomonas_a.setNomenclaturalReference(refX);
-        nameDao.saveOrUpdate(n_trachelomonas_a);
         AbstractHibernateTaxonGraphProcessor processor = taxonGraphProcessor();
         Taxon singleTaxon = processor.assureSingleTaxon(n_trachelomonas_a);
         processor.updateReferenceInEdges(singleTaxon, refX, oldNomReference);
@@ -162,15 +151,12 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
 
         // printDataSet(System.err,"TaxonRelationship");
         List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_a, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals(1, edges.size());
-        Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+        assertEquals(1, edges.size());
+        assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml"),
-        @DataSet
-    })
+    @CdmDataSet(cleanSweep = true)
     public void testChangeRank() throws TaxonGraphException{
 
         setUuidPref();
@@ -178,10 +164,9 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         TaxonName n_trachelomonas_o_var_d = nameDao.load(uuid_n_trachelomonas_o_var_d);
 
         List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1, edges.size());
+        assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
 
         n_trachelomonas_o_var_d.setRank(Rank.SPECIES());
-        nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
         AbstractHibernateTaxonGraphProcessor processor = taxonGraphProcessor();
         Taxon singleTaxon = processor.assureSingleTaxon(n_trachelomonas_o_var_d);
         processor.updateEdges(singleTaxon);
@@ -189,16 +174,13 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
 
         // printDataSet(System.err,"TaxonRelationship");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals("The edge to Trachelomonas should still exist", 1, edges.size());
+        assertEquals(1, edges.size(), "The edge to Trachelomonas should still exist");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-        Assert.assertEquals("The edge to Trachelomonas oviformis should have been deleted", 0, edges.size());
+        assertEquals(0, edges.size(), "The edge to Trachelomonas oviformis should have been deleted");
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml"),
-        @DataSet
-    })
+    @CdmDataSet(cleanSweep = true)
     public void testChangeGenus() throws TaxonGraphException{
 
         setUuidPref();
@@ -206,14 +188,13 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         TaxonName n_trachelomonas_o_var_d = nameDao.load(uuid_n_trachelomonas_o_var_d);
 
         List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1, edges.size());
+        assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-        Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected", 1, edges.size());
+        assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected");
         edges = taxonGraphDao.edges(null, nameDao.load(uuid_n_euglena), true);
-        Assert.assertEquals("No edges to 'Euglena' expected", 0, edges.size());
+        assertEquals(0, edges.size(), "No edges to 'Euglena' expected");
 
         n_trachelomonas_o_var_d.setGenusOrUninomial("Euglena");
-        nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
         AbstractHibernateTaxonGraphProcessor processor = taxonGraphProcessor();
         Taxon singleTaxon = processor.assureSingleTaxon(n_trachelomonas_o_var_d);
         processor.updateEdges(singleTaxon);
@@ -221,18 +202,15 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
 
         // printDataSet(System.err,"TaxonRelationship");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals("The edge to Trachelomonas should have been deleted", 0, edges.size());
+        assertEquals(0, edges.size(), "The edge to Trachelomonas should have been deleted");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-        Assert.assertEquals("The edge to 'Trachelomonas oviformis' should have been deleted", 0, edges.size());
+        assertEquals(0, edges.size(), "The edge to 'Trachelomonas oviformis' should have been deleted");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_euglena), true);
-        Assert.assertEquals("The edge to 'Euglena' should have been created", 1, edges.size());
+        assertEquals(1, edges.size(), "The edge to 'Euglena' should have been created");
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml"),
-        @DataSet
-    })
+    @CdmDataSet(cleanSweep = true)
     public void testChangeSpecificEpithet_of_InfraSpecific() throws TaxonGraphException{
 
         setUuidPref();
@@ -240,12 +218,11 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
         TaxonName n_trachelomonas_o_var_d = nameDao.load(uuid_n_trachelomonas_o_var_d);
         TaxonName n_trachelomonas = nameDao.load(uuid_n_trachelomonas);
         List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, n_trachelomonas, true);
-        Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1, edges.size());
+        assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-        Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected", 1, edges.size());
+        assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected");
 
         n_trachelomonas_o_var_d.setSpecificEpithet("alabamensis");
-        nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
         AbstractHibernateTaxonGraphProcessor processor = taxonGraphProcessor();
         Taxon singleTaxon = processor.assureSingleTaxon(n_trachelomonas_o_var_d);
         processor.updateEdges(singleTaxon);
@@ -253,11 +230,11 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
 
         // printDataSet(System.err,"TaxonRelationship");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-        Assert.assertEquals("The edge to Trachelomonas should still exist", 1, edges.size());
+        assertEquals(1, edges.size(), "The edge to Trachelomonas should still exist");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-        Assert.assertEquals("The edge to Trachelomonas oviformis should have been deleted", 0, edges.size());
+        assertEquals(0, edges.size(), "The edge to Trachelomonas oviformis should have been deleted");
         edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_a), true);
-        Assert.assertEquals("The edge to Trachelomonas alabamensis should have been created", 1, edges.size());
+        assertEquals(1, edges.size(), "The edge to Trachelomonas alabamensis should have been created");
     }
 
 
@@ -349,7 +326,7 @@ public class TaxonGraphTest extends CdmTransactionalIntegrationTest {
                 // taxa:
                 t_euglenophyceae, t_euglena, t_trachelomonas, other_t_trachelomonas, t_trachelomonas_a, t_trachelomonas_o, t_trachelomonas_o_var_d,
                 t_trachelomonas_s, t_trachelomonas_s_var_a}) {
-            session.save(cdm);
+            session.persist(cdm);
         }
 
         List<TaxonRelationship> taxonRels = new ArrayList<>();

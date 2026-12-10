@@ -21,25 +21,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.From;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.Path;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-import javax.persistence.metamodel.EntityType;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.FlushMode;
-import org.hibernate.LockOptions;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
 import org.hibernate.envers.query.AuditQuery;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
@@ -61,6 +52,23 @@ import eu.etaxonomy.cdm.persistence.hibernate.replace.ReferringObjectMetadata;
 import eu.etaxonomy.cdm.persistence.hibernate.replace.ReferringObjectMetadataFactory;
 import eu.etaxonomy.cdm.persistence.query.Grouping;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import jakarta.persistence.Lob;
+import jakarta.persistence.criteria.CollectionJoin;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.ListJoin;
+import jakarta.persistence.criteria.MapJoin;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
+import jakarta.persistence.criteria.SetJoin;
+import jakarta.persistence.metamodel.EntityType;
 
 /**
  * Hibernate implementation for {@link ICdmEntityDao}.
@@ -88,8 +96,8 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
     }
 
     @Override
-    public void lock(T t, LockOptions lockOptions) {
-        getSession().lock(t, lockOptions.getLockMode());
+    public void lock(T t, LockMode lockMode) {
+        getSession().lock(t, lockMode);
     }
 
     @Override
@@ -98,34 +106,25 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
     }
 
     @Override
-    public void refresh(T t, LockOptions lockOptions, List<String> propertyPaths) {
-        getSession().refresh(t, lockOptions.getLockMode());
+    public void refresh(T t, LockMode lockMode, List<String> propertyPaths) {
+        getSession().refresh(t, lockMode);
         defaultBeanInitializer.initialize(t, propertyPaths);
     }
 
-    // TODO this method should be moved to a concrete class (not typed)
-    public UUID saveCdmObj(CdmBase cdmObj) throws DataAccessException {
-        getSession().saveOrUpdate(cdmObj);
-        return cdmObj.getUuid();
+    private T persistOrMerge(T cdmObj) {
+        if (!cdmObj.isPersisted()) {
+            getSession().persist(cdmObj);
+        } else {
+            cdmObj = getSession().merge(cdmObj);
+        }
+        return cdmObj;
     }
 
-    // TODO: Replace saveCdmObj() by saveCdmObject_
-    private UUID saveCdmObject_(T cdmObj) {
-        getSession().saveOrUpdate(cdmObj);
-        return cdmObj.getUuid();
-    }
-
-    // TODO: Use everywhere CdmEntityDaoBase.saveAll() instead of
-    // ServiceBase.saveCdmObjectAll()?
-    // TODO: why does this use saveCdmObject_ which actually savesOrUpdateds
-    // data ?
     @Override
-    public Map<UUID, T> saveAll(Collection<? extends T> cdmObjCollection) {
+    public Map<UUID, T> saveOrMergeAll(Collection<? extends T> cdmObjCollection) {
         int types = cdmObjCollection.getClass().getTypeParameters().length;
-        if (types > 0) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("ClassType: + " + cdmObjCollection.getClass().getTypeParameters()[0]);
-            }
+        if (types > 0 && logger.isDebugEnabled()) {
+            logger.debug("ClassType: + " + cdmObjCollection.getClass().getTypeParameters()[0]);
         }
 
         Map<UUID, T> resultMap = new HashMap<>();
@@ -136,61 +135,12 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
                 logger.debug("Saved " + i + " objects");
             }
             T cdmObj = iterator.next();
-            UUID uuid = saveCdmObject_(cdmObj);
+            T persistedObj = persistOrMerge(cdmObj);
             if (logger.isDebugEnabled()) {
                 logger.debug("Save cdmObj: " + (cdmObj == null ? null : cdmObj.toString()));
             }
-            resultMap.put(uuid, cdmObj);
+            resultMap.put(persistedObj.getUuid(), persistedObj);
             i++;
-        }
-
-        if (logger.isInfoEnabled()) {
-            logger.info("Saved " + i + " objects");
-        }
-        return resultMap;
-    }
-
-    private UUID saveOrUpdateCdmObject(T cdmObj) {
-        getSession().saveOrUpdate(cdmObj);
-        return cdmObj.getUuid();
-    }
-
-    @Override
-    public Map<UUID, T> saveOrUpdateAll(Collection<T> cdmObjCollection) {
-        int types = cdmObjCollection.getClass().getTypeParameters().length;
-        if (types > 0) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("ClassType: + " + cdmObjCollection.getClass().getTypeParameters()[0]);
-            }
-        }
-
-        Map<UUID, T> resultMap = new HashMap<>();
-        Iterator<T> iterator = cdmObjCollection.iterator();
-        int i = 0;
-        while (iterator.hasNext()) {
-            if (((i % 2000) == 0) && (i > 0)) {
-                logger.debug("Saved " + i + " objects");
-            }
-            T cdmObj = iterator.next();
-            UUID uuid = saveOrUpdateCdmObject(cdmObj);
-            if (logger.isDebugEnabled()) {
-                logger.debug("Save cdmObj: " + (cdmObj == null ? null : cdmObj.toString()));
-            }
-            resultMap.put(uuid, cdmObj);
-            i++;
-            //Note AM: the following creates more problems than it solves due to unsaved transient instance exceptions, therefore I removed it for now.
-//            if ((i % flushAfterNo) == 0) {
-//                try {
-//                    if (logger.isDebugEnabled()) {
-//                        logger.debug("flush");
-//                    }
-//                    flush();
-//                } catch (Exception e) {
-//                    logger.error("An exception occurred when trying to flush data");
-//                    e.printStackTrace();
-//                    throw new RuntimeException(e);
-//                }
-//            }
         }
 
         if (logger.isInfoEnabled()) {
@@ -226,7 +176,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
             for (CdmBase referringObject : referringObjects) {
                 try {
                     referringObjectMetadata.replace(referringObject, x, y);
-                    getSession().update(referringObject);
+                    getSession().merge(referringObject);
 
                 } catch (IllegalArgumentException e) {
                     throw new RuntimeException(e.getMessage(), e);
@@ -258,7 +208,6 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         PostMergeEntityListener.addSession(session);
         MergeResult<T> result = null;
         try {
-            @SuppressWarnings("unchecked")
             T persistentObject = (T) session.merge(transientObject);
             if (logger.isDebugEnabled()) {
                 logger.debug("dao merge end");
@@ -287,19 +236,14 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
     }
 
     @Override
-    public T merge(T transientObject) throws DataAccessException {
-        Session session = getSession();
-        @SuppressWarnings("unchecked")
-        T persistentObject = (T) session.merge(transientObject);
-        if (logger.isDebugEnabled()) {
-            logger.debug("dao merge end");
-        }
+    public <S extends T> S merge(S transientObject) throws DataAccessException {
+        S persistentObject = (S) getSession().merge(transientObject);
         return persistentObject;
     }
 
     @Override
-    public T merge(T transientEntity, Collection<CdmBase> detachedObjectsToRemove) throws DataAccessException{
-        T result = merge(transientEntity);
+    public <S extends T> S merge(S transientEntity, Collection<CdmBase> detachedObjectsToRemove) throws DataAccessException{
+        S result = merge(transientEntity);
         for (CdmBase detachedObject : detachedObjectsToRemove) {
             CdmBase persistedObject = genericDao.find(CdmBase.deproxy(detachedObject.getClass()), detachedObject.getUuid());
             if (persistedObject != null) {
@@ -307,11 +251,6 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
             }
         }
         return result;
-    }
-
-    @Override
-    public UUID saveOrUpdate(T transientObject) throws DataAccessException {
-        return super.saveOrUpdate_(transientObject);
     }
 
     @Override
@@ -324,11 +263,6 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
     @Override
     public <S extends T> S save(S newInstance) throws DataAccessException {
         return super.save_(newInstance);
-    }
-
-    @Override
-    public UUID update(T transientObject) throws DataAccessException {
-        return super.update_(transientObject);
     }
 
     @Override
@@ -359,7 +293,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .where(where)
           .orderBy(cb.desc(root.get("created")));
 
-        List<T> results = getSession().createQuery(cq).getResultList();
+        List<T> results = getSession().createSelectionQuery(cq).getResultList();
 
         Set<T> resultSet = new HashSet<>();
         resultSet.addAll(results);
@@ -371,6 +305,34 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
             }
             return results.get(0);
         }
+    }
+
+    @Override
+    public T findByUuidPreferManaged(UUID uuid) throws DataAccessException {
+        return findByUuidPreferManaged(uuid, INCLUDE_UNPUBLISHED);
+    }
+
+    private T findByUuidPreferManaged(UUID uuid, boolean includeUnpublished) throws DataAccessException {
+
+        CriteriaBuilder cb = getCriteriaBuilder();
+        CriteriaQuery<Integer> cq = cb.createQuery(Integer.class);
+        Root<T> root = cq.from(type);
+        Predicate where = predicateUuid(cb, root, uuid);
+        if (IPublishable.class.isAssignableFrom(type) && !includeUnpublished) {
+            where = cb.and(where, predicateBoolean(cb, root, "publish", Boolean.TRUE));
+        }
+        cq.select(root.get("id"))
+          .where(where)
+          .orderBy(cb.desc(root.get("created")));
+
+        List<Integer> ids = getSession().createSelectionQuery(cq).getResultList();
+        if (ids.isEmpty()) {
+            return null;
+        }
+        if (ids.size() > 1) {
+            logger.error("findByUuidPreferManaged() delivers more than one result for UUID: " + uuid);
+        }
+        return getSession().find(type, ids.get(0));
     }
 
     @Override
@@ -392,7 +354,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
             cq.select(root)
               .where(predicateUuid(cb, root, uuid))
               .orderBy(cb.desc(root.get("created")));
-            List<T> results = session.createQuery(cq).getResultList();
+            List<T> results = session.createSelectionQuery(cq).getResultList();
 
             results = deduplicateResult(results);
             if (results.isEmpty()) {
@@ -429,7 +391,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         cq.select(root)
           .where(root.get("id").in(ids))
           .orderBy(ordersFrom(cb, root, orderHints));
-        List<T> result = getSession().createQuery(cq).getResultList();
+        List<T> result = getSession().createSelectionQuery(cq).getResultList();
 
         defaultBeanInitializer.initializeAll(result, propertyPaths);
         return result;
@@ -468,7 +430,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .where(cb.and(predicates.toArray(new Predicate[0])))
           .orderBy(ordersFrom(cb, root, orderHints));
         List<S> result = addPageSizeAndNumber(
-                    getSession().createQuery(cq)
+                    getSession().createSelectionQuery(cq)
                     , pageSize, pageNumber)
                 .getResultList();
 
@@ -493,7 +455,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .orderBy(ordersFrom(cb, root, orderHints));
 
         List<S> results = addPageSizeAndNumber(
-                getSession().createQuery(cq), pageSize, pageNumber)
+                getSession().createSelectionQuery(cq), pageSize, pageNumber)
                .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return deduplicateResult(results);
@@ -631,8 +593,23 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
                 } catch (IllegalArgumentException noAttr) {
                     continue;
                 }
+                // Dispatch to the matching treat() overload. Casting a SetJoin/ListJoin
+                // to Join picks CriteriaBuilder.treat(Join,…) which Hibernate 6+/7
+                // implements only for singular joins and then ClassCastExceptions.
                 if (from instanceof Root) {
                     return cb.treat((Root) from, subClass);
+                }
+                if (from instanceof SetJoin) {
+                    return cb.treat((SetJoin) from, subClass);
+                }
+                if (from instanceof ListJoin) {
+                    return cb.treat((ListJoin) from, subClass);
+                }
+                if (from instanceof MapJoin) {
+                    return cb.treat((MapJoin) from, subClass);
+                }
+                if (from instanceof CollectionJoin) {
+                    return cb.treat((CollectionJoin) from, subClass);
                 }
                 if (from instanceof Join) {
                     return cb.treat((Join) from, subClass);
@@ -688,7 +665,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         cq.select(cb.countDistinct(root))
           .where(predicate);
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
@@ -724,7 +701,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
 
     @Override
     public T loadWithoutInitializing(int id){
-        return this.getSession().load(type, id);
+        return this.getSession().getReference(type, id);
     }
 
     @Override
@@ -785,9 +762,9 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         CriteriaQuery<Object[]> cq = cb.createQuery(Object[].class);
         Root<? extends T> root = cq.from(entityClass);
 
-        List<javax.persistence.criteria.Selection<?>> selections = new ArrayList<>();
-        List<javax.persistence.criteria.Expression<?>> groupByExpressions = new ArrayList<>();
-        List<javax.persistence.criteria.Order> orders = new ArrayList<>();
+        List<Selection<?>> selections = new ArrayList<>();
+        List<Expression<?>> groupByExpressions = new ArrayList<>();
+        List<Order> orders = new ArrayList<>();
         Map<String, From<?, ?>> joins = new HashMap<>();
 
         if (groups != null) {
@@ -804,7 +781,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
             cq.orderBy(orders);
         }
 
-        List<Object[]> result = addLimitAndStart(getSession().createQuery(cq), limit, start)
+        List<Object[]> result = addLimitAndStart(getSession().createSelectionQuery(cq), limit, start)
                 .getResultList();
         defaultBeanInitializer.initializeAll(result, propertyPaths);
         return result;
@@ -826,7 +803,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .orderBy(ordersFrom(cb, root, orderHints));
 
         List<T> results = addPageSizeAndNumber(
-                getSession().createQuery(cq), pageSize, pageNumber)
+                getSession().createSelectionQuery(cq), pageSize, pageNumber)
                .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return deduplicateResult(results);
@@ -869,7 +846,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         cq.select(cb.countDistinct(root))
           .where(predicate);
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
     }
 
     private <S extends T> Predicate getExamplePredicate(CriteriaBuilder cb, Root<S> root, S example, Set<String> includeProperties) {
@@ -1006,7 +983,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .orderBy(ordersFrom(cb, root, orderHints));
 
         List<S> results = addPageSizeAndNumber(
-               getSession().createQuery(cq), pageSize, pageNumber)
+               getSession().createSelectionQuery(cq), pageSize, pageNumber)
               .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return results;
@@ -1029,7 +1006,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         cq.select(cb.countDistinct(root.get("id")))
           .where(predicate);
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
     }
 
     @Override
@@ -1050,32 +1027,38 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
     }
 
     //TODO: there is a very similar implementation somewhere else
+    /**
+     * Note: since hibernate 6 case-insensitivity for {@link Lob} are
+     * implemented via hibernate specific iLike.
+     */
     protected <S extends T> Predicate predicateForMatchMode(String param,
             String queryString, MatchMode matchMode,
             CriteriaBuilder cb, From<?,?> root, boolean ignoreCase) {
 
+        String pattern = queryString == null ? "" : queryString;
+        Expression<String> path = root.get(param);
         Predicate result;
         if (ignoreCase) {
-            String lowerQueryString = queryString == null ? "" : queryString.toLowerCase();
+            // HibernateCriteriaBuilder.ilike works for VARCHAR and CLOB/@Lob
+            HibernateCriteriaBuilder hcb = (HibernateCriteriaBuilder) cb;
             if (matchMode == null) {
-                result = cb.like(cb.lower(root.get(param)), lowerQueryString);
+                result = hcb.ilike(path, pattern);
             } else if (matchMode == MatchMode.EXACT) {
-                result = cb.equal(cb.lower(root.get(param)), lowerQueryString);
+                result = hcb.ilike(path, pattern);
             } else if (matchMode == MatchMode.BEGINNING || matchMode == MatchMode.END
                     || matchMode == MatchMode.ANYWHERE || matchMode == MatchMode.LIKE) {
-                result = cb.like(cb.lower(root.get(param)), matchMode.queryStringFrom(lowerQueryString));
+                result = hcb.ilike(path, matchMode.queryStringFrom(pattern));
             } else {
                 throw new RuntimeException("Unsupported MatchMode: " + matchMode.name());
             }
-        }else {
-            String lowerQueryString = queryString == null ? "" : queryString;
+        } else {
             if (matchMode == null) {
-                result = cb.like(root.get(param), lowerQueryString);
+                result = cb.like(path, pattern);
             } else if (matchMode == MatchMode.EXACT) {
-                result = cb.equal(root.get(param), lowerQueryString);
+                result = cb.equal(path, pattern);
             } else if (matchMode == MatchMode.BEGINNING || matchMode == MatchMode.END
                     || matchMode == MatchMode.ANYWHERE || matchMode == MatchMode.LIKE) {
-                result = cb.like(root.get(param), matchMode.queryStringFrom(lowerQueryString));
+                result = cb.like(path, matchMode.queryStringFrom(pattern));
             } else {
                 throw new RuntimeException("Unsupported MatchMode: " + matchMode.name());
             }
@@ -1100,7 +1083,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .orderBy(ordersFrom(cb, root, orderHints));
 
         List<S> results = addPageSizeAndNumber(
-                getSession().createQuery(cq), limit, start)
+                getSession().createSelectionQuery(cq), limit, start)
             .getResultList();
 
         defaultBeanInitializer.initializeAll(results, propertyPaths);
@@ -1139,7 +1122,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
         cq.select(cb.countDistinct(root))
           .where(filter.toPredicate(root, cb));
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
     }
 
     protected <S extends T> List<S> listByFilter(Class<S> clazz, EntityFilter<S> filter,
@@ -1158,7 +1141,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .orderBy(ordersFrom(cb, root, orderHints));
 
         List<S> results = addPageSizeAndNumber(
-                getSession().createQuery(cq), pageSize, pageNumber)
+                getSession().createSelectionQuery(cq), pageSize, pageNumber)
                .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return deduplicateResult(results);
@@ -1187,7 +1170,7 @@ public abstract class CdmEntityDaoBase<T extends CdmBase>
           .where(filter.toPredicate(root, cb))
           .orderBy(ordersFrom(cb, root, orderHints));
 
-        S result = getSession().createQuery(cq)
+        S result = getSession().createSelectionQuery(cq)
                .getResultStream().findFirst().orElse(null);
        defaultBeanInitializer.initialize(result, propertyPaths);
        return result;

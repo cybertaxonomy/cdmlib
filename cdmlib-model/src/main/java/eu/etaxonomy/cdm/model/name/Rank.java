@@ -13,17 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.persistence.Entity;
-import javax.persistence.Transient;
-import javax.validation.constraints.NotNull;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlAttribute;
-import javax.xml.bind.annotation.XmlType;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.annotations.Type;
 import org.hibernate.envers.Audited;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
@@ -33,6 +24,13 @@ import eu.etaxonomy.cdm.model.term.Representation;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
 import eu.etaxonomy.cdm.strategy.exceptions.UnknownCdmTypeException;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Transient;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * The class representing the taxonomical ranks (like "Family", "Genus" or
@@ -175,9 +173,6 @@ public class Rank extends DefinedTermBase<Rank> {
      */
     @XmlAttribute(name ="RankClass")
     @NotNull
-    @Type(type = "eu.etaxonomy.cdm.hibernate.EnumUserType",
-        parameters = {@org.hibernate.annotations.Parameter(name="enumClass", value="eu.etaxonomy.cdm.model.name.RankClass")}
-    )
     @Audited
     private RankClass rankClass;
 
@@ -877,7 +872,11 @@ public class Rank extends DefinedTermBase<Rank> {
      */
     public static Rank getRankByLatinName(String rankName, boolean useUnknown)
             throws UnknownCdmTypeException{
-        if (rankName.equalsIgnoreCase("Regnum")){ return Rank.KINGDOM();
+
+        if (rankName == null) {
+            if (logger.isInfoEnabled()){logger.info("Rank name not given. Rank 'UNKNOWN_RANK' created instead");}
+            return Rank.UNKNOWN_RANK();
+        }else if (rankName.equalsIgnoreCase("Regnum")){ return Rank.KINGDOM();
         }else if (rankName.equalsIgnoreCase("Subregnum")){ return Rank.SUBKINGDOM();
         }else if (rankName.equalsIgnoreCase("Phylum")){ return Rank.PHYLUM();
         }else if (rankName.equalsIgnoreCase("Subphylum")){ return Rank.SUBPHYLUM();

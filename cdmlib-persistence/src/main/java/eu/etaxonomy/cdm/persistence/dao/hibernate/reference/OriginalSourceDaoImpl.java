@@ -8,20 +8,16 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.reference;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Root;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.stereotype.Repository;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
@@ -33,6 +29,10 @@ import eu.etaxonomy.cdm.model.reference.OriginalSourceBase;
 import eu.etaxonomy.cdm.persistence.dao.hibernate.common.CdmEntityDaoBase;
 import eu.etaxonomy.cdm.persistence.dao.reference.IOriginalSourceDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
 
 /**
  * @author a.mueller
@@ -55,34 +55,77 @@ public class OriginalSourceDaoImpl
         if (clazz == null){
             clazz = (Class)SingleSourcedEntityBase.class;
         }
-        Query<S> q = getSession().createQuery(
-                "SELECT c " +
-                "FROM " + clazz.getName() + " AS c " +
-                "INNER JOIN c.source AS source " +
-                "WHERE source.id= :sourceId ", clazz
-            );
-        q.setParameter("sourceId", sourceId);
-
-        S result = q.uniqueResult();
-        return result;
+        // Hibernate 6: MappedSuperclass (e.g. SingleSourcedEntityBase) cannot be used in FROM
+        for (Class<?> entityClass : entityRootsWithAttribute(clazz, "source")) {
+            @SuppressWarnings("unchecked")
+            SelectionQuery<S> q = getSession().createSelectionQuery(
+                    "SELECT c FROM " + entityClass.getName() + " AS c "
+                    + "INNER JOIN c.source AS source "
+                    + "WHERE source.id = :sourceId", (Class<S>) entityClass);
+            q.setParameter("sourceId", sourceId);
+            S result = q.uniqueResult();
+            if (result != null) {
+                return result;
+            }
+        }
+        return null;
     }
 
 	@Override
-	public <S extends IdentifiableEntity> S findIdentifiableBySourceId(Class<S> clazz, int sourceId){
+    public <S extends IdentifiableEntity> S findIdentifiableBySourceId(Class<S> clazz, int sourceId){
         if (clazz == null){
             clazz = (Class)IdentifiableEntity.class;
         }
-	    Query<S> q = getSession().createQuery(
-                "SELECT c " +
-                "FROM " + clazz.getName() + " AS c " +
-                "INNER JOIN c.sources AS source " +
-                "WHERE source.id= :sourceId ", clazz
-            );
-	    q.setParameter("sourceId", sourceId);
-
-        S result = q.uniqueResult();
-	    return result;
+        // Hibernate 6: MappedSuperclass (e.g. IdentifiableEntity) cannot be used in FROM;
+        // query each concrete entity root that inherits "sources".
+        for (Class<?> entityClass : entityRootsWithAttribute(clazz, "sources")) {
+            @SuppressWarnings("unchecked")
+            SelectionQuery<S> q = getSession().createSelectionQuery(
+                    "SELECT c FROM " + entityClass.getName() + " AS c "
+                    + "INNER JOIN c.sources AS source "
+                    + "WHERE source.id = :sourceId", (Class<S>) entityClass);
+            q.setParameter("sourceId", sourceId);
+            S result = q.uniqueResult();
+            if (result != null) {
+                return result;
+            }
+        }
+        return null;
 	}
+
+    /**
+     * Entity classes assignable from {@code base} that declare {@code attributeName},
+     * restricted to inheritance roots (avoids querying both TaxonBase and Taxon).
+     */
+    private List<Class<?>> entityRootsWithAttribute(Class<?> base, String attributeName) {
+        List<Class<?>> candidates = new ArrayList<>();
+        for (EntityType<?> et : getSession().getMetamodel().getEntities()) {
+            Class<?> javaType = et.getJavaType();
+            if (javaType == null || !base.isAssignableFrom(javaType)) {
+                continue;
+            }
+            try {
+                et.getAttribute(attributeName);
+                candidates.add(javaType);
+            } catch (IllegalArgumentException noAttr) {
+                // attribute not on this entity
+            }
+        }
+        List<Class<?>> roots = new ArrayList<>();
+        for (Class<?> candidate : candidates) {
+            boolean subclassOfOther = false;
+            for (Class<?> other : candidates) {
+                if (other != candidate && other.isAssignableFrom(candidate)) {
+                    subclassOfOther = true;
+                    break;
+                }
+            }
+            if (!subclassOfOther) {
+                roots.add(candidate);
+            }
+        }
+        return roots;
+    }
 
 	@Override
     public <S extends ISourceable> Map<String, S> findOriginalSourcesByIdInSource(Class<S> clazz, Set<String> idInSourceSet, String idNamespace) {
@@ -94,7 +137,7 @@ public class OriginalSourceDaoImpl
 		}
 		idInSourceString = "'"+ idInSourceString + "'";
 
-		Query<Object[]> q = session.createQuery(
+		SelectionQuery<Object[]> q = session.createSelectionQuery(
                 "SELECT source.idInSource, c " +
                 "FROM " + clazz.getName() + " AS c " +
                 "INNER JOIN c.sources AS source " +
@@ -118,7 +161,7 @@ public class OriginalSourceDaoImpl
 	@Override
     public <S extends ISourceable> List<S> findOriginalSourceByIdInSource(Class<S> clazz, String idInSource, String idNamespace) {
 		Session session = getSession();
-		Query<S> q = session.createQuery(
+		SelectionQuery<S> q = session.createSelectionQuery(
                 "SELECT c FROM " + clazz.getSimpleName() + " as c " +
                 "  INNER JOIN c.sources as source " +
                 "WHERE source.idInSource = :idInSource " +
@@ -145,7 +188,7 @@ public class OriginalSourceDaoImpl
         cq.select(cb.count(root))
           .where(root.get("nameUsedInSource").isNotNull());
 
-        long result = getSession().createQuery(cq).getSingleResult();
+        long result = getSession().createSelectionQuery(cq).getSingleResult();
         return result;
 	}
 
@@ -168,7 +211,7 @@ public class OriginalSourceDaoImpl
 //            orderHints = OrderHint.ORDER_BY_ID.asList();
 //        }
 
-        TypedQuery<T> query = getSession().createQuery(cq);
+        SelectionQuery<T> query = getSession().createSelectionQuery(cq);
         addPageSizeAndNumber(query, pageSize, pageNumber);
 
         List<T> results = query.getResultList();

@@ -8,13 +8,13 @@
 */
 package eu.etaxonomy.cdm.persistence.hibenate.permission;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.EnumSet;
 import java.util.UUID;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.model.permission.CRUD;
 import eu.etaxonomy.cdm.model.permission.GrantedAuthorityImpl;
@@ -32,10 +32,7 @@ public class CdmAuthorityTest {
 	private GrantedAuthorityImpl grantedAuthority;
 	private String authority;
 
-	/**
-	 * @throws java.lang.Exception
-	 */
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		grantedAuthority = GrantedAuthorityImpl.NewInstance(null);
 		authority = "";
@@ -127,7 +124,6 @@ public class CdmAuthorityTest {
         assertEquals("e0358c98-4222-4d17-811c-7ce18bd565ee", auth.getTargetUUID().toString());
     }
 
-
 	@SuppressWarnings("serial")
     class TestCdmAuthority extends CdmAuthority {
 
@@ -143,10 +139,5 @@ public class CdmAuthorityTest {
 	    public String[] parseForTest(String authority) throws CdmAuthorityParsingException {
 	        return super.parse(authority);
 	    }
-
 	}
-
-
-
 }
-

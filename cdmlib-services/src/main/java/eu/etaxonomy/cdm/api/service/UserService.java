@@ -27,6 +27,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.parameters.P;
 import org.springframework.security.core.userdetails.UserCache;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -105,6 +106,7 @@ public class UserService
     @Transactional(readOnly=false)
     @PreAuthorize("isAuthenticated()")
     public void changePassword(String oldPassword, String newPassword) {
+
         Assert.hasText(oldPassword, "Old password must not be empty.");
         Assert.hasText(newPassword, "New password must not be empty.");
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -119,7 +121,6 @@ public class UserService
             // check if old password is valid
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(user.getUsername(), oldPassword));
             encodeUserPassword(user, newPassword);
-            dao.update(user);
 
             // authenticate the user again with the new password
             UsernamePasswordAuthenticationToken newAuthentication = new UsernamePasswordAuthenticationToken(user, user.getPassword(), user.getAuthorities());
@@ -149,7 +150,7 @@ public class UserService
     @Override
     @Transactional(readOnly=false)
     @PreAuthorize("#username == authentication.name or hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
-    public void changePasswordForUser(String username, String newPassword) {
+    public void changePasswordForUser(@P("username") String username, String newPassword) {
         Assert.hasText(username, "Username must not be empty.");
         Assert.hasText(newPassword, "Password must not be empty.");
 
@@ -160,7 +161,6 @@ public class UserService
             }
 
             encodeUserPassword(user, newPassword);
-            dao.update(user);
             userCache.removeUserFromCache(user.getUsername());
         } catch(NonUniqueResultException nure) {
             throw new IncorrectResultSizeDataAccessException("More than one user found with name '" + username + "'", 1);
@@ -208,8 +208,8 @@ public class UserService
     @Transactional(readOnly=false)
     @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
     public void updateUser(UserDetails user) {
-        Assert.isInstanceOf(User.class, user);
 
+        Assert.isInstanceOf(User.class, user);
         dao.update((User)user);
         userCache.removeUserFromCache(user.getUsername());
     }
@@ -264,13 +264,6 @@ public class UserService
     }
 
     @Override
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
-    public UUID update(User user) {
-        updateUser(user);
-        return user.getUuid();
-    }
-
-    @Override
     @Transactional(readOnly=false)
     @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
     public UUID saveGrantedAuthority(GrantedAuthority grantedAuthority) {
@@ -322,12 +315,6 @@ public class UserService
 
     @Override
     @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
-    public UUID saveOrUpdate(User transientObject) {
-        return super.saveOrUpdate(transientObject);
-    }
-
-    @Override
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
     @Transactional(readOnly=false)
     public User merge(User detachedObject) {
         return super.merge(detachedObject);
@@ -338,12 +325,6 @@ public class UserService
     @Transactional(readOnly=false)
     public List<User> merge(List<User> detachedObjects) {
         return super.merge(detachedObjects);
-    }
-
-    @Override
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_USER_MANAGER')")
-    public Map<UUID, User> saveOrUpdate(Collection<User> transientInstances) {
-        return super.saveOrUpdate(transientInstances);
     }
 
 }

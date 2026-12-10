@@ -8,10 +8,10 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -25,12 +25,9 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.TermServiceImpl.TermMovePosition;
 import eu.etaxonomy.cdm.api.service.pager.Pager;
@@ -57,34 +54,34 @@ import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
 import eu.etaxonomy.cdm.persistence.dto.TermDto;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 27.05.2008
  */
-public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
+public class TermServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest{
 
     @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private IVocabularyService vocabularyService;
 
-    @SpringBeanByType
+    @Autowired
     private ITermTreeService termTreeService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
 /* ************************* TESTS *************************************************/
 
     @Test
-    /* @DataSet
+    /* @CdmDataSet
      * WARNING:
      *    the dataset contains records for DEFINEDTERMBASE,DEFINEDTERMBASE_REPRESENTATION and REPRESENTAION
      *    and thus will cause unitils empty the according tables
@@ -104,7 +101,7 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     }
 
     @Test
-    /* @DataSet
+    /* @CdmDataSet
      * WARNING:
      *    the dataset contains records for DEFINEDTERMBASE,DEFINEDTERMBASE_REPRESENTATION and REPRESENTAION
      *    and thus will cause unitils empty the according tables
@@ -124,7 +121,7 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     }
 
     @Test
-    /* @DataSet
+    /* @CdmDataSet
      * WARNING:
      *    the dataset contains records for DEFINEDTERMBASE,DEFINEDTERMBASE_REPRESENTATION and REPRESENTAION
      *    and thus will cause unitils empty the according tables
@@ -136,17 +133,17 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     }
 
     @Test
-    /* @DataSet
+    /* @CdmDataSet
      * WARNING:
      *    the dataset contains records for DEFINEDTERMBASE,DEFINEDTERMBASE_REPRESENTATION and REPRESENTAION
      *    and thus will cause unitils empty the according tables
      */
     public void testListTerms() {
         Pager<SpecimenTypeDesignationStatus> results = termService.page(SpecimenTypeDesignationStatus.class, null,null,null,null);
-        assertNotNull("Results should not be null",results);
+        assertNotNull(results, "Results should not be null");
     }
 
-    @Ignore
+    @Disabled
     @Test
     public void testTitleCacheUpdate(){
     	String uuid = "ae787603-3070-4298-9ca6-4cbe73378122";
@@ -160,7 +157,7 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     	commitAndStartNewTransaction(null);
 
     	termBase = termService.find(fromString);
-    	assertEquals("Title cache did not update after setting the label and saving the term", expectedTitleCache, termBase.getTitleCache());
+    	assertEquals(expectedTitleCache, termBase.getTitleCache(), "Title cache did not update after setting the label and saving the term");
 
     	// add new representation for default language
     	String expecteTitleCacheAfterRepresentationChange = "new label";
@@ -171,17 +168,16 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     	//this will create another termBase in the DB which has the same UUID -> test failure
 //    	termBase.addRepresentation(Representation.NewInstance(expecteTitleCacheAfterRepresentationChange, "", "", Language.DEFAULT()));////new Representation(expecteTitleCacheAfterRepresentationChange, "", "", Language.DEFAULT()));
 
-
     	commitAndStartNewTransaction(null);
 
     	termBase = termService.find(fromString);
-    	assertEquals("Title cache did not update after adding a new representation for default language and saving the term", expecteTitleCacheAfterRepresentationChange, termBase.getTitleCache());
+    	assertEquals(expecteTitleCacheAfterRepresentationChange, termBase.getTitleCache(), "Title cache did not update after adding a new representation for default language and saving the term");
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml")
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
     })
     public void testDeleteTerms(){
     	final String[] tableNames = new String[]{
@@ -235,9 +231,9 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml")
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
     })
     public void testMoveTerm(){
     //	final String[] tableNames = new String[]{
@@ -298,7 +294,7 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
     	termService.moveTerm(secondTermDto, markerUuid, TermMovePosition.AFTER);
     	OrderedTerm marker2 = (OrderedTerm)termService.load(secondTermUuid);
     	marker = (OrderedTerm) termService.load(markerUuid);
-    	assertTrue("marker2 should be behind marker", marker2.getOrderIndex() == marker.getOrderIndex() + 1);
+    	assertTrue(marker2.getOrderIndex() == marker.getOrderIndex() + 1, "marker2 should be behind marker");
     }
 
     @Test
@@ -320,40 +316,35 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
         //titleCache
         List<UuidAndTitleCache<NamedArea>> result = termService.getUuidAndTitleCache(NamedArea.class,
                 termCollections, null, "Au", Language.DEFAULT(), TermSearchField.NoAbbrev);
-        Assert.assertEquals("There should be 2 countries + Australasia and Australia should not be duplicated",
-                3, result.size());
-        Assert.assertEquals("AUS - Country", result.get(0).getTitleCache());
-        Assert.assertEquals("Australasia", result.get(1).getTitleCache());
-        Assert.assertEquals("AUT - Country", result.get(2).getTitleCache());
+        assertEquals(3, result.size(), "There should be 2 countries + Australasia and Australia should not be duplicated");
+        assertEquals("AUS - Country", result.get(0).getTitleCache());
+        assertEquals("Australasia", result.get(1).getTitleCache());
+        assertEquals("AUT - Country", result.get(2).getTitleCache());
 
         result = termService.getUuidAndTitleCache(NamedArea.class,
                 termCollections, 2, "Au", Language.DEFAULT(), TermSearchField.NoAbbrev);
-        Assert.assertEquals("There should be 2 records",
-                2, result.size());
+        assertEquals(2, result.size(), "There should be 2 records");
 
         //idInVoc - lower case
         result = termService.getUuidAndTitleCache(NamedArea.class,
                 termCollections, null, "Au", Language.DEFAULT(), TermSearchField.IDInVocabulary);
-        Assert.assertEquals("IdInVoc are upper case and therefore should not be found",
-                0, result.size());
+        assertEquals(0, result.size(), "IdInVoc are upper case and therefore should not be found");
 
         //idInVoc - upper case
         result = termService.getUuidAndTitleCache(NamedArea.class,
                 termCollections, null, "AU", Language.DEFAULT(), TermSearchField.IDInVocabulary);
-        Assert.assertEquals("Australasia and Australia should be found as they have and IdInVoc",
-                3, result.size());
-        Assert.assertEquals("AUS - Country - AUS", result.get(0).getTitleCache());
-        Assert.assertEquals("Australasia - AUSA", result.get(1).getTitleCache());
-        Assert.assertEquals("AUT - Country - AUT", result.get(2).getTitleCache());
+        assertEquals(3, result.size(), "Australasia and Australia should be found as they have and IdInVoc");
+        assertEquals("AUS - Country - AUS", result.get(0).getTitleCache());
+        assertEquals("Australasia - AUSA", result.get(1).getTitleCache());
+        assertEquals("AUT - Country - AUT", result.get(2).getTitleCache());
 
         //no voc
         termCollections.remove(countryVoc);
         result = termService.getUuidAndTitleCache(NamedArea.class,
                 termCollections, null, "AU", Language.DEFAULT(), TermSearchField.IDInVocabulary);
-        Assert.assertEquals("Austria should not be found anymore as it is not in the term tree",
-                2, result.size());
-        Assert.assertEquals("AUS - Country - AUS", result.get(0).getTitleCache());
-        Assert.assertEquals("Australasia - AUSA", result.get(1).getTitleCache());
+        assertEquals(2, result.size(), "Austria should not be found anymore as it is not in the term tree");
+        assertEquals("AUS - Country - AUS", result.get(0).getTitleCache());
+        assertEquals("Australasia - AUSA", result.get(1).getTitleCache());
     }
 
     /**
@@ -374,8 +365,6 @@ public class TermServiceImplTest extends CdmTransactionalIntegrationTest{
         List<Language> languages = termService.getLanguagesByLocale(Collections.enumeration(locales));
         assertNotNull(textData.getPreferredLanguageString(languages));
     }
-
-
 
     @Override
     public void createTestDataSet() throws FileNotFoundException {}

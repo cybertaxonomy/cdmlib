@@ -309,12 +309,52 @@ public class TaxonNodeServiceImpl
 
     @Override
     @Transactional(readOnly = false)
-    public DeleteResult makeTaxonNodeASynonymOfAnotherTaxonNode(TaxonNode oldTaxonNode, TaxonNode newAcceptedTaxonNode,
-            SynonymType synonymType, Reference citation, String microReference, SecReferenceHandlingEnum secHandling, boolean setNameInSource)  {
+    public DeleteResult makeTaxonNodeASynonymOfAnotherTaxonNode(UUID oldTaxonNodeUuid,
+            UUID newAcceptedTaxonNodeUUID,
+            SynonymType synonymType,
+            UUID citationUuid,
+            String microReference,
+            SecReferenceHandlingEnum secHandling,
+            boolean setNameInSource) {
+
+        TaxonNode oldTaxonNode = dao.load(oldTaxonNodeUuid);
+        TaxonNode oldTaxonParentNode = oldTaxonNode.getParent();
+        TaxonNode newAcceptedTaxonNode = dao.load(newAcceptedTaxonNodeUUID);
+        Reference citation = referenceDao.load(citationUuid);
+        Reference synSec;
+
+        if (secHandling == null) {
+            secHandling = SecReferenceHandlingEnum.Keep;
+        }
+        switch (secHandling){
+            case AlwaysDelete:
+                citation = null;
+                break;
+            case UseNewParentSec:
+                citation = newAcceptedTaxonNode.getTaxon() != null ? newAcceptedTaxonNode.getTaxon().getSec(): null;
+                break;
+            case KeepOrWarn:
+                synSec = oldTaxonNode.getTaxon().getSec();
+                if (synSec != null ){
+                    citation = CdmBase.deproxy(synSec);
+                }
+                break;
+            case Keep:
+                synSec = oldTaxonNode.getTaxon().getSec();
+                if (synSec != null ){
+                    citation = CdmBase.deproxy(synSec);
+                }
+                break;
+            case KeepOrSelect:
+
+                break;
+            default:
+                break;
+        }
 
         // TODO at the moment this method only moves synonym-, concept relations and descriptions to the new accepted taxon
         // in a future version we also want to move cdm data like annotations, marker, so., but we will need a policy for that
-        if (oldTaxonNode == null || newAcceptedTaxonNode == null || oldTaxonNode.getTaxon().getName() == null){
+        if (newAcceptedTaxonNode == null || oldTaxonNode.getTaxon().getName() == null){
             throw new IllegalArgumentException("A mandatory parameter was null.");
         }
 
@@ -323,13 +363,13 @@ public class TaxonNodeServiceImpl
         }
 
         Classification classification = oldTaxonNode.getClassification();
-        Taxon oldTaxon = HibernateProxyHelper.deproxy(oldTaxonNode.getTaxon());
+        Taxon oldTaxon = oldTaxonNode.getTaxon();
         Taxon newAcceptedTaxon = (Taxon)this.taxonService.find(newAcceptedTaxonNode.getTaxon().getUuid());
-        newAcceptedTaxon = HibernateProxyHelper.deproxy(newAcceptedTaxon);
+
         // Move oldTaxon to newTaxon
         //TaxonName synonymName = oldTaxon.getName();
-        TaxonName newSynonymName = CdmBase.deproxy(oldTaxon.getName());
-        HomotypicalGroup group = CdmBase.deproxy(newSynonymName.getHomotypicalGroup());
+        TaxonName newSynonymName = oldTaxon.getName();
+        HomotypicalGroup group = newSynonymName.getHomotypicalGroup();
         if (synonymType == null){
             if (newSynonymName.isHomotypic(newAcceptedTaxon.getName())){
                 synonymType = SynonymType.HOMOTYPIC_SYNONYM_OF;
@@ -339,17 +379,17 @@ public class TaxonNodeServiceImpl
         }
 
         //set homotypic group
-        TaxonName newAcceptedTaxonName = HibernateProxyHelper.deproxy(newAcceptedTaxon.getName());
+        TaxonName newAcceptedTaxonName = newAcceptedTaxon.getName();
         newAcceptedTaxon.setName(newAcceptedTaxonName);
         Reference secNewAccepted = newAcceptedTaxon.getSec();
         Reference secOldAccepted = oldTaxon.getSec();
         boolean uuidsEqual = (secNewAccepted != null && secOldAccepted != null && secNewAccepted.equals(secOldAccepted)) || (secNewAccepted == null && secOldAccepted == null);
         Reference newSec = citation;
         //keep when same only warns in ui, the sec still
-        if (secHandling != null &&  (secHandling.equals(SecReferenceHandlingEnum.KeepOrWarn) || secHandling.equals(SecReferenceHandlingEnum.Keep))){
+        if (secHandling.equals(SecReferenceHandlingEnum.KeepOrWarn) || secHandling.equals(SecReferenceHandlingEnum.Keep)){
             newSec = oldTaxon.getSec();
         }
-        if (secHandling != null && secHandling.equals(SecReferenceHandlingEnum.AlwaysDelete)){
+        if (secHandling.equals(SecReferenceHandlingEnum.AlwaysDelete)){
             newSec = null;
         }
 
@@ -360,8 +400,7 @@ public class TaxonNodeServiceImpl
             newSyn.setSec(newSec);
         }
         newSyn.setPublish(oldTaxon.isPublish());
-        sourceDao.saveOrUpdate(newSyn.getSecSource());
-        save(newSyn);
+        taxonService.save(newSyn);
 
         // Move Synonyms to new Taxon
         // From ticket 3163 we can move taxon with accepted name having homotypic synonyms
@@ -391,13 +430,11 @@ public class TaxonNodeServiceImpl
                     srt = synonym.getType();
                 }
             }
-            if (secHandling != null &&  !(secHandling.equals(SecReferenceHandlingEnum.KeepOrWarn)|| secHandling.equals(SecReferenceHandlingEnum.Keep))){
+            if (!(secHandling.equals(SecReferenceHandlingEnum.KeepOrWarn)|| secHandling.equals(SecReferenceHandlingEnum.Keep))){
                 synonym.setSec(newSec);
-                sourceDao.saveOrUpdate(synonym.getSecSource());
             }
             newAcceptedTaxon.addSynonym(synonym, srt);
         }
-        taxonService.saveOrUpdate(new HashSet(syns));
 
         // CHILD NODES
         if(oldTaxonNode.getChildNodes() != null && oldTaxonNode.getChildNodes().size() != 0){
@@ -412,8 +449,8 @@ public class TaxonNodeServiceImpl
 
         //Move Taxon RelationShips to new Taxon
         for(TaxonRelationship taxonRelationship : oldTaxon.getTaxonRelations()){
-            Taxon fromTaxon = HibernateProxyHelper.deproxy(taxonRelationship.getFromTaxon());
-            Taxon toTaxon = HibernateProxyHelper.deproxy(taxonRelationship.getToTaxon());
+            Taxon fromTaxon = taxonRelationship.getFromTaxon();
+            Taxon toTaxon = taxonRelationship.getToTaxon();
             if (fromTaxon == oldTaxon){
                 newAcceptedTaxon.addTaxonRelation(taxonRelationship.getToTaxon(), taxonRelationship.getType(),
                         taxonRelationship.getCitation(), taxonRelationship.getCitationMicroReference());
@@ -421,8 +458,6 @@ public class TaxonNodeServiceImpl
             }else if(toTaxon == oldTaxon){
                fromTaxon.addTaxonRelation(newAcceptedTaxon, taxonRelationship.getType(),
                         taxonRelationship.getCitation(), taxonRelationship.getCitationMicroReference());
-               taxonService.saveOrUpdate(fromTaxon);
-
             }else{
                 logger.warn("Taxon is not part of its own Taxonrelationship");
             }
@@ -456,9 +491,9 @@ public class TaxonNodeServiceImpl
         }
         oldTaxon.clearDescriptions();
 
-        taxonService.saveOrUpdate(newAcceptedTaxon);
+        taxonService.save(newAcceptedTaxon);  //not tested yet, if necessary (for cascading)
 
-        taxonService.saveOrUpdate(oldTaxon);
+        taxonService.save(oldTaxon);  //not tested yet, if necessary (for cascading)
         try {
             taxonService.getSession().flush();
         }catch(Exception e) {
@@ -487,7 +522,10 @@ public class TaxonNodeServiceImpl
 
         result.addUpdatedObject(newAcceptedTaxon);
 
-        //oldTaxonNode.delete();
+        result.addUpdatedCdmId(CdmEntityIdentifier.NewInstance(oldTaxonParentNode));
+        result.addUpdatedCdmId(CdmEntityIdentifier.NewInstance(newAcceptedTaxonNode));
+        result.setCdmEntity(oldTaxonParentNode);
+
         return result;
     }
 
@@ -509,60 +547,6 @@ public class TaxonNodeServiceImpl
 
     @Override
     @Transactional(readOnly = false)
-    public DeleteResult makeTaxonNodeASynonymOfAnotherTaxonNode(UUID oldTaxonNodeUuid,
-            UUID newAcceptedTaxonNodeUUID,
-            SynonymType synonymType,
-            UUID citationUuid,
-            String microReference,
-            SecReferenceHandlingEnum secHandling,
-            boolean setNameInSource) {
-
-        TaxonNode oldTaxonNode = dao.load(oldTaxonNodeUuid);
-        TaxonNode oldTaxonParentNode = oldTaxonNode.getParent();
-        TaxonNode newTaxonNode = dao.load(newAcceptedTaxonNodeUUID);
-        Reference citation = referenceDao.load(citationUuid);
-        Reference synSec;
-        switch (secHandling){
-            case AlwaysDelete:
-                citation = null;
-                break;
-            case UseNewParentSec:
-                citation = newTaxonNode.getTaxon() != null? newTaxonNode.getTaxon().getSec(): null;
-                break;
-            case KeepOrWarn:
-                synSec = oldTaxonNode.getTaxon().getSec();
-                if (synSec != null ){
-                    citation = CdmBase.deproxy(synSec);
-                }
-                break;
-            case Keep:
-                synSec = oldTaxonNode.getTaxon().getSec();
-                if (synSec != null ){
-                    citation = CdmBase.deproxy(synSec);
-                }
-                break;
-            case KeepOrSelect:
-
-                break;
-            default:
-                break;
-        }
-
-        DeleteResult result = makeTaxonNodeASynonymOfAnotherTaxonNode(oldTaxonNode,
-                newTaxonNode,
-                synonymType,
-                citation,
-                microReference,
-                secHandling, setNameInSource);
-
-        result.addUpdatedCdmId(CdmEntityIdentifier.NewInstance(oldTaxonParentNode));
-        result.addUpdatedCdmId(CdmEntityIdentifier.NewInstance(newTaxonNode));
-        result.setCdmEntity(oldTaxonParentNode);
-        return result;
-    }
-
-    @Override
-    @Transactional(readOnly = false)
     public DeleteResult deleteTaxonNodes(List<TaxonNode> list, TaxonDeletionConfigurator config) {
 
         if (config == null){
@@ -572,11 +556,9 @@ public class TaxonNodeServiceImpl
         Classification classification = null;
         List<TaxonNode> taxonNodes = new ArrayList<>(list);
 
-        for (TaxonNode treeNode:taxonNodes){
-        	if (treeNode != null){
+        for (TaxonNode taxonNode: taxonNodes){
+        	if (taxonNode != null){
 
-        		TaxonNode taxonNode;
-	            taxonNode = CdmBase.deproxy(treeNode);
 	            TaxonNode parent = taxonNode.getParent();
 	            	//check whether the node has children or the children are already deleted
 	            if(taxonNode.hasChildNodes()) {
@@ -631,8 +613,8 @@ public class TaxonNodeServiceImpl
 	            	if (taxon != null){
 
 	            		if (config.getTaxonNodeConfig().isDeleteTaxon()){
-	            		    taxonService.saveOrUpdate(taxon);
-	            		    saveOrUpdate(taxonNode);
+	            		    taxonService.save(taxon);
+	            		    save(taxonNode);
 
 			            	DeleteResult resultTaxon = taxonService.deleteTaxon(taxon.getUuid(), config, classification.getUuid());
 			            	if (!resultTaxon.isOk()){
@@ -651,8 +633,8 @@ public class TaxonNodeServiceImpl
 	            	if (taxon != null){
 	            		taxon.removeTaxonNode(taxonNode);
 	            		if (config.getTaxonNodeConfig().isDeleteTaxon()){
-			            	saveOrUpdate(taxonNode);
-			            	taxonService.saveOrUpdate(taxon);
+			            	save(taxonNode);
+			            	taxonService.save(taxon);
 			            	DeleteResult resultTaxon = taxonService.deleteTaxon(taxon.getUuid(), config, classification.getUuid());
 
                             if (!resultTaxon.isOk()){
@@ -697,24 +679,21 @@ public class TaxonNodeServiceImpl
     	return deleteTaxonNode(node, config);
     }
 
-    @Override
-    @Transactional(readOnly = false)
-    public DeleteResult deleteTaxonNode(TaxonNode node, TaxonDeletionConfigurator config) {
+    private DeleteResult deleteTaxonNode(TaxonNode node, TaxonDeletionConfigurator config) {
+
         DeleteResult result = new DeleteResult();
         if (node == null){
             result.setAbort();
             result.addException(new Exception("The TaxonNode was already deleted."));
             return result;
         }
-        Taxon taxon = null;
-        try{
-            taxon = HibernateProxyHelper.deproxy(node.getTaxon());
-        }catch(NullPointerException e){
+        Taxon taxon = node.getTaxon();
+        if(taxon == null) {
             result.setAbort();
             result.addException(new Exception("The Taxon was already deleted."));
         }
 
-    	TaxonNode parent = HibernateProxyHelper.deproxy(node.getParent(), TaxonNode.class);
+    	TaxonNode parent = node.getParent();
     	if (config == null){
     		config = new TaxonDeletionConfigurator();
     	}
@@ -736,7 +715,7 @@ public class TaxonNodeServiceImpl
             .filter(obj->obj instanceof DescriptiveDataSet)
             .forEach(dataSet->{
                 ((DescriptiveDataSet)dataSet).removeTaxonSubtree(node);
-                dataSetService.saveOrUpdate((DescriptiveDataSet) dataSet);
+                dataSetService.save((DescriptiveDataSet) dataSet);
         });
 
     	if (taxon != null){
@@ -754,9 +733,9 @@ public class TaxonNodeServiceImpl
     	boolean success = true;
     	if (taxon != null){
     	    success = taxon.removeTaxonNode(node);
-    	    taxonService.saveOrUpdate(taxon);
+    	    taxonService.save(taxon);  //necessary?
     	}
-    	dao.saveOrUpdate(parent);
+    	dao.save(parent);  //necessary?
 
     	result.addUpdatedObject(parent);
 
@@ -899,8 +878,7 @@ public class TaxonNodeServiceImpl
             monitor.subTask("saving and reindex");
             IProgressMonitor subMonitor = SubProgressMonitor.NewInstance(monitor, nodes.size());
             try {
-                referenceDao.saveOrUpdate(sec);
-                dao.saveOrUpdateAll(nodes);
+                dao.saveOrMergeAll(nodes);   //necessary?
                 subMonitor.internalWorked(nodes.size());
                 subMonitor.done();
             }catch(Exception e) {
@@ -950,11 +928,11 @@ public class TaxonNodeServiceImpl
             }else{
                 if (taxonDto.getNameUuid() != null){
                     name = nameService.load(taxonDto.getNameUuid());
-                    if (taxonDto.getWfoIdentifierString() != null) {
-                        name.addIdentifier(taxonDto.getWfoIdentifierString(), IdentifierType.IDENTIFIER_NAME_WFO());
-                    }
                     if (name == null){
                         throw new RuntimeException("Taxon name not found for id " + taxonDto.getTaxonUuid());
+                    }
+                    if (taxonDto.getWfoIdentifierString() != null) {
+                        name.addIdentifier(taxonDto.getWfoIdentifierString(), IdentifierType.IDENTIFIER_NAME_WFO());
                     }
                 } else {
                     UpdateResult tmpResult = nameService.parseName(taxonDto.getTaxonNameString(),
@@ -967,7 +945,7 @@ public class TaxonNodeServiceImpl
                     Set<CdmBase> transientObjects = new HashSet<>();
                     transientObjects.addAll(NonViralNameParserImpl.getTransientEntitiesOfParsedName(name));
                     genericDao.saveAll(transientObjects);
-                    UUID nameUuid = nameService.saveOrUpdate(name);
+                    UUID nameUuid = nameService.save(name).getUuid();
                     name = nameService.load(nameUuid);
                 }
                 Reference sec = null;
@@ -1185,7 +1163,6 @@ public class TaxonNodeServiceImpl
             SubProgressMonitor subMonitor = SubProgressMonitor.NewStarted(monitor, 90, "Updating secundum for subtree", count);
             if (includeAcceptedTaxa){
                 monitor.subTask("Update Accepted Taxa");
-                @SuppressWarnings("rawtypes")
                 Set<TaxonBase> updatedTaxa = dao.setPublishForSubtreeAcceptedTaxa(subTreeIndex,
                         publish, includeSharedTaxa, includeHybrids, subMonitor);
                 result.addUpdatedObjects(updatedTaxa);
@@ -1195,7 +1172,6 @@ public class TaxonNodeServiceImpl
             }
             if (includeSynonyms){
                 monitor.subTask("Update Synonyms");
-                @SuppressWarnings("rawtypes")
                 Set<TaxonBase> updatedSynonyms = dao.setPublishForSubtreeSynonyms(subTreeIndex,
                         publish, includeSharedTaxa, includeHybrids, subMonitor);
                 result.addUpdatedObjects(updatedSynonyms);
@@ -1212,7 +1188,6 @@ public class TaxonNodeServiceImpl
                 if (config.isIncludeProParteSynonyms()){
                     relationTypes.addAll(TaxonRelationshipType.proParteOrPartialSynonymUuids());
                 }
-                @SuppressWarnings("rawtypes")
                 Set<TaxonBase> updatedTaxa = dao.setPublishForSubtreeRelatedTaxa(subTreeIndex, publish,
                         relationTypes, includeSharedTaxa, includeHybrids, subMonitor);
                 result.addUpdatedObjects(updatedTaxa);
@@ -1509,7 +1484,7 @@ public class TaxonNodeServiceImpl
         for (TaxonNode taxonNode : rootNodes) {
             cloneTaxonRecursive(taxonNode, classificationClone.getRootNode(), config);
         }
-        classificationDao.saveOrUpdate(classificationClone);
+        classificationDao.save(classificationClone);
         result.setCdmEntity(classificationClone);
         return result;
     }
@@ -1550,7 +1525,7 @@ public class TaxonNodeServiceImpl
             }
 
             //probably necessary as taxon nodes do not cascade
-            dao.saveOrUpdate(childNodeClone);
+            dao.save(childNodeClone);
 
         }else{
             childNodeClone = parentNodeClone;
@@ -1588,11 +1563,6 @@ public class TaxonNodeServiceImpl
     @Override
     public List<TaxonNodeDto> getTaxonNodeDtosFromTaxon(UUID taxonUuid, String subTreeIndex) {
         return dao.getTaxonNodeDtosFromTaxon(taxonUuid, subTreeIndex);
-    }
-
-    private Synonym save(Synonym syn) {
-        taxonService.saveOrUpdate(syn);
-        return syn;
     }
 
 }

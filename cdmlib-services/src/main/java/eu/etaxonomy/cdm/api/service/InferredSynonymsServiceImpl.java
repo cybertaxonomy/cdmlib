@@ -64,6 +64,7 @@ public class InferredSynonymsServiceImpl
     private IClassificationDao classificationDao;
 
     @Override
+    @Transactional(readOnly = false)
     public List<Synonym> createAllInferredSynonyms(UUID taxonUuid, UUID classificationUuid,
             boolean doWithMisappliedNames, boolean includeUnpublished, Set<String> excludedNameCaches,
             boolean doPersist){
@@ -96,12 +97,12 @@ public class InferredSynonymsServiceImpl
 
         List<Synonym> result = computeInferredSynonyms(taxonUuid, classificationUuid,
                 inferredSynonymType,doWithMisappliedNames, includeUnpublished, excludedNameCaches);
-        taxonDao.saveAll(result);
+        taxonDao.saveOrMergeAll(result);
         return result;
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = false)
     public List<Synonym> computeInferredSynonyms(UUID taxonUuid, UUID classificationUuid,
             SynonymType inferredSynonymType, boolean doWithMisappliedNames,
             boolean includeUnpublished, Set<String> excludedNameCaches){
@@ -266,7 +267,9 @@ public class InferredSynonymsServiceImpl
                     potentialCombination.getTitleCache();
                     inferredSynonyms.add(potentialCombination);
                     excludedNameCaches.add(potentialCombination.getName().getNameCache());
-                    taxon.addSynonym(potentialCombination, SynonymType.POTENTIAL_COMBINATION_OF);
+                    throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+                    //don't forget to re-enable tests
+//                    taxon.addSynonym(potentialCombination, SynonymType.POTENTIAL_COMBINATION_OF);
                 }
             }
         }
@@ -376,9 +379,10 @@ public class InferredSynonymsServiceImpl
         }
 
         //add synonym to taxon
-        taxon.addSynonym(inferredEpithetSynonym, SynonymType.INFERRED_EPITHET_OF);
-
-        return inferredEpithetSynonym;
+        throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+        //don't forget to re-enable tests
+//        taxon.addSynonym(inferredEpithetSynonym, SynonymType.INFERRED_EPITHET_OF);
+//        return inferredEpithetSynonym;
     }
 
     private Synonym createInferredGenus(Taxon taxon,
@@ -436,9 +440,10 @@ public class InferredSynonymsServiceImpl
                 idInSourceSyn + "; " + idInSourceTaxon, INFERRED_GENUS_NAMESPACE, sourceReference, null);
         inferredSynName.addSource(originalSource);
 
-        taxon.addSynonym(inferredGenus, SynonymType.INFERRED_GENUS_OF);
-
-        return inferredGenus;
+        throw new RuntimeException("The following code is not read only save since #11057/#11082. Check code first before using again. ");
+        //don't forget to re-enable tests
+//        taxon.addSynonym(inferredGenus, SynonymType.INFERRED_GENUS_OF);
+//        return inferredGenus;
     }
 
     private Synonym createPotentialCombination(SynonymWrapper parentSyn,

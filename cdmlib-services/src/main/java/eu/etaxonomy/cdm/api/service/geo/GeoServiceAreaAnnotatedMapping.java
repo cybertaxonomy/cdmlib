@@ -69,7 +69,7 @@ public class GeoServiceAreaAnnotatedMapping implements IGeoServiceAreaMapping {
         } catch (XMLStreamException e) {
             throw new RuntimeException(e);
         }
-        Annotation annotation =null;
+        Annotation annotation = null;
         for (Annotation existingAnnotation : area.getAnnotations()){
             if (AnnotationType.INTERNAL().equals(existingAnnotation.getAnnotationType())){
                 if (GeoServiceArea.isAreaMapping(existingAnnotation.getText())){
@@ -84,7 +84,7 @@ public class GeoServiceAreaAnnotatedMapping implements IGeoServiceAreaMapping {
         }
         area.addAnnotation(annotation);
 
-        termService.saveOrUpdate(area);
+        termService.save(area);
     }
 
     @Override
@@ -102,6 +102,6 @@ public class GeoServiceAreaAnnotatedMapping implements IGeoServiceAreaMapping {
         for(Annotation  remove : removeCandidates){
             area.removeAnnotation(remove);
         }
-        termService.saveOrUpdate(area);
+        termService.save(area);
     }
 }

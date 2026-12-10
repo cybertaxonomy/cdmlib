@@ -8,48 +8,44 @@
 */
 package eu.etaxonomy.cdm.api.service.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import javax.mail.internet.AddressException;
-import javax.mail.internet.MimeMessage;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.util.concurrent.ListenableFuture;
 import org.subethamail.wiser.Wiser;
 import org.subethamail.wiser.WiserMessage;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.security.AbstractRequestTokenStore;
 import eu.etaxonomy.cdm.api.security.AccountCreationRequest;
 import eu.etaxonomy.cdm.api.security.IAbstractRequestTokenStore;
 import eu.etaxonomy.cdm.api.security.PasswordResetRequest;
-import eu.etaxonomy.cdm.api.service.IUserService;
 import eu.etaxonomy.cdm.common.LogUtils;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.MimeMessage;
 
 /**
  * @author a.kohlbecker
  * @since 18.11.2021
  */
-public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest {
+public class AccountRegistrationServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final double maxRequestRate = 4.0;
 
@@ -64,20 +60,11 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
 
     private static final String requestFormUrlTemplate = "http://cybertaxonomy.test/passwordReset?userName={%s}&sessID=f8d8sf8dsf";
 
-    @SpringBeanByType
-    private IUserService userService;
-
-    @SpringBeanByType
+    @Autowired
     private IAccountRegistrationService accountRegistrationService;
 
-    @SpringBeanByName
-    private IAbstractRequestTokenStore<AccountCreationRequest, Object> accountCreationRequestTokenStore;
-
-    @SpringBeanByType
-    private JavaMailSender emailSender;
-
     @Autowired
-    private Environment env;
+    private IAbstractRequestTokenStore<AccountCreationRequest, Object> accountCreationRequestTokenStore;
 
     private Wiser wiser = null;
 
@@ -85,16 +72,15 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
     private CountDownLatch accountCreatedSignal;
     private Throwable assyncError = null;
 
-    @Before
+    @BeforeEach
     public void startEmailServer() {
         // Integer smtpPort = env.getProperty(SendEmailConfigurer.PORT, Integer.class);
-        wiser = new Wiser();
-        wiser.setPort(2500); // must be the same as configured for SendEmailConfigurer.PORT
+        wiser = Wiser.port(2500); // must be the same as configured for SendEmailConfigurer.PORT
         wiser.start();
         logger.debug("Wiser email server started");
     }
 
-    @Before
+    @BeforeEach
     public void accountRegistrationService() throws InterruptedException {
         LogUtils.setLevel(logger, Level.DEBUG);
         LogUtils.setLevel(PasswordResetRequest.class, Level.TRACE);
@@ -106,20 +92,20 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
         Thread.sleep(sleepTime);
     }
 
-    @Before
+    @BeforeEach
     public void resetAsyncVars() {
         assyncError = null;
         createRequestTokenSendSignal = null;
         accountCreatedSignal = null;
     }
 
-    @After
+    @AfterEach
     public void stopEmailServer() {
         wiser.stop();
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testSuccessfulEmailReset() throws Throwable {
 
         // printDataSet(System.err, "UserAccount");
@@ -127,14 +113,13 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
         createRequestTokenSendSignal = new CountDownLatch(1);
         accountCreatedSignal = new CountDownLatch(1);
 
-        ListenableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest(userEmail, requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
-                    createRequestTokenSendSignal.countDown();
-                }, futureException -> {
-                    assyncError = futureException;
-                    createRequestTokenSendSignal.countDown();
-                });
+        CompletableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest(userEmail, requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
+            createRequestTokenSendSignal.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         createRequestTokenSendSignal.await();
@@ -162,11 +147,11 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
         assertEquals(AbstractRequestTokenStore.TOKEN_LENGTH + 17, m.group(1).length());
 
         // -- change password
-        ListenableFuture<Boolean> createAccountFuture = accountRegistrationService.createUserAccount(m.group(1), userName, userPWD, "Testor", "Nutzer", "Dr.");
-        createAccountFuture.addCallback(requestSuccessVal -> {
-            accountCreatedSignal.countDown();
-        }, futureException -> {
-            assyncError =  futureException;
+        CompletableFuture<Boolean> createAccountFuture = accountRegistrationService.createUserAccount(m.group(1), userName, userPWD, "Testor", "Nutzer", "Dr.");
+        createAccountFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
             accountCreatedSignal.countDown();
         });
         // -- wait for passwordResetService.resetPassword to complete
@@ -180,65 +165,62 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void emailResetToken_invalidEmailAddress() throws Throwable {
 
         createRequestTokenSendSignal = new CountDownLatch(1);
 
         accountRegistrationService.setRateLimiterTimeout(Duration.ofMillis(1)); // as should as possible to allow the fist call to be successful (with 1ns the fist call fails!)
-        ListenableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest("not-a-valid-email@#address#", requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
-                    createRequestTokenSendSignal.countDown();
-                }, futureException -> {
-                    assyncError = futureException;
-                    createRequestTokenSendSignal.countDown();
-                });
-
+        CompletableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest("not-a-valid-email@#address#", requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
+            createRequestTokenSendSignal.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         createRequestTokenSendSignal.await();
 
         assertNotNull(assyncError);
-        assertEquals(AddressException.class, assyncError.getClass());
+        assertEquals(AddressException.class, unwrap(assyncError).getClass());
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testInvalidToken() throws Throwable {
 
         accountCreatedSignal = new CountDownLatch(1);
 
         // -- change password
-        ListenableFuture<Boolean> resetPasswordFuture = accountRegistrationService.createUserAccount("IUER9843URIO--INVALID-TOKEN--UWEUR89EUWWEOIR", userName, userPWD, null, null, null);
-        resetPasswordFuture.addCallback(requestSuccessVal -> {
-            accountCreatedSignal.countDown();
-        }, futureException -> {
-            assyncError =  futureException;
+        CompletableFuture<Boolean> resetPasswordFuture = accountRegistrationService.createUserAccount("IUER9843URIO--INVALID-TOKEN--UWEUR89EUWWEOIR", userName, userPWD, null, null, null);
+        resetPasswordFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
             accountCreatedSignal.countDown();
         });
         // -- wait for passwordResetService.resetPassword to complete
         accountCreatedSignal.await();
 
         assertNotNull(assyncError);
-        assertEquals(AccountSelfManagementException.class, assyncError.getClass());
+        assertEquals(AccountSelfManagementException.class, unwrap(assyncError).getClass());
         assertEquals(0, wiser.getMessages().size());
     }
 
     // @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testUserNameExists() throws Throwable {
 
         createRequestTokenSendSignal = new CountDownLatch(1);
 
-        ListenableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest(userEmail, requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
-                    createRequestTokenSendSignal.countDown();
-                }, futureException -> {
-                    assyncError = futureException;
-                    createRequestTokenSendSignal.countDown();
-                });
+        CompletableFuture<Boolean> emailResetFuture = accountRegistrationService.emailAccountRegistrationRequest(userEmail, requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
+            createRequestTokenSendSignal.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         createRequestTokenSendSignal.await();
@@ -246,20 +228,29 @@ public class AccountRegistrationServiceTest extends eu.etaxonomy.cdm.test.integr
         accountCreatedSignal = new CountDownLatch(1);
 
         // -- change password
-        ListenableFuture<Boolean> resetPasswordFuture = accountRegistrationService.createUserAccount(userEmail, "admin", userPWD, null, null, null);
-        resetPasswordFuture.addCallback(requestSuccessVal -> {
-            accountCreatedSignal.countDown();
-        }, futureException -> {
-            assyncError =  futureException;
+        CompletableFuture<Boolean> resetPasswordFuture = accountRegistrationService.createUserAccount(userEmail, "admin", userPWD, null, null, null);
+        resetPasswordFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
             accountCreatedSignal.countDown();
         });
         // -- wait for passwordResetService.resetPassword to complete
         accountCreatedSignal.await();
 
         assertNotNull(assyncError);
-        assertEquals(AccountSelfManagementException.class, assyncError.getClass());
-        assertEquals(AccountRegistrationService.USER_NAME_EXISTS_MSG, assyncError.getMessage());
+        Throwable cause = unwrap(assyncError);
+        assertEquals(AccountSelfManagementException.class, cause.getClass());
+        assertEquals(AccountRegistrationService.USER_NAME_EXISTS_MSG, cause.getMessage());
         assertEquals(0, wiser.getMessages().size());
+    }
+
+    private static Throwable unwrap(Throwable t) {
+        while (t.getCause() != null
+                && (t instanceof CompletionException || t instanceof ExecutionException)) {
+            t = t.getCause();
+        }
+        return t;
     }
 
     @Override

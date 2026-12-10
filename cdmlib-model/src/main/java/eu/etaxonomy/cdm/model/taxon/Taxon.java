@@ -22,28 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.OneToMany;
-import javax.persistence.Transient;
-import javax.validation.Valid;
-import javax.validation.constraints.NotNull;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlAttribute;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlElementWrapper;
-import javax.xml.bind.annotation.XmlIDREF;
-import javax.xml.bind.annotation.XmlRootElement;
-import javax.xml.bind.annotation.XmlSchemaType;
-import javax.xml.bind.annotation.XmlType;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.CascadeType;
-import org.hibernate.annotations.Type;
 import org.hibernate.envers.Audited;
 import org.hibernate.search.mapper.pojo.bridge.mapping.annotation.TypeBinderRef;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
@@ -74,6 +54,27 @@ import eu.etaxonomy.cdm.model.name.ITaxonNameBase;
 import eu.etaxonomy.cdm.model.name.TaxonName;
 import eu.etaxonomy.cdm.model.reference.ICdmTarget;
 import eu.etaxonomy.cdm.model.reference.Reference;
+import eu.etaxonomy.cdm.model.taxon.ConceptDefinition.ConceptDefinitionEnumSetConverter;
+import eu.etaxonomy.cdm.model.taxon.ConceptStatus.ConceptStatusEnumSetConverter;
+import eu.etaxonomy.cdm.model.taxon.TaxonType.TaxonTypeEnumSetConverter;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Transient;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlElementWrapper;
+import jakarta.xml.bind.annotation.XmlIDREF;
+import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlSchemaType;
+import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * The class for "accepted/correct" {@link TaxonBase taxa} (only these taxa according to
@@ -118,8 +119,7 @@ public class Taxon
 
     @XmlElementWrapper(name = "Descriptions")
     @XmlElement(name = "Description")
-    @OneToMany(mappedBy="taxon", fetch= FetchType.LAZY)
-    @Cascade({CascadeType.DELETE})
+    @OneToMany(mappedBy="taxon", fetch= FetchType.LAZY, cascade = CascadeType.REMOVE)
     @NotNull
     private Set<TaxonDescription> descriptions = new HashSet<>();
 
@@ -136,8 +136,7 @@ public class Taxon
     // all taxa relations with rel.fromTaxon==this
     @XmlElementWrapper(name = "RelationsFromThisTaxon")
     @XmlElement(name = "FromThisTaxonRelationship")
-    @OneToMany(mappedBy="relatedFrom", fetch=FetchType.LAZY, orphanRemoval=true)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE, CascadeType.DELETE})
+    @OneToMany(mappedBy="relatedFrom", fetch=FetchType.LAZY, orphanRemoval=true, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
     @NotNull
 //    @Valid
     private Set<TaxonRelationship> relationsFromThisTaxon = new HashSet<>();
@@ -147,8 +146,7 @@ public class Taxon
     @XmlElement(name = "ToThisTaxonRelationship")
     @XmlIDREF
     @XmlSchemaType(name = "IDREF")
-    @OneToMany(mappedBy="relatedTo", fetch=FetchType.LAZY, orphanRemoval=true)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE, CascadeType.DELETE})
+    @OneToMany(mappedBy="relatedTo", fetch=FetchType.LAZY, orphanRemoval=true, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
 //    @Valid
     private Set<TaxonRelationship> relationsToThisTaxon = new HashSet<>();
 
@@ -166,8 +164,7 @@ public class Taxon
     @XmlElement(name = "taxonNode")
     @XmlIDREF
     @XmlSchemaType(name = "IDREF")
-    @OneToMany(mappedBy="taxon", fetch=FetchType.LAZY)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE})
+    @OneToMany(mappedBy="taxon", fetch=FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     // Deep reindex when TaxonNode.classification / treeIndex change (HS5 ContainedIn on TaxonNode.taxon).
     @IndexedEmbedded
     private Set<TaxonNode> taxonNodes = new HashSet<>();
@@ -176,25 +173,19 @@ public class Taxon
 
     @XmlAttribute(name ="TaxonType")
     @NotNull
-    @Type(type = "eu.etaxonomy.cdm.hibernate.EnumSetUserType",
-        parameters = {@org.hibernate.annotations.Parameter(name="enumClass", value="eu.etaxonomy.cdm.model.taxon.TaxonType")}
-    )
+    @Convert(converter = TaxonTypeEnumSetConverter.class)
     @Audited
     private EnumSet<TaxonType> taxonTypes = EnumSet.noneOf(TaxonType.class);
 
     @XmlAttribute(name ="ConceptDefinition")
     @NotNull
-    @Type(type = "eu.etaxonomy.cdm.hibernate.EnumSetUserType",
-        parameters = {@org.hibernate.annotations.Parameter(name="enumClass", value="eu.etaxonomy.cdm.model.taxon.ConceptDefinition")}
-    )
+    @Convert(converter = ConceptDefinitionEnumSetConverter.class)
     @Audited
     private EnumSet<ConceptDefinition> conceptDefinitions = EnumSet.noneOf(ConceptDefinition.class);
 
     @XmlAttribute(name ="ConceptStatus")
     @NotNull
-    @Type(type = "eu.etaxonomy.cdm.hibernate.EnumSetUserType",
-        parameters = {@org.hibernate.annotations.Parameter(name="enumClass", value="eu.etaxonomy.cdm.model.taxon.ConceptStatus")}
-    )
+    @Convert(converter = ConceptStatusEnumSetConverter.class)
     @Audited
     private EnumSet<ConceptStatus> conceptStatus = EnumSet.noneOf(ConceptStatus.class);
 
@@ -611,6 +602,7 @@ public class Taxon
     }
 
     public boolean removeTaxonNode(TaxonNode taxonNode, boolean deleteChildren){
+
         TaxonNode parent = taxonNode.getParent();
         boolean success = true;
 
@@ -620,7 +612,7 @@ public class Taxon
 
         } else if (!taxonNode.isTopmostNode()){
 
-            List<TaxonNode> nodes = new ArrayList<TaxonNode> (taxonNode.getChildNodes());
+            List<TaxonNode> nodes = new ArrayList<> (taxonNode.getChildNodes());
             for (TaxonNode childNode: nodes){
                 taxonNode.getChildNodes().remove(childNode);
                 parent.addChildNode(childNode, null, null);

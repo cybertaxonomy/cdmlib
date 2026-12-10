@@ -8,7 +8,7 @@
 */
 package eu.etaxonomy.cdm.io.jaxb;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -16,15 +16,17 @@ import java.io.StringReader;
 import java.io.StringWriter;
 
 import javax.xml.XMLConstants;
-import javax.xml.bind.JAXBException;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.stream.StreamSource;
+import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
+import javax.xml.validation.Validator;
 
-import org.custommonkey.xmlunit.jaxp13.Validator;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.xml.sax.SAXException;
+
+import jakarta.xml.bind.JAXBException;
 
 public class SimpleMarshalTest {
 	private String documentText = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
@@ -33,7 +35,7 @@ public class SimpleMarshalTest {
 
 	private CdmDocumentBuilder cdmDocumentBuilder;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 
 		 try {
@@ -65,28 +67,31 @@ public class SimpleMarshalTest {
 	@Test
     public void testCreation() throws JAXBException, SAXException, IOException, ParserConfigurationException
     {
-    	assertNotNull("cdmDocumentBuilder should be initialized without any problems",cdmDocumentBuilder);
+    	assertNotNull(cdmDocumentBuilder, "cdmDocumentBuilder should be initialized without any problems");
     }
 
 	/**
-	 * Check that we can marshal an empty document
-	 * @throws JAXBException
-	 * @throws IOException
+	 * Check that we can marshal an empty document and that the result validates against the CDM schemas
+	 * (JAXP {@code javax.xml.validation}, formerly xmlunit {@code Validator}).
 	 */
 	@Test
-	public void testMarshalEmptyDocument() throws JAXBException, IOException {
+	public void testMarshalEmptyDocument() throws Exception {
 		DataSet dataSet = new DataSet();
 		StringWriter writer = new StringWriter();
 		cdmDocumentBuilder.marshal(dataSet, writer);
+		String xml = writer.toString();
+		assertNotNull(xml, "marshalled XML should not be null");
 
 		SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
-	    schemaFactory.setResourceResolver(new CdmResourceResolver());
+		schemaFactory.setResourceResolver(new CdmResourceResolver());
 
-		Validator validator = new Validator(schemaFactory);
-		for(String schemaName : CdmDocumentBuilder.CDM_SCHEMA_FILES) {
-		    validator.addSchemaSource(new StreamSource(this.getClass().getResourceAsStream(schemaName)));
-	    }
-		StreamSource streamSource = new StreamSource(new StringReader(writer.toString()));
-		//assertTrue("CdmDocumentBuilder.marshal should produce valid xml",validator.isInstanceValid(streamSource));
+		StreamSource[] schemaSources = new StreamSource[CdmDocumentBuilder.CDM_SCHEMA_FILES.length];
+		for (int i = 0; i < CdmDocumentBuilder.CDM_SCHEMA_FILES.length; i++) {
+			String schemaName = CdmDocumentBuilder.CDM_SCHEMA_FILES[i];
+			schemaSources[i] = new StreamSource(this.getClass().getResourceAsStream(schemaName));
+		}
+		Schema schema = schemaFactory.newSchema(schemaSources);
+		Validator validator = schema.newValidator();
+		validator.validate(new StreamSource(new StringReader(xml)));
 	}
 }

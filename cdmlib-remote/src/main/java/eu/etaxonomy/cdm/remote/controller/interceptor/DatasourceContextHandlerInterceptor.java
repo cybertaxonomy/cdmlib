@@ -11,14 +11,13 @@ package eu.etaxonomy.cdm.remote.controller.interceptor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 import eu.etaxonomy.cdm.database.NamedContextHolder;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author a.kohlbecker
@@ -32,13 +31,14 @@ import eu.etaxonomy.cdm.database.NamedContextHolder;
  * See https://dev.e-taxonomy.eu/redmine/projects/edit/wiki/CdmServerSwitchableDataSources for more information.</em>
  */
 @Deprecated
-public class DatasourceContextHandlerInterceptor extends HandlerInterceptorAdapter {
+public class DatasourceContextHandlerInterceptor implements HandlerInterceptor {
 
 	private static final Logger logger = LogManager.getLogger();
 
 	private final static Pattern basepathPattern = Pattern.compile("^/([^/]+)/.*");
 
-	@Override
+	@Deprecated
+    @Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
 		Matcher matcher = basepathPattern.matcher(request.getServletPath());
         if (matcher.matches())
@@ -50,7 +50,8 @@ public class DatasourceContextHandlerInterceptor extends HandlerInterceptorAdapt
         return true;
 	}
 
-	@Override
+	@Deprecated
+    @Override
 	public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
 		NamedContextHolder.clearContextKey();
 		logger.info("datasource context cleared");

@@ -8,8 +8,13 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
 import java.lang.reflect.Field;
@@ -21,18 +26,15 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.api.filter.Restriction;
@@ -76,13 +78,13 @@ import eu.etaxonomy.cdm.persistence.dao.occurrence.IOccurrenceDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.strategy.parser.NonViralNameParserImpl;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  */
-public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
+public class NameServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -90,39 +92,38 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
     private static final int NAME2_ID = 11;
     private static final int NAME3_ID = 12;
 
-    @SpringBeanByType
+    @Autowired
     private INameService nameService;
 
-    @SpringBeanByType
+    @Autowired
     private IOccurrenceDao occurrenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private IRegistrationService registrationService;
 
-    @SpringBeanByType
+    @Autowired
     private IAgentService agentService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionDao descriptionDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITypeDesignationDao typeDesignationDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByName
+    @Autowired
     private AuthenticationManager authenticationManager;
-
 
     private void setAuthentication(AbstractAuthenticationToken token) {
        Authentication authentication = authenticationManager.authenticate(token);
@@ -146,7 +147,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
      */
     @Test
     public void testSetDao() {
-//		Assert.assertNotNull(((NameServiceImpl)nameService).dao);
+//		assertNotNull(((NameServiceImpl)nameService).dao);
     }
 
     /**
@@ -154,7 +155,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
      */
     @Test
     public void testSetVocabularyDao() {
-//        Assert.assertNotNull(( (NameServiceImpl)nameService.vocabularyDao);
+//        assertNotNull(( (NameServiceImpl)nameService.vocabularyDao);
     }
 
     /**
@@ -165,9 +166,8 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         logger.warn("Not yet implemented");
     }
 
-
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public void testDeleteTaxonNameWithNameRelations() {
 
         final String[] tableNames = new String[]{"USERACCOUNT", "TaxonName","NameRelationship","HybridRelationship","DescriptionBase","NomenclaturalStatus","TaxonBase","SpecimenOrObservationBase","OriginalSourceBase","DescriptionElementBase"};
@@ -185,17 +185,16 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         nameService.save(nameWithBasionym);
         commitAndStartNewTransaction(tableNames);
 
-
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1);
         if (!result.isOk()){
         	Exception e = result.getExceptions().iterator().next();
-        	Assert.assertEquals("The Ecxeption should be a ReferencedObjectException because it is a basionym", "Name can't be deleted as it is a basionym.", e.getMessage());
+        	assertEquals("Name can't be deleted as it is a basionym.", e.getMessage(), "The Ecxeption should be a ReferencedObjectException because it is a basionym");
         } else{
-        	Assert.fail();
+        	fail();
         }
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
         nameWithBasionym = name1.getNameRelations().iterator().next().getToName();
         nameWithBasionym.removeBasionyms();
 
@@ -203,11 +202,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public void testDeleteTaxonNameConfiguratorWithNameRelations() {
         final String[] tableNames = new String[]{"TaxonName","NameRelationship","HybridRelationship"};
 
@@ -230,12 +229,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1.getUuid(), config);
         if (result.isOk()){
-        	Assert.fail("This should throw an error as long as name relationships exist.");
+        	fail("This should throw an error as long as name relationships exist.");
         }
 
-
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
 
         //ignore is basionym for
         config.setIgnoreIsBasionymFor(true);
@@ -244,7 +242,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         nameService.delete(name1.getUuid(),  config);
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
 
     }
 
@@ -267,11 +265,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1.getUuid(), config);
         if (result.isOk()){
-    	   Assert.fail("Delete should throw an error as long as name relationships exist.");
+    	   fail("Delete should throw an error as long as name relationships exist.");
         }
 
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
 
         //ignore all name relationships
         config.setRemoveAllNameRelationships(true);
@@ -281,7 +279,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         logger.debug(result);
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
     }
 
     @Test
@@ -304,11 +302,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1.getUuid(), config);
         if (result.isOk()){
-    	    Assert.fail("Delete should throw an error as long as name relationships exist.");
+    	    fail("Delete should throw an error as long as name relationships exist.");
         }
 
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
 
         //ignore has basionym
         config.setIgnoreHasBasionym(true);
@@ -318,9 +316,9 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
             logger.debug(result);
             commitAndStartNewTransaction(tableNames);
             name1 = nameService.find(name1.getUuid());
-            Assert.assertNull("Name should not be in database anymore",name1);
+            assertNull(name1, "Name should not be in database anymore");
         } catch (Exception e) {
-            Assert.fail("Delete should not throw an error for .");
+            fail("Delete should not throw an error for .");
         }
     }
 
@@ -349,20 +347,20 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         nameService.save(name1);
         nameService.save(parent);
         commitAndStartNewTransaction(tableNames); //otherwise first save is rolled back with following failing delete
-        Assert.assertEquals("'Parent' should be a parent in a hybrid relation.", 1,parent.getHybridParentRelations().size());
+        assertEquals(1, parent.getHybridParentRelations().size(), "'Parent' should be a parent in a hybrid relation.");
 
         //parent
 
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1);
         if (result.isError()){
-            Assert.fail("Delete should throw NO exception when deleting a hybrid child: " + result.getExceptions().iterator().next().getMessage());
+            fail("Delete should throw NO exception when deleting a hybrid child: " + result.getExceptions().iterator().next().getMessage());
         }
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
         parent = nameService.find(parent.getUuid());
-        Assert.assertEquals("'Parent' should not be a parent anymore.", 0,parent.getHybridParentRelations().size());
+        assertEquals(0, parent.getHybridParentRelations().size(), "'Parent' should not be a parent anymore.");
 
         //child
         name1 = TaxonNameFactory.NewBotanicalInstance(getSpeciesRank());
@@ -371,27 +369,26 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         nameService.save(child);
         commitAndStartNewTransaction(tableNames);
 
-
         result = nameService.delete(name1);
         if (result.isOk()){
-            Assert.fail("Delete should throw an error as long as hybrid child exist.");
+            fail("Delete should throw an error as long as hybrid child exist.");
         }
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
         name1.removeHybridChild(child);
 
         result = nameService.delete(name1); //should throw now exception
         if (result.isError()){
-        	Assert.fail("Delete should throw NO exception when deleting a hybrid child: " +result.getExceptions().iterator().next().getMessage());
+        	fail("Delete should throw NO exception when deleting a hybrid child: " +result.getExceptions().iterator().next().getMessage());
         }
 
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public void testDeleteTaxonNameInConcept() {
         final String[] tableNames = new String[]{"TaxonName","TaxonBase"};
 
@@ -408,31 +405,30 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         DeleteResult result = nameService.delete(name1);
 
         if (result.isOk()){
-        	Assert.fail("Delete should throw an error as long as name is used in a concept.");
+        	fail("Delete should throw an error as long as name is used in a concept.");
         }
         TaxonName nameBase =nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",nameBase);
+        assertNotNull(nameBase, "Name should still be in database");
         TaxonBase taxonBase = taxonService.find(taxon.getUuid());
-        Assert.assertNotNull("Taxon should still be in database",taxonBase);
+        assertNotNull(taxonBase, "Taxon should still be in database");
         taxon = (Taxon)taxonBase;
         taxon.setName(basionym);
         taxonService.save(taxon);
         nameBase =nameService.find(name1.getUuid());
 
-
         result = nameService.delete(nameBase); //should throw no exception
         if (result.isError()){
-        	Assert.fail("Delete should throw NO error ");
+        	fail("Delete should throw NO error ");
         }
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should still be in database",name1);
+        assertNull(name1, "Name should still be in database");
         taxon = (Taxon)taxonService.find(taxon.getUuid());
-        Assert.assertNotNull("Taxon should still be in database",taxon);
+        assertNotNull(taxon, "Taxon should still be in database");
     }
 
     @Test
-    @Ignore //currently does not run in suite
+    @Disabled //currently does not run in suite
     public void testDeleteTaxonNameInSource() {
         final String[] tableNames = new String[]{"TaxonName","DescriptionBase","TaxonBase","OriginalSourceBase","DescriptionElementBase"};
 
@@ -450,41 +446,39 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         taxonDescription.addElement(textData);
         DescriptionElementSource source = DescriptionElementSource.NewPrimarySourceInstance(null, null, name1, "");
         textData.addSource(source);
-        taxonService.saveOrUpdate(taxon);
+        taxonService.save(taxon);
         nameService.save(name1);
         try {
             commitAndStartNewTransaction(tableNames);
             name1 = nameService.find(name1.getUuid());
             nameService.delete(name1);
-            Assert.fail("Delete should throw an error as long as name is used in a source.");
+            fail("Delete should throw an error as long as name is used in a source.");
         } catch (Exception e) {
             if (e.getMessage().contains("Name can't be deleted as it is used as descriptionElementSource#nameUsedInSource")){
                 //ok
                 endTransaction();  //exception rolls back transaction!
                 startNewTransaction();
             }else{
-                Assert.fail("Unexpected error occurred when trying to delete taxon name: " + e.getMessage());
+                fail("Unexpected error occurred when trying to delete taxon name: " + e.getMessage());
             }
         }
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
         taxon = (Taxon)taxonService.find(taxon.getUuid());
-        Assert.assertNotNull("Taxon should still be in database",name1);
+        assertNotNull(name1, "Taxon should still be in database");
         source = taxon.getDescriptions().iterator().next().getElements().iterator().next().getSources().iterator().next();
         source.setNameUsedInSource(null);
-        taxonService.saveOrUpdate(taxon);
 
         nameService.delete(name1);  //should throw now exception
 
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
         taxon = (Taxon)taxonService.find(taxon.getUuid());
-        Assert.assertNotNull("Taxon should still be in database",taxon);
+        assertNotNull(taxon, "Taxon should still be in database");
         source = taxon.getDescriptions().iterator().next().getElements().iterator().next().getSources().iterator().next();
-        Assert.assertNull("Source should not have a nameUsedInSource anymore",source.getNameUsedInSource());
+        assertNull(source.getNameUsedInSource(), "Source should not have a nameUsedInSource anymore");
     }
-
 
     @Test
     public void testDeleteTaxonNameAsType() {
@@ -505,12 +499,12 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         name1 = nameService.find(name1.getUuid());
         DeleteResult result = nameService.delete(name1);
         if (result.isOk()){
-            Assert.fail("This should throw an error because name is used in a type designation.");
+            fail("This should throw an error because name is used in a type designation.");
         }
 
         commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNotNull("Name should still be in database",name1);
+        assertNotNull(name1, "Name should still be in database");
         higherName = nameService.find(higherName.getUuid());
         higherName.getNameTypeDesignations().iterator().next().removeType();  //keeps the designation but removes the name from it
 //		nameService.deleteTypeDesignation(higherName,commitAndStartNewTransaction(tableNames) );  //deletes the complete designation  //both options can be used
@@ -519,10 +513,10 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
     	commitAndStartNewTransaction(tableNames);
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
         higherName = nameService.find(higherName.getUuid());
-        Assert.assertNotNull("Higher name should still exist in database",higherName);
-        Assert.assertEquals("Higher name should not have type designations anymore",1, higherName.getTypeDesignations().size());
+        assertNotNull(higherName, "Higher name should still exist in database");
+        assertEquals(1, higherName.getTypeDesignations().size(), "Higher name should not have type designations anymore");
     }
 
     @Test
@@ -536,7 +530,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         //TaxonNameDescription
         name1 = TaxonNameFactory.NewBotanicalInstance(getSpeciesRank());
         save(TaxonNameDescription.NewInstance(name1));
-        nameService.saveOrUpdate(name1);
+        nameService.save(name1);
         commitAndStartNewTransaction(tableNames);
 
         name1 = nameService.find(name1.getUuid());
@@ -545,7 +539,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         endTransaction();
 
         name1 = nameService.find(name1.getUuid());
-        Assert.assertNull("Name should not be in database anymore",name1);
+        assertNull(name1, "Name should not be in database anymore");
 
 //		printDataSet(System.out, tableNames);
 
@@ -554,14 +548,14 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         NomenclaturalStatusType nomStatusType = (NomenclaturalStatusType)termService.find(NomenclaturalStatusType.ILLEGITIMATE().getUuid());
         NomenclaturalStatus status = NomenclaturalStatus.NewInstance(nomStatusType);
         name1.addStatus(status);
-        nameService.saveOrUpdate(name1);
+        nameService.save(name1);
         commitAndStartNewTransaction(tableNames);
 
         name1 = nameService.find(name1.getUuid());
 
         nameService.delete(name1);  //should throw no exception
         if (!result.isOk()){
-        	Assert.fail();
+        	fail();
         }
         commitAndStartNewTransaction();
 //		printDataSet(System.out, tableNames);
@@ -586,7 +580,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         result = nameService.delete(name1);  //should throw no exception
         if (!result.isOk()){
-        	Assert.fail();
+        	fail();
         }
         setComplete();
         endTransaction();
@@ -616,7 +610,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         boolean addToAllNames = true;
         name1.addTypeDesignation(typeDesignation, addToAllNames);
         typeDesignationDao.save(typeDesignation);
-        nameService.saveOrUpdate(name1);
+        nameService.save(name1);
         commitAndStartNewTransaction(tableNames);
 
         name1 = nameService.find(name1.getUuid());
@@ -628,7 +622,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public void testDeleteTypeDesignation() {
 
 //        final String[] tableNames = new String[]{
@@ -648,11 +642,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         @SuppressWarnings("rawtypes")
         Set<TypeDesignationBase> desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name1 should have 2 type designations", 2, desigs1.size());
-        Assert.assertEquals("name2 should have 1 type designations", 1, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 1 type designation", 1, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 1 type designation", 1, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(2, desigs1.size(), "name1 should have 2 type designations");
+        assertEquals(1, desigs2.size(), "name2 should have 1 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(1, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 1 type designation");
+        assertEquals(1, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 1 type designation");
 
         nameService.deleteTypeDesignation((TaxonName)null, null);
 
@@ -668,11 +662,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         desigs2 = name2.getTypeDesignations();
         desigs3 = name3.getTypeDesignations();
         //nothing should be deleted
-        Assert.assertEquals("name1 should have 2 type designations", 2, desigs1.size());
-        Assert.assertEquals("name2 should have 1 type designations", 1, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 1 type designation", 1, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 1 type designation", 1, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(2, desigs1.size(), "name1 should have 2 type designations");
+        assertEquals(1, desigs2.size(), "name2 should have 1 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(1, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 1 type designation");
+        assertEquals(1, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 1 type designation");
 
         nameService.deleteTypeDesignation(name1, null);
 
@@ -688,11 +682,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         desigs2 = name2.getTypeDesignations();
         desigs3 = name3.getTypeDesignations();
         //only the types of name1 should be deleted
-        Assert.assertEquals("name1 should have 0 type designations", 0, desigs1.size());
-        Assert.assertEquals("name2 should have 1 type designations", 1, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 1 type designation", 1, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 0 type designation", 0, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(0, desigs1.size(), "name1 should have 0 type designations");
+        assertEquals(1, desigs2.size(), "name2 should have 1 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(1, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 1 type designation");
+        assertEquals(0, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 0 type designation");
 
         SpecimenTypeDesignation desig2 = (SpecimenTypeDesignation)name2.getTypeDesignations().iterator().next();
         nameService.deleteTypeDesignation(name2, desig2);
@@ -709,17 +703,16 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         desigs2 = name2.getTypeDesignations();
         desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name1 should have 0 type designations", 0, desigs1.size());
-        Assert.assertEquals("name2 should have 0 type designations", 0, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 0 type designation", 0, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 0 type designation", 0, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(0, desigs1.size(), "name1 should have 0 type designations");
+        assertEquals(0, desigs2.size(), "name2 should have 0 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(0, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 0 type designation");
+        assertEquals(0, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 0 type designation");
 
         NameTypeDesignation desig3 = (NameTypeDesignation)name3.getTypeDesignations().iterator().next();
         SpecimenTypeDesignation std3 = SpecimenTypeDesignation.NewInstance();
         name3.addTypeDesignation(std3, false);
         typeDesignationDao.save(std3);
-        this.nameService.update(name3);
 
         this.nameService.load(UUID.fromString("e1e66264-f16a-4df9-80fd-6ab5028a3c28"));
         desigs3 = name3.getTypeDesignations();
@@ -727,7 +720,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         commitAndStartNewTransaction(/*tableNames*/);
         name3 = nameService.load(name3.getUuid());
 
-        Assert.assertEquals("name3 should have 2 type designations", 2, desigs3.size());
+        assertEquals(2, desigs3.size(), "name3 should have 2 type designations");
 
         nameService.deleteTypeDesignation(name3, desig3);
         commitAndStartNewTransaction(/*tableNames*/);
@@ -742,15 +735,15 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         desigs2 = name2.getTypeDesignations();
         desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name1 should have 0 type designations", 0, desigs1.size());
-        Assert.assertEquals("name2 should have 0 type designations", 0, desigs2.size());
-        Assert.assertEquals("name3 should have 0 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 0 type designation", 0, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 0 type designation", 0, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(0, desigs1.size(), "name1 should have 0 type designations");
+        assertEquals(0, desigs2.size(), "name2 should have 0 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 0 type designations");
+        assertEquals(0, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 0 type designation");
+        assertEquals(0, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 0 type designation");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public void testDeleteTypeDesignationWithRegistration() {
 
 //        final String[] tableNames = new String[]{
@@ -764,7 +757,6 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         NameTypeDesignation desig3 = (NameTypeDesignation)name3.getTypeDesignations().iterator().next();
         name3.addTypeDesignation(save(SpecimenTypeDesignation.NewInstance()), false);
-        this.nameService.update(name3);
 
         name3 = this.nameService.load(UUID.fromString("e1e66264-f16a-4df9-80fd-6ab5028a3c28"));
         desigs3 = name3.getTypeDesignations();
@@ -775,7 +767,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         setAuthentication(submiterToken);
         Registration registration = Registration.NewInstance("abc", "abc", name3, null);
         registration.addTypeDesignation(desigNew);
-        registrationService.saveOrUpdate(registration);
+        registrationService.save(registration);
         unsetAuthentication();
         commitAndStartNewTransaction(/*tableNames*/);
 
@@ -783,9 +775,9 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         Set<Registration> regs = name3.getRegistrations();
         desigs3 = name3.getTypeDesignations();
-        Assert.assertEquals("name3 should have 2 type designations", 2, desigs3.size());
-        Assert.assertEquals("name should have 1 registrations", 1, regs.size());
-        Assert.assertEquals("registration should have 1 type designations",1, regs.iterator().next().getTypeDesignations().size());
+        assertEquals(2, desigs3.size(), "name3 should have 2 type designations");
+        assertEquals(1, regs.size(), "name should have 1 registrations");
+        assertEquals(1, regs.iterator().next().getTypeDesignations().size(), "registration should have 1 type designations");
 
         nameService.deleteTypeDesignation(name3, desig3);
         commitAndStartNewTransaction(/*tableNames*/);
@@ -793,8 +785,8 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         name3 = this.nameService.load(UUID.fromString("e1e66264-f16a-4df9-80fd-6ab5028a3c28"));
 
         regs = name3.getRegistrations();
-        Assert.assertEquals("name3 should have 1 registration", 1, regs.size());
-        Assert.assertEquals("registration should have 1 type designations",1, regs.iterator().next().getTypeDesignations().size());
+        assertEquals(1, regs.size(), "name3 should have 1 registration");
+        assertEquals(1, regs.iterator().next().getTypeDesignations().size(), "registration should have 1 type designations");
 
         desigs3 = name3.getTypeDesignations();
 
@@ -804,12 +796,12 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         regs = name3.getRegistrations();
         desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("registration should have 0 type designations",0, regs.iterator().next().getTypeDesignations().size());
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(0, regs.iterator().next().getTypeDesignations().size(), "registration should have 0 type designations");
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testDeleteTypeDesignationAllNames() {
 //        final String[] tableNames = new String[]{
 //                "TaxonName","TypeDesignationBase",
@@ -828,11 +820,11 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         @SuppressWarnings("rawtypes")
         Set<TypeDesignationBase> desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name1 should have 2 type designations", 2, desigs1.size());
-        Assert.assertEquals("name2 should have 1 type designations", 1, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 1 type designation", 1, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 1 type designation", 1, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(2, desigs1.size(), "name1 should have 2 type designations");
+        assertEquals(1, desigs2.size(), "name2 should have 1 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(1, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 1 type designation");
+        assertEquals(1, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 1 type designation");
 
         SpecimenTypeDesignation desig2 = (SpecimenTypeDesignation)name2.getTypeDesignations().iterator().next();
 
@@ -850,15 +842,15 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         desigs2 = name2.getTypeDesignations();
         desigs3 = name3.getTypeDesignations();
 
-        Assert.assertEquals("name1 should have 1 type designations", 1, desigs1.size());
-        Assert.assertEquals("name2 should have 0 type designations", 0, desigs2.size());
-        Assert.assertEquals("name3 should have 1 type designations", 1, desigs3.size());
-        Assert.assertEquals("Specimen1 should be used in 0 type designation", 0, specimen1.getSpecimenTypeDesignations().size());
-        Assert.assertEquals("Fossil should be used in 1 type designation", 1, fossil.getSpecimenTypeDesignations().size());
+        assertEquals(1, desigs1.size(), "name1 should have 1 type designations");
+        assertEquals(0, desigs2.size(), "name2 should have 0 type designations");
+        assertEquals(1, desigs3.size(), "name3 should have 1 type designations");
+        assertEquals(0, specimen1.getSpecimenTypeDesignations().size(), "Specimen1 should be used in 0 type designation");
+        assertEquals(1, fossil.getSpecimenTypeDesignations().size(), "Fossil should be used in 1 type designation");
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void findByTitleWithRestrictions(){
 
         // The following typeDesignations per name are assumed:
@@ -867,7 +859,6 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         // Name2 -> SpecimenTypeDesignation -> Specimen2
 
 //      LogUtils.setLevel("org.hibernate.SQL", Level.TRACE);
-
 
         List<Restriction<?>> restrictions = null;
         Pager<TaxonName> result;
@@ -913,7 +904,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         restrictions = Arrays.asList(new Restriction<>("typeDesignations.typeSpecimen.titleCache", MatchMode.BEGINNING, "Specimen"));
         result = nameService.findByTitleWithRestrictions(null, "Name1", MatchMode.EXACT, restrictions, null, null, null, null);
-        assertEquals("names with multiple matching typeSpecimens must be deduplicated", 1l, result.getCount().longValue());
+        assertEquals(1l, result.getCount().longValue(), "names with multiple matching typeSpecimens must be deduplicated");
         assertEquals("Name1", result.getRecords().iterator().next().getTitleCache());
 
         restrictions = Arrays.asList(new Restriction<>("typeDesignations.typeSpecimen.titleCache", MatchMode.BEGINNING, "Specimen"));
@@ -922,7 +913,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testFindByTitleTitleWithRestrictionsMultiValue(){
 
         // The following typedesigbnations per name are assumed:
@@ -941,12 +932,12 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
 
         restrictions = Arrays.asList(new Restriction<String>("typeDesignations.typeSpecimen.titleCache", null, "Specimen1", "Specimen2"));
         result = nameService.findByTitleWithRestrictions(null, "Name1", MatchMode.EXACT, restrictions, null, null, null, null);
-        assertEquals("names with multiple matching typeSpecimens must be distinct", 1l, result.getCount().longValue());
+        assertEquals(1l, result.getCount().longValue(), "names with multiple matching typeSpecimens must be distinct");
         assertEquals("Name1", result.getRecords().iterator().next().getTitleCache());
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testFindByTitleTitleWithRestrictionsLogicalOperators(){
 
         // The following type designations per name are assumed:
@@ -959,7 +950,6 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         Pager<TaxonName> result;
 
 //      LogUtils.setLevel("org.hibernate.SQL", Level.TRACE);
-
 
         restrictions = Arrays.asList(new Restriction<>("typeDesignations.typeName.titleCache", Operator.AND, null, "Name1"));
         result = nameService.findByTitleWithRestrictions(null, "Name3", MatchMode.EXACT, restrictions, null, null, null, null);
@@ -984,7 +974,7 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testFindByTitleTitle_using_Configurator(){
 
         String searchString = "*";
@@ -999,8 +989,69 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         assertTrue(results.getRecords().size() > 0);
     }
 
+    /**
+     * Covers the same service call as {@code NameListController#doFindByName}:
+     * {@code findByTitle(TaxonName.class, query, matchMode, null, pageSize, pageIndex, null, initStrategy)}.
+     * This path goes through {@code IdentifiableDaoBase#findByTitle}/{@code countByTitle}
+     * (EntityFilter/JPA Criteria + Hibernate {@code ilike}), not through {@code findByTitleWithRestrictions}.
+     */
+    @Test
+    @CdmDataSet
+    public void testFindByTitle_likeNameListController(){
+
+        List<String> initStrategy = Arrays.asList("rank");
+        Pager<TaxonName> result;
+
+        // EXACT
+        result = nameService.findByTitle(TaxonName.class, "Name1", MatchMode.EXACT, null, null, null, null, initStrategy);
+        assertEquals(1L, result.getCount().longValue());
+        assertEquals(1, result.getRecords().size());
+        assertEquals("Name1", result.getRecords().get(0).getTitleCache());
+
+        // BEGINNING – typical remote default usage
+        result = nameService.findByTitle(TaxonName.class, "Name", MatchMode.BEGINNING, null, null, null, null, initStrategy);
+        assertEquals(3L, result.getCount().longValue());
+        assertEquals(3, result.getRecords().size());
+
+        // ANYWHERE
+        result = nameService.findByTitle(TaxonName.class, "ame2", MatchMode.ANYWHERE, null, null, null, null, initStrategy);
+        assertEquals(1L, result.getCount().longValue());
+        assertEquals("Name2", result.getRecords().get(0).getTitleCache());
+
+        // END
+        result = nameService.findByTitle(TaxonName.class, "me3", MatchMode.END, null, null, null, null, initStrategy);
+        assertEquals(1L, result.getCount().longValue());
+        assertEquals("Name3", result.getRecords().get(0).getTitleCache());
+
+        // case-insensitive (Hibernate 6 ilike path)
+        result = nameService.findByTitle(TaxonName.class, "name1", MatchMode.EXACT, null, null, null, null, initStrategy);
+        assertEquals(1L, result.getCount().longValue());
+        assertEquals("Name1", result.getRecords().get(0).getTitleCache());
+
+        result = nameService.findByTitle(TaxonName.class, "name", MatchMode.BEGINNING, null, null, null, null, initStrategy);
+        assertEquals(3L, result.getCount().longValue());
+
+        // matchMode null: pattern used as-is with ilike (no automatic wildcards)
+        result = nameService.findByTitle(TaxonName.class, "Name1", null, null, null, null, null, initStrategy);
+        assertEquals(1L, result.getCount().longValue());
+        assertEquals("Name1", result.getRecords().get(0).getTitleCache());
+
+        result = nameService.findByTitle(TaxonName.class, "Name%", null, null, null, null, null, initStrategy);
+        assertEquals(3L, result.getCount().longValue());
+
+        // no hit
+        result = nameService.findByTitle(TaxonName.class, "DoesNotExist", MatchMode.BEGINNING, null, null, null, null, initStrategy);
+        assertEquals(0L, result.getCount().longValue());
+        assertTrue(result.getRecords().isEmpty());
+
+        // paging like remote controller (pageSize/pageIndex)
+        result = nameService.findByTitle(TaxonName.class, "Name", MatchMode.BEGINNING, null, 2, 0, null, initStrategy);
+        assertEquals(3L, result.getCount().longValue());
+        assertEquals(2, result.getRecords().size());
+    }
+
     @Test  //7874 //8030
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="NameServiceImplTest.testUpdateCaches.xml")
+    @CdmDataSet(cleanSweep = true, value = "NameServiceImplTest.testUpdateCaches.xml")
     public void testUpdateCaches() throws NoSuchFieldException, SecurityException, IllegalArgumentException, IllegalAccessException{
 
         Field titleCacheField = IdentifiableEntity.class.getDeclaredField("titleCache");
@@ -1017,47 +1068,47 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName name3 = nameService.loadWithoutInitializing(NAME3_ID);
 
         name1 = CdmBase.deproxy(name1);
-        assertEquals("TitleCache should be the persisted one", "Name1", titleCacheField.get(name1));
-        assertEquals("NameCache should be the persisted one", "", nameCacheField.get(name1));
-        assertEquals("AuthorCache should be the persisted one", "", authorCacheField.get(name1));
-        assertEquals("FullTitleCache should be the persisted one", "", fullTitleCacheField.get(name1));
+        assertEquals("Name1", titleCacheField.get(name1), "TitleCache should be the persisted one");
+        assertEquals("", nameCacheField.get(name1), "NameCache should be the persisted one");
+        assertEquals("", authorCacheField.get(name1), "AuthorCache should be the persisted one");
+        assertEquals("", fullTitleCacheField.get(name1), "FullTitleCache should be the persisted one");
 
         name2 = CdmBase.deproxy(name2);
-        assertEquals("TitleCache should be the persisted one", "Name2", titleCacheField.get(name2));
-        assertEquals("NameCache should be the persisted one", "Protected name", nameCacheField.get(name2));
-        assertEquals("AuthorCache should be the persisted one", null, authorCacheField.get(name2));
-        assertEquals("FullTitleCache should be the persisted one", "", fullTitleCacheField.get(name2));
+        assertEquals("Name2", titleCacheField.get(name2), "TitleCache should be the persisted one");
+        assertEquals("Protected name", nameCacheField.get(name2), "NameCache should be the persisted one");
+        assertEquals(null, authorCacheField.get(name2), "AuthorCache should be the persisted one");
+        assertEquals("", fullTitleCacheField.get(name2), "FullTitleCache should be the persisted one");
 
         name3 = CdmBase.deproxy(name3);
-        assertEquals("TitleCache should be the persisted one", "Name3", titleCacheField.get(name3));
-        assertEquals("NameCache should be the persisted one", "", nameCacheField.get(name3));
-        assertEquals("AuthorCache should be the persisted one", "No-author", authorCacheField.get(name3));
-        assertEquals("FullTitleCache should be the persisted one", "", fullTitleCacheField.get(name3));
+        assertEquals("Name3", titleCacheField.get(name3), "TitleCache should be the persisted one");
+        assertEquals("", nameCacheField.get(name3), "NameCache should be the persisted one");
+        assertEquals("No-author", authorCacheField.get(name3), "AuthorCache should be the persisted one");
+        assertEquals("", fullTitleCacheField.get(name3), "FullTitleCache should be the persisted one");
 
         nameService.updateCaches();
 
-        assertEquals("Expecting titleCache to be updated", "First name Turl.", titleCacheField.get(name1));
-        assertEquals("Expecting nameCache to be updated", "First name", nameCacheField.get(name1));
-        assertEquals("Expecting authorshipCache to be updated", "Turl.", authorCacheField.get(name1));
-        assertEquals("Expecting fullTitleCache to be updated", "First name Turl.", fullTitleCacheField.get(name1));
+        assertEquals("First name Turl.", titleCacheField.get(name1), "Expecting titleCache to be updated");
+        assertEquals("First name", nameCacheField.get(name1), "Expecting nameCache to be updated");
+        assertEquals("Turl.", authorCacheField.get(name1), "Expecting authorshipCache to be updated");
+        assertEquals("First name Turl.", fullTitleCacheField.get(name1), "Expecting fullTitleCache to be updated");
 
-        assertEquals("Expecting titleCache to be updated", "Protected name", titleCacheField.get(name2));
-        assertEquals("Expecting nameCache to not be updated", "Protected name", nameCacheField.get(name2));
-        assertEquals("Expecting authorshipCache to be updated", "", authorCacheField.get(name2));
-        assertEquals("Expecting fullTitleCache to be updated", "Protected name", fullTitleCacheField.get(name2));
+        assertEquals("Protected name", titleCacheField.get(name2), "Expecting titleCache to be updated");
+        assertEquals("Protected name", nameCacheField.get(name2), "Expecting nameCache to not be updated");
+        assertEquals("", authorCacheField.get(name2), "Expecting authorshipCache to be updated");
+        assertEquals("Protected name", fullTitleCacheField.get(name2), "Expecting fullTitleCache to be updated");
 
-        assertEquals("Expecting titleCache to be updated", "Name3", titleCacheField.get(name3));
-        assertEquals("Expecting nameCache to be updated", "Third", nameCacheField.get(name3));
-        assertEquals("Expecting authorshipCache to be updated", "No-author", authorCacheField.get(name3));
-        assertEquals("Expecting fullTitleCache to be updated", "Name3", fullTitleCacheField.get(name3));
+        assertEquals("Name3", titleCacheField.get(name3), "Expecting titleCache to be updated");
+        assertEquals("Third", nameCacheField.get(name3), "Expecting nameCache to be updated");
+        assertEquals("No-author", authorCacheField.get(name3), "Expecting authorshipCache to be updated");
+        assertEquals("Name3", fullTitleCacheField.get(name3), "Expecting fullTitleCache to be updated");
     }
 
     @Test  //#3666 and others
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="NameServiceImplTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "NameServiceImplTest.xml")
     public void testParseName() {
 
         boolean doDeduplicate = true;
-        Assert.assertEquals(3, nameService.count(TaxonName.class));
+        assertEquals(3, nameService.count(TaxonName.class));
 
         String nameToParseStr = "Abies alba Mill., Sp. Pl. 2: 333. 1751 [as \"alpa\"]";
         UpdateResult parsedNameResult = nameService.parseName(nameToParseStr, NomenclaturalCode.ICNAFP, Rank.SPECIES(), doDeduplicate);
@@ -1077,8 +1128,8 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName parsedName2 = (TaxonName)nameService.parseName(nameToParseStr, NomenclaturalCode.ICNAFP, Rank.SPECIES(), doDeduplicate).getCdmEntity();
         UUID abiesAlbaMill2Uuid = parsedName2.getUuid();
         UUID originalSpelling2Uuid = parsedName2.getOriginalSpelling().getUuid();
-        Assert.assertEquals(originalSpellingUuid, originalSpelling2Uuid);
-        Assert.assertNotEquals(abiesAlbaMillUuid, abiesAlbaMill2Uuid);  //currently we do not deduplicate the main name yet
+        assertEquals(originalSpellingUuid, originalSpelling2Uuid);
+        assertNotEquals(abiesAlbaMillUuid, abiesAlbaMill2Uuid);  //currently we do not deduplicate the main name yet
 
         //try with hybrids
         nameToParseStr = "Abies alba x Pinus alba";
@@ -1099,9 +1150,9 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         rels = hybridFormName2.getHybridChildRelations();
         abiesAlbaParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Abies alba")).findFirst().get().getParentName();
         pinusAlbaParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Pinus alba")).findFirst().get().getParentName();
-        Assert.assertEquals(abiesAlbaUuid, abiesAlbaParent.getUuid());
-        Assert.assertEquals(pinusAlbaUuid, pinusAlbaParent.getUuid());
-        Assert.assertNotEquals(hybridFormName.getUuid(), hybridFormName2.getUuid());  //currently we do not deduplicate the main name yet
+        assertEquals(abiesAlbaUuid, abiesAlbaParent.getUuid());
+        assertEquals(pinusAlbaUuid, pinusAlbaParent.getUuid());
+        assertNotEquals(hybridFormName.getUuid(), hybridFormName2.getUuid());  //currently we do not deduplicate the main name yet
         //do not persist to avoid having 2 versions of the hybrid formula name persisted (important for following tests)
 
         nameToParseStr = "Abies alba x Pinus beta";
@@ -1109,8 +1160,8 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         rels = hybridFormName3.getHybridChildRelations();
         abiesAlbaParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Abies alba")).findFirst().get().getParentName();
         TaxonName pinusBetaParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Pinus beta")).findFirst().get().getParentName();
-        Assert.assertEquals(abiesAlbaUuid, abiesAlbaParent.getUuid());
-        Assert.assertFalse(pinusAlbaUuid.equals(pinusBetaParent.getUuid()));
+        assertEquals(abiesAlbaUuid, abiesAlbaParent.getUuid());
+        assertFalse(pinusAlbaUuid.equals(pinusBetaParent.getUuid()));
         nameService.merge(pinusBetaParent, true);
         nameService.merge(hybridFormName3, true);
         nameService.getSession().flush();
@@ -1120,9 +1171,8 @@ public class NameServiceImplTest extends CdmTransactionalIntegrationTest {
         rels = hybridFormName4.getHybridChildRelations();
         TaxonName abiesAlbaMillParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Abies alba")).findFirst().get().getParentName();
         pinusBetaParent = rels.stream().filter(rel->rel.getParentName().getNameCache().equals("Pinus beta")).findFirst().get().getParentName();
-        Assert.assertEquals("Abies alba Mill. should match existing name from above original spelling test",
-                abiesAlbaMillUuid, abiesAlbaMillParent.getUuid());
-        Assert.assertFalse(pinusAlbaUuid.equals(pinusBetaParent.getUuid()));
+        assertEquals(abiesAlbaMillUuid, abiesAlbaMillParent.getUuid(), "Abies alba Mill. should match existing name from above original spelling test");
+        assertFalse(pinusAlbaUuid.equals(pinusBetaParent.getUuid()));
 
         //parse a name xxx
         nameToParseStr = "Campanula aizoon Boiss. & Spruner in Boissiers, Diagn. Pl. Orient. 4: 34. 1844";

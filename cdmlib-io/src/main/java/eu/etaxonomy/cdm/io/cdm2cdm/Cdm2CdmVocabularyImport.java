@@ -82,6 +82,7 @@ public class Cdm2CdmVocabularyImport
 
         ICdmApplication source = sourceRepo(state);
         TransactionStatus otherTx = source.startTransaction(true);
+        @SuppressWarnings("unchecked")
         TermVocabulary<T> otherVoc = source.getVocabularyService().find(vocUuid);
         TermVocabulary<T> thisVoc = null;
         try {
@@ -92,19 +93,21 @@ public class Cdm2CdmVocabularyImport
                 }
             }
         } catch (Exception e) {
-            logger.warn("Exception during detache vocabulary " + otherVoc.getUuid());
-            e.printStackTrace();
+            String message = "Exception during detach vocabulary " + otherVoc.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleVocabulary");
         }
         try {
             if (thisVoc != null){
                 source.commitTransaction(otherTx);
-                getVocabularyService().saveOrUpdate(thisVoc);
-                getCommonService().saveOrUpdate(state.getToSave());
+                getVocabularyService().save(thisVoc);  //TODO test if save is really correct here (#11083)
+                getCommonService().saveOrMergeAll(state.getToSave());  //TODO test if save is really correct here (#11083)
                 state.clearToSave();
             }
         } catch (Exception e) {
-            logger.warn("Exception during save vocabulary " + otherVoc.getUuid());
-             e.printStackTrace();
+            String message = "Exception during save vocabulary " + otherVoc.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleVocabulary");
         }
     }
 
@@ -118,8 +121,9 @@ public class Cdm2CdmVocabularyImport
                 state.addToSave(thisTerm);
             }
         } catch (Exception e) {
-            logger.warn("Exception during detache node " + otherTerm.getUuid());
-            e.printStackTrace();
+            String message = "Exception during detach term " + otherTerm.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleTerm");
         }
     }
 
@@ -138,19 +142,21 @@ public class Cdm2CdmVocabularyImport
                 }
             }
         } catch (Exception e) {
-            logger.warn("Exception during detache term graph " + otherGraph.getUuid());
-            e.printStackTrace();
+            String message = "Exception during detach term graph " + otherGraph.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleGraph");
         }
         try {
             if (thisGraph != null){
                 source.commitTransaction(otherTx);
-                getTermTreeService().saveOrUpdate(thisGraph);
-                getCommonService().saveOrUpdate(state.getToSave());
+                getTermTreeService().save(thisGraph);  //TODO test if save is really correct here (#11083)
+                getCommonService().saveOrMergeAll(state.getToSave());  //TODO test if save is really correct here (#11083)
                 state.clearToSave();
             }
         } catch (Exception e) {
-            logger.warn("Exception during save vocabulary " + otherGraph.getUuid());
-            e.printStackTrace();
+            String message = "Exception during save term graph " + otherGraph.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleGraph");
         }
     }
 
@@ -163,7 +169,8 @@ public class Cdm2CdmVocabularyImport
                 thisNode = this.detach(otherNode, state);
                 thisParent.addChild(thisNode);
                 state.addToSave(thisNode);
-                getTermService().saveOrUpdate(thisNode.getTerm());  //state.addToSave() may throw LIE due to linked term during a flush
+                getTermService().save(thisNode.getTerm());  //state.addToSave() may throw LIE due to linked term during a flush
+                                                            //TODO test if save is really correct here (#11083)
                 if (logger.isDebugEnabled()) {logger.debug("Added term: " + thisNode.getTerm().getTitleCache() + "/" + thisNode.getTerm().getVocabulary().getTitleCache());}
                 //do recursive
             }else {
@@ -173,8 +180,9 @@ public class Cdm2CdmVocabularyImport
                 doSingleNode(state, otherChild, thisNode);
             }
         } catch (Exception e) {
-            logger.warn("Exception during detache node " + otherNode.getUuid());
-            e.printStackTrace();
+            String message = "Exception during detach/save node " + otherNode.getUuid();
+            logger.warn(message, e);
+            state.getResult().addException(e, message, "doSingleNode");
         }
     }
 

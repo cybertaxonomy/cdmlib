@@ -15,15 +15,17 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
-import javax.persistence.EmbeddedId;
-import javax.persistence.Entity;
-import javax.persistence.Lob;
-
 import org.apache.commons.lang3.StringUtils;
+import org.hibernate.Length;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Lob;
 
 /**
  * This class holds all preference data for a CDM database.
@@ -134,8 +136,12 @@ public final class CdmPreference implements Serializable {
 	@EmbeddedId
 	private PrefKey key;
 
-	@Column(length=VALUE_LENGTH)
+	// VALUE_LENGTH enforced in setter.
+	// Envers can drop @Lob on _AUD (→ varchar(255) vs legacy CLOB). LONG32 exceeds dialect max VARCHAR
+	// so expected type upgrades to CLOB; @JdbcTypeCode reinforces CLOB. Keep until Envers preserves LOB reliably.
+	@Column(length = Length.LONG32)
 	@Lob
+	@JdbcTypeCode(SqlTypes.CLOB)
 	private String value;
 
     //if false, the preference should not be overridden by local preferences,

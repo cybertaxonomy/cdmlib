@@ -8,10 +8,10 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.media;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -21,10 +21,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.Hibernate;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.description.MediaKey;
 import eu.etaxonomy.cdm.model.location.NamedArea;
@@ -34,20 +33,21 @@ import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.persistence.dao.media.IMediaDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
 import eu.etaxonomy.cdm.persistence.dao.term.IDefinedTermDao;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmSpringIntegrationTest;
 
-@DataSet
-public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
+@CdmDataSet
+public class MediaDaoHibernateImplTest extends CdmSpringIntegrationTest {
 
-	@SpringBeanByType
+	@Autowired
 	private IMediaDao mediaDao;
 
     private UUID media1Uuid;
 
-	@SpringBeanByType
+	@Autowired
 	private IDefinedTermDao definedTermDao;
 
-	@SpringBeanByType
+	@Autowired
 	private ITaxonDao taxonDao;
 
 	private UUID europeUuid;
@@ -57,7 +57,7 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 	private Set<Taxon> taxonomicScope;
 	private Set<NamedArea> geoScopes;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		europeUuid = UUID.fromString("e860871c-3a14-4ef2-9367-bbd92586c95b");
 		africaUuid = UUID.fromString("9444016a-b334-4772-8795-ed4019552087");
@@ -73,7 +73,7 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 	public void testCountMediaKeys() {
 		long numberOfMediaKeys = mediaDao.countMediaKeys(null,null);
 
-		assertEquals("countMediaKeys should return 3",3,numberOfMediaKeys);
+		assertEquals(3, numberOfMediaKeys, "countMediaKeys should return 3");
 	}
 
 	@Test
@@ -82,10 +82,10 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 		propertyPaths.add("title");
 		List<MediaKey> keys = mediaDao.getMediaKeys(null, null, null, null,propertyPaths);
 
-		assertNotNull("getMediaKeys should return a List",keys);
-		assertFalse("The list should not be empty",keys.isEmpty());
-		assertEquals("The list should contain 3 MediaKey instances",3, keys.size());
-		assertTrue("Media.title should have been initialized",Hibernate.isInitialized(keys.get(0).getTitle()));
+		assertNotNull(keys, "getMediaKeys should return a List");
+		assertFalse(keys.isEmpty(), "The list should not be empty");
+		assertEquals(3, keys.size(), "The list should contain 3 MediaKey instances");
+		assertTrue(Hibernate.isInitialized(keys.get(0).getTitle()), "Media.title should have been initialized");
 	}
 
 	@Test
@@ -103,7 +103,7 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 
 		long numberOfMediaKeys = mediaDao.countMediaKeys(taxonomicScope,geoScopes);
 
-		assertEquals("countMediaKeys should return 1",1,numberOfMediaKeys);
+		assertEquals(1, numberOfMediaKeys, "countMediaKeys should return 1");
 	}
 
 	@Test
@@ -123,10 +123,10 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 
 		List<MediaKey> keys = mediaDao.getMediaKeys(taxonomicScope,geoScopes, null, null,propertyPaths);
 
-		assertNotNull("getMediaKeys should return a List",keys);
-		assertFalse("The list should not be empty",keys.isEmpty());
-		assertEquals("The list should contain 1 MediaKey instance",1, keys.size());
-		assertTrue("Media.title should have been initialized",Hibernate.isInitialized(keys.get(0).getTitle()));
+		assertNotNull(keys, "getMediaKeys should return a List");
+		assertFalse(keys.isEmpty(), "The list should not be empty");
+		assertEquals(1, keys.size(), "The list should contain 1 MediaKey instance");
+		assertTrue(Hibernate.isInitialized(keys.get(0).getTitle()), "Media.title should have been initialized");
 	}
 
     @Test
@@ -136,8 +136,8 @@ public class MediaDaoHibernateImplTest extends CdmIntegrationTest {
 
         List<Rights> rights = mediaDao.getRights(media, null, null, null);
 
-        assertNotNull("getRights should return a List", rights);
-        assertEquals("getRights should return 2 Rights instances",2,rights.size());
+        assertNotNull(rights, "getRights should return a List");
+        assertEquals(2, rights.size(), "getRights should return 2 Rights instances");
     }
 
     @Override

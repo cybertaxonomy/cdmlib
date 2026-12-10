@@ -16,9 +16,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,15 +35,16 @@ import eu.etaxonomy.cdm.model.occurrence.DerivedUnit;
 import eu.etaxonomy.cdm.model.occurrence.FieldUnit;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationBase;
 import eu.etaxonomy.cdm.remote.editor.UUIDPropertyEditor;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author a.kohlbecker
  * @since 28.06.2010
  */
 @Controller
-@Api("derivedUnitFacade")
+@Tag(name = "derivedUnitFacade")
 @RequestMapping(value = {"/derivedUnitFacade/{uuid}"})
 public class DerivedUnitFacadeController
         extends AbstractController<SpecimenOrObservationBase, IOccurrenceService>{
@@ -95,10 +93,10 @@ public class DerivedUnitFacadeController
 
         logger.info("doGetDerivedUnitMedia() - " + request.getRequestURI());
         ModelAndView mv = new ModelAndView();
-        DerivedUnitFacade duf = newFacadeFrom(occurrenceUuid, response, Arrays.asList(new String []{
-                "derivedUnitMedia", "derivedUnitMedia.title"}));
-        if(duf != null){
-            mv.addObject(duf.getDerivedUnitMedia());
+        DerivedUnitFacade derivedUnitFacade = newFacadeFrom(occurrenceUuid, response, List.of(
+                "derivedUnitMedia", "derivedUnitMedia.title"));
+        if(derivedUnitFacade != null){
+            mv.addObject(derivedUnitFacade.getDerivedUnitMedia());
         }
         return mv;
     }
@@ -195,7 +193,7 @@ public class DerivedUnitFacadeController
      */
     private DerivedUnitFacade newFacadeFrom(UUID occurrenceUuid, HttpServletResponse response, List<String> extendedInitStrategy)
     throws IOException {
-        List<String> initStrategy = new ArrayList<String>(getInitializationStrategy());
+        List<String> initStrategy = new ArrayList<>(getInitializationStrategy());
         if(extendedInitStrategy != null && extendedInitStrategy.size() > 0){
             initStrategy.addAll(extendedInitStrategy);
         }

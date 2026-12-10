@@ -98,13 +98,9 @@ public class SchemaUpdater_5540_5580 extends SchemaUpdaterBase {
         columnName = "storedUnder_id";
         ColumnRemover.NewInstance(stepList, stepName, tableName, columnName, INCLUDE_AUDIT);
 
-        //#10217, #10216 mark old passwords
-        stepName = "Mark old passwords";
-        tableName = "UserAccount";
-        columnName = "password";
-        ColumnValueUpdater.NewPrefixAdderInstance(stepList, stepName, tableName, columnName, "{md5}", "password NOT LIKE '{%}%'", !INCLUDE_AUDIT);
-
         //#10217, revert #7210
+        // Note: the former "{md5}" password-prefix step was removed with MD5 support (#10960).
+        // Existing DBs that already ran it keep the prefix until passwords are reset to BCrypt.
         stepName = "Remove User.salt";
         tableName = "UserAccount";
         columnName = "salt";

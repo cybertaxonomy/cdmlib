@@ -25,15 +25,12 @@ import java.util.Set;
 
 import javax.xml.transform.stream.StreamResult;
 
-import org.custommonkey.xmlunit.XMLAssert;
-import org.custommonkey.xmlunit.XMLUnit;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.oxm.Marshaller;
-import org.unitils.UnitilsJUnit4;
-import org.unitils.spring.annotation.SpringApplicationContext;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import com.github.dozermapper.core.Mapper;
 
@@ -48,28 +45,29 @@ import eu.etaxonomy.cdm.remote.dto.tdwg.voc.TaxonConcept;
 import eu.etaxonomy.cdm.remote.dto.tdwg.voc.TaxonName;
 import eu.etaxonomy.cdm.remote.dto.tdwg.voc.TaxonRelationshipTerm;
 import eu.etaxonomy.cdm.remote.dto.tdwg.voc.Team;
+import eu.etaxonomy.cdm.test.xml.XmlAssert;
 import eu.etaxonomy.remote.dto.rdf.Rdf;
 
-@SpringApplicationContext("file:./target/test-classes/eu/etaxonomy/cdm/applicationContext-test.xml")
-public class RdfViewTest extends UnitilsJUnit4 {
+@SpringJUnitConfig(locations = "classpath:/eu/etaxonomy/cdm/applicationContext-test.xml")
+public class RdfViewTest {
 
-	@SpringBeanByName
+	@Autowired
+	@Qualifier("marshaller")
 	private Marshaller marshaller;
 
-	@SpringBeanByName
+	@Autowired
+	@Qualifier("rdfMarshaller")
 	private Marshaller rdfMarshaller;
 
-    @SpringBeanByType
+    @Autowired
     private Mapper mapper;
 
 	private Rdf rdf;
 	private TaxonConcept taxonConcept;
 	private SpeciesProfileModel speciesProfileModel;
 
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
-
-	    XMLUnit.setIgnoreWhitespace(true);
 
 		taxonConcept = new TaxonConcept();
 
@@ -140,7 +138,7 @@ public class RdfViewTest extends UnitilsJUnit4 {
 		String resource = "/eu/etaxonomy/cdm/remote/view/RdfViewTest.rdf";
 //		System.out.println(new String(outputStream.toByteArray()));
 
-		XMLAssert.assertXMLEqual(
+		XmlAssert.assertXmlEqual(
 		        new InputStreamReader(this.getClass().getResourceAsStream(resource)),
 		        new StringReader(new String(outputStream.toByteArray())));
 	}
@@ -193,6 +191,8 @@ public class RdfViewTest extends UnitilsJUnit4 {
 //		System.out.println(new String(outputStream.toByteArray()));
 
 		String resource = "/eu/etaxonomy/cdm/remote/view/NameInformationTest.rdf";
-		XMLAssert.assertXMLEqual(new InputStreamReader(this.getClass().getResourceAsStream(resource)),new StringReader(new String(outputStream.toByteArray())));
+		XmlAssert.assertXmlEqual(
+		        new InputStreamReader(this.getClass().getResourceAsStream(resource)),
+		        new StringReader(new String(outputStream.toByteArray())));
 	}
 }

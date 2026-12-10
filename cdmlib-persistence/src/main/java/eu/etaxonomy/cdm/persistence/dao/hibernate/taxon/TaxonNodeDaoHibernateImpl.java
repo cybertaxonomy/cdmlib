@@ -21,16 +21,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Hibernate;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
@@ -40,7 +34,6 @@ import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.model.common.CdmBase;
-import eu.etaxonomy.cdm.model.common.RevisionStatus;
 import eu.etaxonomy.cdm.model.common.RevisionStatusInfo;
 import eu.etaxonomy.cdm.model.common.TreeIndex;
 import eu.etaxonomy.cdm.model.name.Rank;
@@ -67,6 +60,11 @@ import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
 import eu.etaxonomy.cdm.persistence.dto.compare.SortableTaxonNodeQueryResultComparator;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.persistence.query.OrderHint.SortOrder;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 /**
  * @author a.mueller
@@ -97,15 +95,10 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 		Taxon taxon = persistentObject.getTaxon();
 		taxon = HibernateProxyHelper.deproxy(taxon);
 
-		/*Session session = this.getSession();
-		Query<TaxonNode> query = session.createQuery("from TaxonNode t where t.taxon = :taxon", TaxonNode.class);
-		query.setParameter("taxon", taxon);
-		List result = query.list();*/
 		if (taxon != null){
 		    Hibernate.initialize(taxon);
 		    Hibernate.initialize(taxon.getTaxonNodes());
 			Set<TaxonNode> nodes = taxon.getTaxonNodes();
-			//Hibernate.initialize(taxon.getTaxonNodes());
 			for (TaxonNode node:nodes) {
 			    node = HibernateProxyHelper.deproxy(node);
 
@@ -120,16 +113,15 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 	                        childNodes.remove();
 
 	                    }
-	                    for (TaxonNode deleteNode:listForDeletion){
+	                    for (TaxonNode deleteNode: listForDeletion){
 	                        delete(deleteNode, deleteChildren);
 	                    }
 	                }
 
 			        taxon.removeTaxonNode(node, deleteChildren);
-			        taxonDao.saveOrUpdate(taxon);
+			        taxonDao.save(taxon);
     				taxon = HibernateProxyHelper.deproxy(taxonDao.findByUuid(taxon.getUuid()), Taxon.class);
     				taxonDao.delete(taxon);
-
 			    }
 			}
 		}
@@ -155,7 +147,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 	      .orderBy(ordersFrom(cb, root, orderHints));
 
 	    List<TaxonNode> results = addPageSizeAndNumber(
-	            getSession().createQuery(cq), pageSize, pageNumber)
+	            getSession().createSelectionQuery(cq), pageSize, pageNumber)
 	           .getResultList();
 //	    defaultBeanInitializer.initializeAll(results, propertyPaths);
 	    return deduplicateResult(results);
@@ -196,7 +188,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         cq.select(cb.countDistinct(root))
           .where(predicate);
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
 
 //        int classificationId = classification.getId();
 //        //FIXME write test
@@ -228,7 +220,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                 + "    LEFT OUTER JOIN t.revisionStatus.status AS revStatus "
                 + " WHERE tn.parent.uuid = :parentId";
 
-        Query<Object[]> query =  getSession().createQuery(queryString, Object[].class);
+        SelectionQuery<Object[]> query =  getSession().createSelectionQuery(queryString, Object[].class);
         query.setParameter("parentId", parent.getUuid());
 
         List<Object[]> result = query.list();
@@ -250,7 +242,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                + "    INNER JOIN tn.taxon AS t "
                + " WHERE tn.parent.uuid = :parentId";*/
 
-        Query<SortableTaxonNodeQueryResult> query =  createQueryForUuidAndTitleCacheForChildren(parent);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  createQueryForUuidAndTitleCacheForChildren(parent);
         //query.setParameter("parentId", parent.getUuid());
         List<SortableTaxonNodeQueryResult> result = query.list();
         Collections.sort(result, new SortableTaxonNodeQueryResultComparator());
@@ -274,7 +266,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     @Override
     public List<TaxonNodeDto> getUuidAndTitleCache(Integer limit, String pattern, UUID classificationUuid, boolean includeDoubtful) {
 
-        Query<SortableTaxonNodeQueryResult> query = createQueryForUuidAndTitleCache(limit, classificationUuid, pattern, includeDoubtful);
+        SelectionQuery<SortableTaxonNodeQueryResult> query = createQueryForUuidAndTitleCache(limit, classificationUuid, pattern, includeDoubtful);
         List<SortableTaxonNodeQueryResult> result = query.list();
         Collections.sort(result, new SortableTaxonNodeQueryResultComparator());
         if(logger.isTraceEnabled()){
@@ -291,7 +283,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         return list;
     }
 
-    private Query<SortableTaxonNodeQueryResult> createQueryForUuidAndTitleCache(Integer limit, UUID classificationUuid, String pattern, boolean includeDoubtful){
+    private SelectionQuery<SortableTaxonNodeQueryResult> createQueryForUuidAndTitleCache(Integer limit, UUID classificationUuid, String pattern, boolean includeDoubtful){
         String doubtfulPattern = "";
         String queryString = "SELECT new " + SortableTaxonNodeQueryResult.class.getName() + "("
                 + " node.uuid, node.id, node.treeIndex, t.uuid, t.titleCache, rank, parent.uuid, revStatus.idInVocabulary"
@@ -333,7 +325,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
 
 
-      Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+      SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
       if (pattern != null){
           query.setParameter("pattern", pattern);
       }
@@ -351,7 +343,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     }
 
 
-    private Query<SortableTaxonNodeQueryResult> createQueryForUuidAndTitleCacheForChildren(TaxonNodeDto parent){
+    private SelectionQuery<SortableTaxonNodeQueryResult> createQueryForUuidAndTitleCacheForChildren(TaxonNodeDto parent){
 
 //        UUID taxonNodeUuid, Integer taxonNodeId, String treeIndex, UUID taxonUuid,
 //        String taxonTitleCache, String nameTitleCache, Rank nameRank, UUID parentNodeUuid,
@@ -361,7 +353,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         queryString += " WHERE p.id = :parent_id ";
 
 
-      Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+      SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
       if (parent != null){
           query.setParameter("parent_id", parent.getId());
       }
@@ -379,7 +371,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                 + "    LEFT OUTER JOIN tn.parent.taxon AS parentTaxon"
                 + "    LEFT OUTER JOIN parentTaxon.revisionStatus.status AS revStatus"
                 + " WHERE tn.id = :childId";
-        Query<Object[]> query =  getSession().createQuery(queryString, Object[].class);
+        SelectionQuery<Object[]> query =  getSession().createSelectionQuery(queryString, Object[].class);
         query.setParameter("childId", child.getId());
         List<TaxonNodeDto> list = new ArrayList<>();
 
@@ -424,7 +416,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     		  .where(predicate);
 
     		List<TaxonNode> results = addPageSizeAndNumber(
-    		        getSession().createQuery(cq), pageSize, pageIndex)
+    		        getSession().createSelectionQuery(cq), pageSize, pageIndex)
     		    .getResultList();
 
     		results.remove(node);
@@ -462,7 +454,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
 		    cq.select(cb.count(root))
 		      .where(childrenOfCriteria(cb, root, node, includeUnpublished));
-		    return getSession().createQuery(cq).getSingleResult();
+		    return getSession().createSelectionQuery(cq).getSingleResult();
 		}else{
 			return classificationDao.countChildrenOf(
 			        node.getTaxon(), classification, null, includeUnpublished);
@@ -488,7 +480,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         StringBuilder hql = prepareListTaxonNodeAgentRelations(taxonUuid, classificationUuid,
                 agentUuid, rankUuid, relTypeUuid, false);
 
-        Query<TaxonNodeAgentRelation> query =  getSession().createQuery(hql.toString(), TaxonNodeAgentRelation.class);
+        SelectionQuery<TaxonNodeAgentRelation> query =  getSession().createSelectionQuery(hql.toString(), TaxonNodeAgentRelation.class);
         if(limit != null) {
             query.setMaxResults(limit);
             if(start != null) {
@@ -540,7 +532,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     public long countTaxonNodeAgentRelations(UUID taxonUuid, UUID classificationUuid, UUID agentUuid, UUID rankUuid, UUID relTypeUuid) {
 
         StringBuilder hql = prepareListTaxonNodeAgentRelations(taxonUuid, classificationUuid, agentUuid, rankUuid, relTypeUuid, true);
-        Query<Long> query =  getSession().createQuery(hql.toString(), Long.class);
+        SelectionQuery<Long> query =  getSession().createSelectionQuery(hql.toString(), Long.class);
 
         setParamsForListTaxonNodeAgentRelations(taxonUuid, classificationUuid, agentUuid, rankUuid, relTypeUuid, query);
 
@@ -620,7 +612,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     }
 
     private void setParamsForListTaxonNodeAgentRelations(UUID taxonUuid, UUID classificationUuid, UUID agentUuid,
-            UUID rankUuid, UUID relTypeUuid, Query<?> query) {
+            UUID rankUuid, UUID relTypeUuid, SelectionQuery<?> query) {
 
         if(taxonUuid != null) {
             query.setParameter("taxonUuid", taxonUuid);
@@ -663,7 +655,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
             hql += " AND r.orderIndex >= :maxOrderIndex";
         }
 
-        Query<Object[]> query =  getSession().createQuery(hql, Object[].class);
+        SelectionQuery<Object[]> query =  getSession().createSelectionQuery(hql, Object[].class);
         query.setParameterList("treeIndexes", TreeIndex.toString(treeIndexes));
         if (minRankOrderIndex != null){
             query.setParameter("minOrderIndex", minRankOrderIndex);
@@ -690,7 +682,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                   " SELECT tn.treeIndex, t.uuid, tnb.titleCache "
                 + " FROM TaxonNode tn JOIN tn.taxon t Join t.name tnb "
                 + " WHERE tn.treeIndex IN (:treeIndexes) ";
-        Query<Object[]> query =  getSession().createQuery(hql, Object[].class);
+        SelectionQuery<Object[]> query =  getSession().createSelectionQuery(hql, Object[].class);
         query.setParameterList("treeIndexes", TreeIndex.toString(treeIndexes));
 
         List<Object[]> list = query.list();
@@ -734,7 +726,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
             cq.select(root)
               .where(predicateAnd(cb, predicates));
-            List<TaxonNode> list = getSession().createQuery(cq).getResultList();
+            List<TaxonNode> list = getSession().createSelectionQuery(cq).getResultList();
 
             for (TaxonNode rankNode : list){
                 TaxonNodeDto dto = new TaxonNodeDto(rankNode);
@@ -778,7 +770,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     }
 
     private int countResult(String queryStr) {
-        Query<Long> query = getSession().createQuery(queryStr, Long.class);
+        SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         return query.uniqueResult().intValue();
     }
 
@@ -836,7 +828,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
     private <T extends TaxonBase> Set<CdmBase> setSecundum(Reference newSec, boolean emptyDetail, String queryStr, IProgressMonitor monitor) {
         Set<CdmBase> result = new HashSet<>();
-        Query<Integer> query = getSession().createQuery(queryStr, Integer.class);
+        SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
         List<List<Integer>> partitionList = splitIdList(query.list(), DEFAULT_SET_SUBTREE_PARTITION_SIZE);
         for (List<Integer> taxonIdList : partitionList){
             @SuppressWarnings({ "unchecked", "rawtypes" })
@@ -880,21 +872,16 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                     }
                 }
             }
-            commitAndRestartTransaction(newSec);
+            commitAndRestartTransaction();
             monitor.worked(taxonIdList.size());
         }
         return result;
     }
 
-    private void commitAndRestartTransaction(CdmBase... cdmBaseToUpdate) {
+    private void commitAndRestartTransaction() {
         getSession().getTransaction().commit();
         getSession().clear();
         getSession().beginTransaction();
-        for (CdmBase cdmBase : cdmBaseToUpdate){
-            if (cdmBase != null){
-                getSession().update(cdmBase);
-            }
-        }
     }
 
     @Override
@@ -904,7 +891,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         String queryStr = forSubtreeRelationQueryStr(includeSharedTaxa, overwriteExisting, subTreeIndex, SelectMode.ID);
 
         Set<CdmBase> result = new HashSet<>();
-        Query<Integer> query = getSession().createQuery(queryStr, Integer.class);
+        SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
 
         List<List<Integer>> partitionList = splitIdList(query.list(), DEFAULT_SET_SUBTREE_PARTITION_SIZE);
         for (List<Integer> relIdList : partitionList){
@@ -969,7 +956,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     public int countPublishForSubtreeAcceptedTaxa(TreeIndex subTreeIndex, boolean publish, boolean includeSharedTaxa, boolean includeHybrids) {
         String queryStr = forSubtreeAcceptedQueryStr(includeSharedTaxa, subTreeIndex, !includeHybrids, SelectMode.COUNT);
         queryStr += " AND t.publish != :publish ";
-        Query<Long> query = getSession().createQuery(queryStr, Long.class);
+        SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         query.setParameter("publish", publish);
         return query.uniqueResult().intValue();
     }
@@ -978,7 +965,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     public int countPublishForSubtreeSynonyms(TreeIndex subTreeIndex, boolean publish, boolean includeSharedTaxa, boolean includeHybrids) {
         String queryStr = forSubtreeSynonymQueryStr(includeSharedTaxa, subTreeIndex, !includeHybrids, SelectMode.COUNT);
         queryStr += " AND syn.publish != :publish ";
-        Query<Long> query = getSession().createQuery(queryStr, Long.class);
+        SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         query.setParameter("publish", publish);
         return query.uniqueResult().intValue();
     }
@@ -1003,7 +990,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     public int countPublishForSubtreeRelatedTaxa(TreeIndex subTreeIndex, boolean publish, boolean includeSharedTaxa, boolean includeHybrids) {
         String queryStr = forSubtreeRelatedTaxaQueryStr(includeSharedTaxa, subTreeIndex, !includeHybrids, SelectMode.COUNT);
         queryStr += " AND relTax.publish != :publish ";
-        Query<Long> query = getSession().createQuery(queryStr, Long.class);
+        SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         query.setParameter("publish", publish);
         return query.uniqueResult().intValue();
     }
@@ -1020,7 +1007,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
     private <T extends TaxonBase> Set<T> setPublish(boolean publish, String queryStr, Set<UUID> relTypeUuids, IProgressMonitor monitor) {
         Set<T> result = new HashSet<>();
-        Query<Integer> query = getSession().createQuery(queryStr, Integer.class);
+        SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
         query.setParameter("publish", publish);
         if (relTypeUuids != null && !relTypeUuids.isEmpty()){
             query.setParameterList("relTypeUuid", relTypeUuids);
@@ -1094,16 +1081,14 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     private Set<Taxon> setRevisionStatus(RevisionStatusInfo revisionStatus, String queryStr,
             Set<UUID> relTypeUuids, IProgressMonitor monitor) {
         Set<Taxon> result = new HashSet<>();
-        Query<Integer> query = getSession().createQuery(queryStr, Integer.class);
+        SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
         if (relTypeUuids != null && !relTypeUuids.isEmpty()){
             query.setParameterList("relTypeUuid", relTypeUuids);
         }
 
-        RevisionStatus statusEntity = revisionStatus == null ? null : revisionStatus.getStatus();
         List<List<Integer>> partitionList = splitIdList(query.list(), DEFAULT_SET_SUBTREE_PARTITION_SIZE);
         for (List<Integer> taxonIdList : partitionList){
-            @SuppressWarnings({ "unchecked", "rawtypes" })
-            List<TaxonBase> taxonList = (List)taxonDao.loadList(taxonIdList, null, null);
+            List<TaxonBase> taxonList = taxonDao.loadList(taxonIdList, null, null);
             for (TaxonBase taxonBase : taxonList){
                 if (taxonBase != null){
                     Taxon taxon = CdmBase.deproxy(taxonBase, Taxon.class);
@@ -1117,7 +1102,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                     }
                 }
             }
-            commitAndRestartTransaction(statusEntity);
+            commitAndRestartTransaction();
         }
         return result;
     }
@@ -1175,8 +1160,8 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         if(excludeHybrids){
 
             String hybridWhere =  " AND (n is NULL OR "
-                    + " (n.monomHybrid=0 AND n.binomHybrid=0 "
-                    + "   AND n.trinomHybrid=0 AND n.hybridFormula=0 )) ";
+                    + " (n.monomHybrid=false AND n.binomHybrid=false "
+                    + "   AND n.trinomHybrid=false AND n.hybridFormula=false )) ";
 
             whereStr += hybridWhere; //String.format(hybridWhere, t);
         }
@@ -1254,7 +1239,6 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
             case COUNT:
             default: return hql;
             }
-
         }
     }
 
@@ -1278,7 +1262,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
     @Override
     public List<UuidAndTitleCache<TaxonNode>> getTaxonNodeUuidAndTitleCacheOfAcceptedTaxaByClassification(Classification classification, Integer limit, String pattern, boolean searchForClassifications, boolean includeDoubtful) {
 
-         Query<SortableTaxonNodeQueryResult> query = createQueryForUuidAndTitleCache(limit, classification.getUuid(), pattern, includeDoubtful);
+         SelectionQuery<SortableTaxonNodeQueryResult> query = createQueryForUuidAndTitleCache(limit, classification.getUuid(), pattern, includeDoubtful);
          List<SortableTaxonNodeQueryResult> result = query.list();
 
 
@@ -1302,7 +1286,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
                      queryString = queryString + " AND node.classification.titleCache LIKE (:pattern) " ;
                  }
              }
-             query = getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+             query = getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
 
              if (limit != null){
                  query.setMaxResults(limit);
@@ -1339,7 +1323,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
             queryString += "AND cls.uuid = :classificationUuid";
         }
 
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
 
         query.setParameter("pattern", pattern.toLowerCase()+"%");
         if(classificationUuid != null){
@@ -1357,7 +1341,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
 
         String queryString = getTaxonNodeDtoQuery();
         queryString += " WHERE tn.uuid = :uuid ";
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
         query.setParameter("uuid", nodeUuid);
 
         List<SortableTaxonNodeQueryResult> result = query.list();
@@ -1427,7 +1411,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         String queryString = getTaxonNodeDtoQuery();
         queryString = queryString + " WHERE tn.uuid IN (:uuid) ";
 
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
         query.setParameterList("uuid", nodeUuids);
 
         List<SortableTaxonNodeQueryResult> result = query.list();
@@ -1442,7 +1426,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         String queryString = getTaxonNodeDtoQueryWithoutParent();
         queryString = queryString + " WHERE tn.uuid IN (:uuid) ";
 
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
         query.setParameterList("uuid", nodeUuids);
 
         List<SortableTaxonNodeQueryResult> result = query.list();
@@ -1459,7 +1443,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         	subTreeIndex += "%";
         	queryString += " AND tn.treeIndex like :subTreeIndex ";
         }
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
         query.setParameter("uuid", taxonUuid);
         if (subTreeIndex != null) {
         	query.setParameter("subTreeIndex", subTreeIndex);
@@ -1484,7 +1468,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
             queryString += "AND cls.uuid = :classificationUuid";
         }
 
-        Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+        SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
         query.setParameter("uuid", taxonUUID);
 
         if(classificationUuid != null){
@@ -1512,7 +1496,7 @@ public class TaxonNodeDaoHibernateImpl extends AnnotatableDaoBaseImpl<TaxonNode>
         String queryString = getTaxonNodeDtoQueryWithoutTaxon();
         queryString = queryString + " WHERE tn.uuid = :uuid ";
         try {
-            Query<SortableTaxonNodeQueryResult> query =  getSession().createQuery(queryString, SortableTaxonNodeQueryResult.class);
+            SelectionQuery<SortableTaxonNodeQueryResult> query =  getSession().createSelectionQuery(queryString, SortableTaxonNodeQueryResult.class);
             query.setParameter("uuid", taxonNodeUuid);
 
             List<SortableTaxonNodeQueryResult> result = query.list();

@@ -155,6 +155,9 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
             if (taxon.getSec() != null) {
                 result.setSecTitleCache(taxon.getSec().getTitleCache());
             }
+            if (taxon.getTaxonStatus() != null) {
+                result.setTaxonStatusSymbol(taxon.getTaxonStatusSymbol());
+            }
         } catch (Exception e) {
             //e.printStackTrace();
             result.addMessage(MessagesDto.NewErrorInstance("Error when loading accepted name data.", e));
@@ -523,7 +526,7 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
             //TODO MAN and pp from this taxon
 
             //... to-relations
-            Set<TaxonRelationship> toRels = taxon.getRelationsToThisTaxon();
+            Set<TaxonRelationship> toRels = new HashSet<>(taxon.getRelationsToThisTaxon());
             toRels.removeAll(misappliedRels);
             toRels.removeAll(proParteRels);
             for (TaxonRelationship rel : toRels) {
@@ -533,7 +536,7 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
             }
 
             //... from-relations
-            Set<TaxonRelationship> fromRels = taxon.getRelationsFromThisTaxon();
+            Set<TaxonRelationship> fromRels = new HashSet<>(taxon.getRelationsFromThisTaxon());
             for (TaxonRelationship rel : fromRels) {
                 boolean inverse = false;
                 boolean withoutName = false;
@@ -588,6 +591,7 @@ public class TaxonPageDtoLoader extends TaxonPageDtoLoaderBase {
         loadBaseData(config, syn, synDto);
         synDto.setLabel(syn.getTitleCache());
         synDto.setTaggedLabel(getTaggedTaxon(syn, config));
+        synDto.setTaxonStatusSymbol(syn.getTaxonStatusSymbol());
 
         if (syn.getName() != null) {
             handleName(config, synDto, syn.getName(), pageDto);

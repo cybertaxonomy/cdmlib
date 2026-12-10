@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.hibernate.LockOptions;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 import org.hibernate.event.spi.MergeEvent;
 
@@ -43,30 +43,26 @@ public interface IService<T extends ICdmBase>{
     public void clear();
 
     /**
-     * Obtain the specified lock mode on the given object t
-     * <BR>
-     * NOTE: with hibernate 4 we changed parameter lockMode to lockOptions. LockOptions can be created from LockMode.
+     * Obtain the specified lock mode on the given object t.
      */
-    public void lock(T t, LockOptions lockOptions);
+    public void lock(T t, LockMode lockMode);
 
     /**
-     * Refreshes a given object t using the specified lockmode
+     * Refreshes a given object t using the specified lock mode.
      *
      * All bean properties given in the <code>propertyPaths</code> parameter are recursively initialized.
      * <p>
      * For detailed description and examples <b>please refer to:</b>
      * {@link IBeanInitializer#initialize(Object, List)}
      *
-     * NOTE: in the case of lockmodes that hit the database (e.g. LockMode.READ), you will need to re-initialize
+     * NOTE: in the case of lock modes that hit the database (e.g. LockMode.READ), you will need to re-initialize
      * child properties to avoid a HibernateLazyInitializationException (even if the properties of the child
      * were initialized prior to the refresh).
      *
-     * NOTE: with hibernate 4 we changed parameter lockMode to lockOptions. LockOptions can be created from LockMode.
-     *
      * @param t
-     * @param lockOptions
+     * @param lockMode
      */
-    public void refresh(T t, LockOptions lockOptions, List<String> propertyPaths);
+    public void refresh(T t, LockMode lockMode, List<String> propertyPaths);
 
     /**
      * Returns a count of all entities of type <T>  optionally restricted
@@ -271,7 +267,7 @@ public interface IService<T extends ICdmBase>{
      * @param detachedObject the detached entity to be merged
      * @return the persisted entity
      */
-    public T merge(T detachedObject);
+    public <S extends T> S merge(S detachedObject);
 
     public T merge(T detachedObject, CdmBase... removedObjects);
 
@@ -307,7 +303,7 @@ public interface IService<T extends ICdmBase>{
     public UUID refresh(T persistentObject);
 
     /**
-     * Save a collection containing new entities (persists the entities)
+     * Persist or merges a collection containing new or existing entities (persists the entities)
      * @param newInstances the new entities to be persisted
      * @return A Map containing the new entities, keyed using the generated UUID's
      *         of those entities
@@ -327,33 +323,6 @@ public interface IService<T extends ICdmBase>{
      * @return The new persistent entity
      */
     public void save(T newInstance1, T newInstance2);
-
-    /**
-     * Save a new entity or update the persistent state of an existing
-     * transient entity that has been persisted previously
-     *
-     * @param transientObject the entity to be persisted
-     * @return The unique identifier of the persisted entity
-     */
-    public UUID saveOrUpdate(T transientObject);
-
-    /**
-     * Save new entities or update the persistent state of existing
-     * transient entities that have been persisted previously
-     *
-     * @param transientObjects the entities to be persisted
-     * @return The unique identifier of the persisted entity
-     */
-    public Map<UUID,T> saveOrUpdate(Collection<T> transientObjects);
-
-    /**
-     * Update the persistent state of an existing transient entity
-     * that has been persisted previously
-     *
-     * @param transientObject the entity to be persisted
-     * @return The unique identifier of the persisted entity
-     */
-    public UUID update(T transientObject);
 
     /**
      * Simply calls the load method.

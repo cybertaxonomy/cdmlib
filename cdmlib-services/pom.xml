@@ -4,7 +4,7 @@
   <parent>
     <groupId>eu.etaxonomy</groupId>
     <artifactId>cdmlib-parent</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
@@ -54,6 +54,15 @@
     </dependency>
     <dependency>
       <groupId>eu.etaxonomy</groupId>
+      <artifactId>cdmlib-spring-remoting</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>eu.etaxonomy</groupId>
       <artifactId>cdmlib-test</artifactId>
       <scope>test</scope>
     </dependency>
@@ -71,15 +80,15 @@
     </dependency>
     <dependency>
       <groupId>org.apache.lucene</groupId>
-      <artifactId>lucene-suggest</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.lucene</groupId>
       <artifactId>lucene-sandbox</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-config</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-access</artifactId>
     </dependency>
     <dependency>
       <groupId>jakarta.annotation</groupId>
@@ -91,31 +100,19 @@
         <groupId>org.springframework</groupId>
         <artifactId>spring-context-support</artifactId>
     </dependency>
-    <dependency>  
-        <groupId>net.sf.ehcache</groupId>
+    <dependency>
+        <groupId>org.ehcache</groupId>
         <artifactId>ehcache</artifactId>
+        <classifier>jakarta</classifier>
     </dependency>
     <dependency>
-        <groupId>com.sun.mail</groupId>
-        <!-- is now jakarate.mail, but wait with update until spring-context-support upgrades -->
-        <artifactId>javax.mail</artifactId>
-        <exclusions>
-            <exclusion>
-                <groupId>javax.activation</groupId>
-                <artifactId>activation</artifactId>
-            </exclusion>
-        </exclusions>
+        <groupId>org.eclipse.angus</groupId>
+        <artifactId>jakarta.mail</artifactId>
     </dependency>
     <dependency>
-        <groupId>org.subethamail</groupId>
+        <groupId>com.github.davidmoten</groupId>
         <artifactId>subethasmtp</artifactId>
         <scope>test</scope>
-                <exclusions>
-            <exclusion>
-                <groupId>javax.activation</groupId>
-                <artifactId>activation</artifactId>
-            </exclusion>
-        </exclusions>
     </dependency>    
     <!-- =========================== -->
     <dependency>
@@ -127,13 +124,8 @@
       <artifactId>media-info-model</artifactId>
     </dependency>
     <dependency>
-        <groupId>com.fasterxml.jackson.core</groupId>
+        <groupId>tools.jackson.core</groupId>
         <artifactId>jackson-databind</artifactId>
-    </dependency>
-    <dependency>
-      <!-- MediaInfoServiceReader uses dozer -->
-      <groupId>com.github.dozermapper</groupId>
-      <artifactId>dozer-core</artifactId>
     </dependency>
     <dependency>
         <groupId>com.google.guava</groupId>

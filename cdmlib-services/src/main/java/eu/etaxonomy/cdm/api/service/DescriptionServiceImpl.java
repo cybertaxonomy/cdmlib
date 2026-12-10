@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -767,12 +767,9 @@ public class DescriptionServiceImpl
         return load(description.getUuid()).hasStructuredData();
     }
 
-
-    @Override
-   // @Transactional(readOnly = false)
-    public UpdateResult moveDescriptionElementsToDescription(
+    private UpdateResult moveDescriptionElementsToDescription(
             Collection<DescriptionElementBase> descriptionElements,
-            DescriptionBase targetDescription,
+            DescriptionBase<?> targetDescription,
             boolean isCopy,
             boolean setNameInSource) {
 
@@ -781,7 +778,6 @@ public class DescriptionServiceImpl
             result.setAbort();
             return result;
         }
-
 
         if (! isCopy && descriptionElements == descriptionElements.iterator().next().getInDescription().getElements()){
             //if the descriptionElements collection is the elements set of a description, put it in a separate set before to avoid concurrent modification exceptions
@@ -800,8 +796,6 @@ public class DescriptionServiceImpl
                     taxon = (Taxon) taxonDao.load(taxonDescription.getTaxon().getUuid());
                     name = taxon.getName();
                 }
-
-
             }
             DescriptionElementBase newElement = element.clone();
             if (setNameInSource) {
@@ -815,7 +809,7 @@ public class DescriptionServiceImpl
             targetDescription.addElement(newElement);
             if (! isCopy){
                 description.removeElement(element);
-                dao.saveOrUpdate(description);
+                dao.save(description);
                 result.addUpdatedObject(description);
                 result.addUpdatedObject(taxon);
 //                if (description.getElements().isEmpty()){
@@ -828,14 +822,12 @@ public class DescriptionServiceImpl
 //                    dao.delete(description);
 //
 //                }//else{
-//                    dao.saveOrUpdate(description);
+//                    dao.save(description);
 //                    result.addUpdatedObject(description);
 //                }
             }
-
-
         }
-        dao.saveOrUpdate(targetDescription);
+        dao.save(targetDescription);
         result.addUpdatedObject(targetDescription);
         if (targetDescription instanceof TaxonDescription){
             result.addUpdatedObject(((TaxonDescription)targetDescription).getTaxon());
@@ -844,30 +836,13 @@ public class DescriptionServiceImpl
         return result;
     }
 
-//    @Override
-//    @Transactional(readOnly = false)
-//    public UpdateResult moveDescriptionElementsToDescription(
-//            Set<UUID> descriptionElementUUIDs,
-//            UUID targetDescriptionUuid,
-//            boolean isCopy, boolean setNameInSource) {
-//        Set<DescriptionElementBase> descriptionElements = new HashSet<DescriptionElementBase>();
-//        for(UUID deUuid : descriptionElementUUIDs) {
-//            DescriptionElementBase element = descriptionElementDao.load(deUuid);
-//            if (element != null){
-//                descriptionElements.add(element);
-//            }
-//        }
-//        DescriptionBase targetDescription = dao.load(targetDescriptionUuid);
-//
-//        return moveDescriptionElementsToDescription(descriptionElements, targetDescription, isCopy, setNameInSource);
-//    }
-
     @Override
     @Transactional(readOnly = false)
     public UpdateResult moveDescriptionElementsToDescription(
             Set<UUID> descriptionElementUUIDs,
-            DescriptionBase targetDescription,
+            DescriptionBase<?> targetDescription,
             boolean isCopy, boolean setNameInSource) {
+
         Set<DescriptionElementBase> descriptionElements = new HashSet<>();
         for(UUID deUuid : descriptionElementUUIDs) {
             DescriptionElementBase element = descriptionElementDao.load(deUuid);
@@ -875,7 +850,7 @@ public class DescriptionServiceImpl
                 descriptionElements.add(element);
             }
         }
-        DescriptionBase newTargetDescription;
+        DescriptionBase<?> newTargetDescription;
         if (targetDescription.isPersisted()){
             newTargetDescription = dao.load(targetDescription.getUuid());
         }else{
@@ -888,7 +863,7 @@ public class DescriptionServiceImpl
                 TaxonName name = nameDao.load(((TaxonNameDescription)targetDescription).getTaxonName().getUuid());
                 newTargetDescription = TaxonNameDescription.NewInstance(name);
             }else {
-                SpecimenOrObservationBase specimen = occurrenceDao.load(((SpecimenDescription)targetDescription).getDescribedSpecimenOrObservation().getUuid());
+                SpecimenOrObservationBase<?> specimen = occurrenceDao.load(((SpecimenDescription)targetDescription).getDescribedSpecimenOrObservation().getUuid());
                 newTargetDescription = SpecimenDescription.NewInstance(specimen);
             }
 
@@ -907,6 +882,7 @@ public class DescriptionServiceImpl
             UUID targetTaxonUuid,
             String moveMessage,
             boolean isCopy, boolean setNameInSource, boolean useDefaultDescription, boolean createNewCurrentDeterminations) {
+
         Taxon targetTaxon = CdmBase.deproxy(taxonDao.load(targetTaxonUuid), Taxon.class);
         TaxonDescription targetDescription = null;
         if (useDefaultDescription && targetTaxon.hasDefaultDescription()) {
@@ -936,7 +912,7 @@ public class DescriptionServiceImpl
             DescriptionElementBase descEl = descriptionElementDao.load(deUuid);
             descriptionElements.add(descEl);
             if (createNewCurrentDeterminations && descEl instanceof IndividualsAssociation && ((IndividualsAssociation)descEl).getAssociatedSpecimenOrObservation()!= null){
-                SpecimenOrObservationBase specimen = HibernateProxyHelper.deproxy(((IndividualsAssociation)descEl).getAssociatedSpecimenOrObservation());
+                SpecimenOrObservationBase<?> specimen = HibernateProxyHelper.deproxy(((IndividualsAssociation)descEl).getAssociatedSpecimenOrObservation());
                 DeterminationEvent event = specimen.getDeterminationsForTaxonOrName(targetTaxon, targetTaxon.getName());
                 if (event != null) {
                     specimen.setPreferredDetermination(event);
@@ -1069,7 +1045,7 @@ public class DescriptionServiceImpl
     @Override
     public List<DescriptionBaseDto> loadDtosForTaxon(UUID taxonUuid) {
         String sqlSelect =  DescriptionBaseDto.getDescriptionBaseDtoForTaxonSelect();
-        Query<Object[]> query =  getSession().createQuery(sqlSelect, Object[].class);
+        SelectionQuery<Object[]> query =  getSession().createSelectionQuery(sqlSelect, Object[].class);
         query.setParameter("uuid", taxonUuid);
 
         List<Object[]> result = query.list();

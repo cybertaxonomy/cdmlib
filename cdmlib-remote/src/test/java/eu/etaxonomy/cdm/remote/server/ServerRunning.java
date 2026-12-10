@@ -17,28 +17,18 @@ import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assume;
-import org.junit.internal.AssumptionViolatedException;
-import org.junit.rules.MethodRule;
-import org.junit.runners.model.FrameworkMethod;
-import org.junit.runners.model.Statement;
-import org.springframework.http.HttpEntity;
+import org.junit.jupiter.api.Assumptions;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.ClientHttpRequest;
-import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.util.FileCopyUtils;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RequestCallback;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.ResponseExtractor;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriTemplate;
 import org.springframework.web.util.UriUtils;
 
@@ -46,27 +36,25 @@ import eu.etaxonomy.cdm.common.URI;
 
 /**
  * <p>
- * A rule that prevents integration tests from failing if the server application is not running or not accessible. If
- * the server is not running in the background all the tests here will simply be skipped because of a violated
- * assumption (showing as successful). Usage:
+ * Helper that prevents integration tests from failing if the server application is not running or not accessible. If
+ * the server is not running in the background tests can call {@link #assumeServerAvailable()} and will simply be
+ * skipped because of a violated assumption.
  * </p>
  *
- * <pre>
- * &#064;Rule public static BrokerRunning brokerIsRunning = BrokerRunning.isRunning();
+ * <pre >
+ * ServerRunning serverRunning = ServerRunning.isRunning();
  *
- * &#064;Test public void testSendAndReceive() throws Exception { // ... test using RabbitTemplate etc. }
+ * &#064;Test public void testSendAndReceive() throws Exception {
+ *     serverRunning.assumeServerAvailable();
+ *     // ...
+ * }
  * </pre>
- * <p>
- * The rule can be declared as static so that it only has to check once for all tests in the enclosing test case, but
- * there isn't a lot of overhead in making it non-static.
- * </p>
  *
- * @see Assume
- * @see AssumptionViolatedException
+ * @see Assumptions
  *
  * @author Dave Syer
  */
-public class ServerRunning implements MethodRule {
+public class ServerRunning {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -88,7 +76,7 @@ public class ServerRunning implements MethodRule {
 
     private String hostName = DEFAULT_HOST;
 
-    private RestTemplate client;
+    private RestClient client;
 
     /**
      * @return a new rule that assumes an existing running broker
@@ -120,7 +108,7 @@ public class ServerRunning implements MethodRule {
         if (!serverOnline.containsKey(port)) {
             serverOnline.put(port, true);
         }
-        client = getRestTemplate();
+        client = createRestClient();
     }
 
     /**
@@ -130,22 +118,25 @@ public class ServerRunning implements MethodRule {
         this.hostName = hostName;
     }
 
-    @Override
-    public Statement apply(final Statement base, FrameworkMethod method, Object target) {
-
-        // Check at the beginning, so this can be used as a static field
+    /**
+     * Skip the calling test if the expected online/offline state of the server is not met.
+     */
+    public void assumeServerAvailable() {
         if (assumeOnline) {
-            Assume.assumeTrue(serverOnline.get(port));
+            Assumptions.assumeTrue(serverOnline.get(port));
         } else {
-            Assume.assumeTrue(serverOffline.get(port));
+            Assumptions.assumeTrue(serverOffline.get(port));
         }
 
-        RestTemplate client = new RestTemplate();
+        RestClient probeClient = createRestClient();
         boolean followRedirects = HttpURLConnection.getFollowRedirects();
         HttpURLConnection.setFollowRedirects(false);
         boolean online = false;
         try {
-            client.getForEntity(new UriTemplate(getUrl(CONNECT_TEST_PATH)).toString(), String.class);
+            probeClient.get()
+                    .uri(new UriTemplate(getUrl(CONNECT_TEST_PATH)).toString())
+                    .retrieve()
+                    .toEntity(String.class);
             online = true;
             logger.info("Basic connectivity test passed");
         } catch (RestClientException e) {
@@ -153,35 +144,19 @@ public class ServerRunning implements MethodRule {
                     "Not executing tests because basic connectivity test failed for hostName=%s, port=%d", hostName,
                     port), e);
             if (assumeOnline) {
-                Assume.assumeNoException(e);
+                Assumptions.assumeTrue(false, e.getMessage());
             }
         } finally {
             HttpURLConnection.setFollowRedirects(followRedirects);
             if (online) {
                 serverOffline.put(port, false);
                 if (!assumeOnline) {
-                    Assume.assumeTrue(serverOffline.get(port));
+                    Assumptions.assumeTrue(serverOffline.get(port));
                 }
-
             } else {
                 serverOnline.put(port, false);
             }
         }
-
-        return new Statement() {
-
-            @Override
-            public void evaluate() throws Throwable {
-                try {
-                    postForStatus("/oauth/uncache_approvals", new LinkedMultiValueMap<String, String>());
-                    base.evaluate();
-                } finally {
-                    postForStatus("/oauth/cache_approvals", new LinkedMultiValueMap<String, String>());
-                }
-
-            }
-        };
-
     }
 
     public String getBaseUrl() {
@@ -201,8 +176,12 @@ public class ServerRunning implements MethodRule {
     public ResponseEntity<String> postForString(String path, MultiValueMap<String, String> formData) {
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(Arrays.asList(MediaType.APPLICATION_FORM_URLENCODED));
-        return client.exchange(getUrl(path), HttpMethod.POST, new HttpEntity<MultiValueMap<String, String>>(formData,
-                headers), String.class);
+        return client.post()
+                .uri(getUrl(path))
+                .headers(h -> h.addAll(headers))
+                .body(formData)
+                .retrieve()
+                .toEntity(String.class);
     }
 
     public ResponseEntity<Void> postForStatus(String path, MultiValueMap<String, String> formData) {
@@ -213,8 +192,12 @@ public class ServerRunning implements MethodRule {
         HttpHeaders actualHeaders = new HttpHeaders();
         actualHeaders.putAll(headers);
         actualHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        return client.exchange(getUrl(path), HttpMethod.POST, new HttpEntity<MultiValueMap<String, String>>(formData,
-                actualHeaders), (Class<Void>)null);
+        return client.post()
+                .uri(getUrl(path))
+                .headers(h -> h.addAll(actualHeaders))
+                .body(formData)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     public HttpHeaders postForHeaders(String path, MultiValueMap<String, String> formData) {
@@ -222,16 +205,6 @@ public class ServerRunning implements MethodRule {
     }
 
     public HttpHeaders postForHeaders(String path, MultiValueMap<String, String> formData, final HttpHeaders headers) {
-
-        RequestCallback requestCallback = new NullRequestCallback();
-        if (headers != null) {
-            requestCallback = new RequestCallback() {
-                @Override
-                public void doWithRequest(ClientHttpRequest request) throws IOException {
-                    request.getHeaders().putAll(headers);
-                }
-            };
-        }
 
         StringBuilder builder = new StringBuilder(getUrl(path));
         if (!path.contains("?")) {
@@ -246,25 +219,34 @@ public class ServerRunning implements MethodRule {
             }
         }
         builder.deleteCharAt(builder.length() - 1);
-        return client.execute(builder.toString(), HttpMethod.POST, requestCallback,
-                new ResponseExtractor<HttpHeaders>() {
-                    @Override
-                    public HttpHeaders extractData(ClientHttpResponse response) throws IOException {
-                        return response.getHeaders();
+        return client.post()
+                .uri(builder.toString())
+                .headers(h -> {
+                    if (headers != null) {
+                        h.addAll(headers);
                     }
-                });
+                })
+                .exchange((request, response) -> response.getHeaders());
     }
 
     public ResponseEntity<String> postForString(String path, HttpHeaders headers, MultiValueMap<String, String> formData) {
         HttpHeaders actualHeaders = new HttpHeaders();
         actualHeaders.putAll(headers);
-        headers.setAccept(Arrays.asList(MediaType.APPLICATION_FORM_URLENCODED));
-        return client.exchange(getUrl(path), HttpMethod.POST, new HttpEntity<MultiValueMap<String, String>>(formData,
-                headers), String.class);
+        actualHeaders.setAccept(Arrays.asList(MediaType.APPLICATION_FORM_URLENCODED));
+        return client.post()
+                .uri(getUrl(path))
+                .headers(h -> h.addAll(actualHeaders))
+                .body(formData)
+                .retrieve()
+                .toEntity(String.class);
     }
 
     public ResponseEntity<String> getForString(String path, final HttpHeaders headers) {
-        return client.exchange(getUrl(path), HttpMethod.GET, new HttpEntity<Void>((Void) null, headers), String.class);
+        return client.get()
+                .uri(getUrl(path))
+                .headers(h -> h.addAll(headers))
+                .retrieve()
+                .toEntity(String.class);
     }
 
     public ResponseEntity<String> getForString(String path) {
@@ -272,8 +254,11 @@ public class ServerRunning implements MethodRule {
     }
 
     public String getForRedirect(String path, final HttpHeaders headers) {
-        ResponseEntity<Void> response = client.exchange(getUrl(path), HttpMethod.GET, new HttpEntity<Void>((Void) null,
-                headers), Void.class);
+        ResponseEntity<Void> response = client.get()
+                .uri(getUrl(path))
+                .headers(h -> h.addAll(headers))
+                .retrieve()
+                .toBodilessEntity();
         URI location = new URI(response.getHeaders().getLocation());
         try {
             return URLDecoder.decode(location.toString(), "UTF-8");
@@ -283,60 +268,46 @@ public class ServerRunning implements MethodRule {
     }
 
     public HttpStatus getStatusCode(String path, final HttpHeaders headers) {
-        RequestCallback requestCallback = new NullRequestCallback();
-        if (headers != null) {
-            requestCallback = new RequestCallback() {
-                @Override
-                public void doWithRequest(ClientHttpRequest request) throws IOException {
-                    request.getHeaders().putAll(headers);
-                }
-            };
-        }
-        return client.execute(getUrl(path), HttpMethod.GET, requestCallback,
-                new ResponseExtractor<ResponseEntity<Void>>() {
-                    @Override
-                    public ResponseEntity<Void> extractData(ClientHttpResponse response) throws IOException {
-                        FileCopyUtils.copyToByteArray(response.getBody());
-                        return new ResponseEntity<Void>(response.getStatusCode());
+        HttpStatusCode statusCode = client.get()
+                .uri(getUrl(path))
+                .headers(h -> {
+                    if (headers != null) {
+                        h.addAll(headers);
                     }
-                }).getStatusCode();
+                })
+                .exchange((request, response) -> {
+                    FileCopyUtils.copyToByteArray(response.getBody());
+                    return response.getStatusCode();
+                });
+        return HttpStatus.valueOf(statusCode.value());
     }
 
     public HttpStatus getStatusCode(String path) {
         return getStatusCode(getUrl(path), null);
     }
 
-    public RestTemplate getRestTemplate() {
-        RestTemplate client = new RestTemplate();
-        client.setRequestFactory(new SimpleClientHttpRequestFactory() {
+    public RestClient getRestClient() {
+        return createRestClient();
+    }
+
+    private RestClient createRestClient() {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory() {
             @Override
             protected void prepareConnection(HttpURLConnection connection, String httpMethod) throws IOException {
                 super.prepareConnection(connection, httpMethod);
                 connection.setInstanceFollowRedirects(false);
             }
-        });
-        client.setErrorHandler(new ResponseErrorHandler() {
-            // Pass errors through in response entity for status code analysis
-            @Override
-            public boolean hasError(ClientHttpResponse response) throws IOException {
-                return false;
-            }
-
-            @Override
-            public void handleError(ClientHttpResponse response) throws IOException {
-            }
-        });
-        return client;
+        };
+        // Pass errors through in response entity for status code analysis
+        // (equivalent to RestTemplate + NoOpResponseErrorHandler)
+        return RestClient.builder()
+                .requestFactory(requestFactory)
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> { })
+                .build();
     }
 
     public UriBuilder buildUri(String url) {
         return UriBuilder.fromUri(url.startsWith("http:") ? url : getUrl(url));
-    }
-
-    private static final class NullRequestCallback implements RequestCallback {
-        @Override
-        public void doWithRequest(ClientHttpRequest request) throws IOException {
-        }
     }
 
     public static class UriBuilder {

@@ -8,14 +8,15 @@
  */
 package eu.etaxonomy.cdm.api.cache;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.FileNotFoundException;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.IReferenceService;
 import eu.etaxonomy.cdm.api.service.ITaxonService;
@@ -26,20 +27,20 @@ import eu.etaxonomy.cdm.model.name.TaxonNameFactory;
 import eu.etaxonomy.cdm.model.reference.Reference;
 import eu.etaxonomy.cdm.model.reference.ReferenceFactory;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesSpringIntegrationTest;
 
-@Ignore
-public class CdmPermanentCacheBaseTest extends CdmIntegrationTest {
+@Disabled
+public class CdmPermanentCacheBaseTest extends CdmServicesSpringIntegrationTest {
 
 	private static final Logger logger = LogManager.getLogger();
 
-	@SpringBeanByType
+	@Autowired
 	private CdmPermanentCacheBase cdmCacherBase;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
 	@Test
@@ -47,11 +48,11 @@ public class CdmPermanentCacheBaseTest extends CdmIntegrationTest {
 		Language defaultLanguage = Language.getDefaultLanguage();
 
 		Language defaultLanguageInCache = (Language)cdmCacherBase.getFromCache(defaultLanguage.getUuid());
-		Assert.assertEquals("Loaded Language Term should match Language Term in Cache",defaultLanguage,defaultLanguageInCache);
+		assertEquals(defaultLanguage, defaultLanguageInCache, "Loaded Language Term should match Language Term in Cache");
 
 		Language language = Language.getLanguageFromUuid(Language.uuidFrench);
 		Language languageInCache = (Language)cdmCacherBase.getFromCache(language.getUuid());
-		Assert.assertEquals("Loaded Language Term should match Language Term in Cache",language,languageInCache);
+		assertEquals(language, languageInCache, "Loaded Language Term should match Language Term in Cache");
 
 		// Following test is just to make sure no exception is raised when saving a taxon corresponding
 		// to a taxon name with no name cache to begin with

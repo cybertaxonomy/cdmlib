@@ -8,7 +8,7 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.statistics;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -24,11 +24,10 @@ import java.util.UUID;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.description.CommonTaxonName;
@@ -55,16 +54,15 @@ import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.persistence.dao.statistics.IStatisticsDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.IClassificationDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
-import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonNodeDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 public class StatisticsDaoHibernateImplTest
-        extends CdmTransactionalIntegrationTest {
+        extends CdmTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
-	@SpringBeanByType
+	@Autowired
 	private IStatisticsDao statisticsDao;
 
 	@SuppressWarnings("unused")
@@ -112,7 +110,7 @@ public class StatisticsDaoHibernateImplTest
 	// ------------------ variables for CLASSIFICATIONS -----------------------
 
 	// int[] anArray = new int[NO_OF_CLASSIFICATIONS];
-	private static List<Long> no_of_all_taxa_c = new ArrayList<Long>(
+	private static List<Long> no_of_all_taxa_c = new ArrayList<>(
 			Collections.nCopies(NO_OF_CLASSIFICATIONS, Long.valueOf(0)));
 	private static List<Long> no_of_accepted_taxa_c = new ArrayList<>(
 			Collections.nCopies(NO_OF_CLASSIFICATIONS, Long.valueOf(0)));
@@ -130,10 +128,10 @@ public class StatisticsDaoHibernateImplTest
 
 	// ........................... constant map ..........................
 
-	private static final Map<String, List<Long>> typeCountMap_CLASSIFICATION = new HashMap<String, List<Long>>() {
+	private static final Map<String, List<Long>> typeCountMap_CLASSIFICATION = new HashMap<>() {
 		{
 			put("CLASSIFICATION",
-					new ArrayList<Long>(Arrays.asList((Long) null, null, null)));
+					new ArrayList<>(Arrays.asList((Long) null, null, null)));
 			put("ALL_TAXA", no_of_all_taxa_c);
 			put("ACCEPTED_TAXA", no_of_accepted_taxa_c);
 			put("SYNONYMS", no_of_synonyms_c);
@@ -147,23 +145,20 @@ public class StatisticsDaoHibernateImplTest
 
 	// ****************** services: ************************
 
-	@SpringBeanByType
+	@Autowired
 	private IStatisticsDao service;
-	@SpringBeanByType
+	@Autowired
 	private IClassificationDao classificationDao;
-	@SpringBeanByType
+	@Autowired
 	private ITaxonDao taxonDao;
-	@SpringBeanByType
+	@Autowired
 	private IReferenceDao referenceDao;
-	@SpringBeanByType
+	@Autowired
 	private IDescriptionDao descriptionDao;
-	@SpringBeanByType
+	@Autowired
 	private IDescriptionElementDao descriptionElementDao;
-	@SpringBeanByType
-	private ITaxonNodeDao taxonNodeDao;
 
-
-	@Before
+	@BeforeEach
 	public void setUp() {
 		// nodeUuid =UUID.fromString("46cd7e78-f7d5-4c31-937b-2bc5074618c4");
 		nodeUuid = UUID.fromString("0b5846e5-b8d2-4ca9-ac51-099286ea4adc");
@@ -171,19 +166,19 @@ public class StatisticsDaoHibernateImplTest
 		AuditEventContextHolder.clearContext();
 	}
 
-	@After
+	@AfterEach
 	public void tearDown() {
 		AuditEventContextHolder.clearContext();
 	}
 
 	@Test
-	@DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+	@CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
 	public void testGetAllChildNodes() {
 		List<UUID> result;
 		createDataSet();
 		for (Classification classification : classifications) {
 			TaxonNode root;
-			root= createTaxTree(classification);
+			root = createTaxTree(classification);
 
 			result=statisticsDao.getAllChildNodeIds(root.getUuid());
 		    logger.debug("classification "+ classification.getName()+": ");
@@ -329,7 +324,6 @@ public class StatisticsDaoHibernateImplTest
 					// taxon.add(specimen);
 
 					no_of_descriptive_source_references += descriptiveElementsPerTaxon + 2 + 1;
-
 				}
 
 				// add taxon to classification
@@ -400,13 +394,9 @@ public class StatisticsDaoHibernateImplTest
 					// classifications:
 					secondClassificationForTaxonFlag = true;
 					sharedClassification++;
-					classificationDao.saveOrUpdate(classifications
-							.get(classiCounter + 1));
 				}
 
 				taxonDao.save(taxon);
-				classificationDao.saveOrUpdate(classifications
-						.get(classiCounter));
 
 				// count the data created with this taxon:
 				int c = classiCounter;
@@ -511,24 +501,24 @@ public class StatisticsDaoHibernateImplTest
 	private TaxonNode createTaxTree(Classification classification) {
 		Random rand = new Random();
 
-			Set<TaxonNode> nodes = classification.getAllNodes();
-			ArrayList<TaxonNode> children = new ArrayList<>();
-			TaxonNode parent = nodes.iterator().next();
+		Set<TaxonNode> nodes = classification.getAllNodes();
+		ArrayList<TaxonNode> children = new ArrayList<>();
+		TaxonNode parent = nodes.iterator().next();
 
-			TaxonNode root = parent;
-			nodes.remove(parent);
-			while (!nodes.isEmpty()) {
-				int n = rand.nextInt(2) + 1;
-				for (int i = 1; i <= n && !(nodes.isEmpty()); i++) {
-					TaxonNode nextNode = nodes.iterator().next();
-					nextNode = parent.addChildNode(nextNode, null, null);
-					children.add(nextNode);
-					nodes.remove(nextNode);
-				}
-
-				parent = children.get(0);
-				children.remove(0);
+		TaxonNode root = parent;
+		nodes.remove(parent);
+		while (!nodes.isEmpty()) {
+			int n = rand.nextInt(2) + 1;
+			for (int i = 1; i <= n && !(nodes.isEmpty()); i++) {
+				TaxonNode nextNode = nodes.iterator().next();
+				nextNode = parent.addChildNode(nextNode, null, null);
+				children.add(nextNode);
+				nodes.remove(nextNode);
 			}
+
+			parent = children.get(0);
+			children.remove(0);
+		}
 
 		return root;
 	}

@@ -8,8 +8,9 @@
 */
 package eu.etaxonomy.cdm.api.service.taxonGraph;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.List;
@@ -19,14 +20,11 @@ import org.hibernate.SessionFactory;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
 import org.hibernate.internal.SessionFactoryImpl;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.application.IRunAs;
 import eu.etaxonomy.cdm.api.application.RunAsAdmin;
@@ -46,8 +44,8 @@ import eu.etaxonomy.cdm.persistence.dao.taxonGraph.ITaxonGraphDao;
 import eu.etaxonomy.cdm.persistence.dao.taxonGraph.TaxonGraphException;
 import eu.etaxonomy.cdm.persistence.dto.TaxonGraphEdgeDTO;
 import eu.etaxonomy.cdm.persistence.hibernate.TaxonGraphHibernateListener;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTestWithSecurity;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTestWithSecurity;
 
 /**
  * Tests the business logic of {@link TaxonGraphBeforeTransactionCompleteProcess}.
@@ -55,24 +53,24 @@ import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
  * @author a.kohlbecker
  * @since Oct 1, 2018
  */
-public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegrationTestWithSecurity {
+public class TaxonGraphHibernateListenerTest extends CdmServicesTransactionalSpringIntegrationTestWithSecurity {
 
-    @SpringBeanByType
+    @Autowired
     protected ITaxonGraphDao taxonGraphDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNameDao nameDao;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private IPreferenceDao prefDao;
 
-    @SpringBeanByName
+    @Autowired
     private AuthenticationProvider runAsAuthenticationProvider;
 
-    @SpringBeanByType
+    @Autowired
     private SessionFactory sessionFactory;
 
     private static boolean isRegistered;
@@ -101,7 +99,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
 
     private static TaxonGraphHibernateListener taxonGraphHibernateListener = new TaxonGraphHibernateListener();
 
-    @Before
+    @BeforeEach
     public void registerListener() throws NoSuchMethodException, SecurityException {
 
         if (!TaxonGraphHibernateListenerTest.isRegistered) {
@@ -117,7 +115,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
                 new Object[] { new RunAsAdmin(runAsAuthenticationProvider), prefDao}, new Class[] { IRunAs.class, IPreferenceDao.class} );
     }
 
-    @After
+    @AfterEach
     public void inactivateListener() {
         taxonGraphHibernateListener.unRegisterProcessClass(TaxonGraphBeforeTransactionCompleteProcess.class);
     }
@@ -129,7 +127,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testNewTaxonName() throws TaxonGraphException {
 
         try {
@@ -145,11 +143,11 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             commitAndStartNewTransaction();
 
             n_t_argentinensis = nameDao.load(n_t_argentinensis.getUuid());
-            Assert.assertTrue("a taxon should have been created", n_t_argentinensis.getTaxa().size() > 0);
+            assertTrue(n_t_argentinensis.getTaxa().size() > 0, "a taxon should have been created");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_t_argentinensis, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edges.size());
-            Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+            assertEquals(1, edges.size());
+            assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
 
         } finally {
             rollback();
@@ -160,7 +158,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * Test for TaxonGraphException when TaxonName.nomenclaturalSource == null
      */
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testNewTaxonNameMissingNomRef1() {
 
         TaxonGraphBeforeTransactionCompleteProcess.setFailOnMissingNomRef(true);
@@ -191,7 +189,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * Test for TaxonGraphException when TaxonName.nomenclaturalSource.citation == null
      */
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testNewTaxonNameMissingNomRef2() {
 
         TaxonGraphBeforeTransactionCompleteProcess.setFailOnMissingNomRef(true);
@@ -223,9 +221,8 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
         }
     }
 
-
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testNewGenusName() throws TaxonGraphException {
 
         try {
@@ -241,11 +238,11 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             commitAndStartNewTransaction();
 
             n_phacus = nameDao.load(n_phacus.getUuid());
-            Assert.assertTrue("a taxon should have been created", n_phacus.getTaxa().size() > 0);
+            assertTrue(n_phacus.getTaxa().size() > 0, "a taxon should have been created");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_phacus_s), n_phacus, true);
-            Assert.assertEquals(1, edges.size());
-            Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+            assertEquals(1, edges.size());
+            assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
 
         } finally {
             rollback();
@@ -257,7 +254,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * but modifying the citation of the source indirectly via setNomenclaturalReference()
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeNomRef() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -269,15 +266,15 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             // printDataSet(System.err,"TaxonRelationship");
             TaxonName n_trachelomonas_a = nameDao.load(uuid_n_trachelomonas_a);
             n_trachelomonas_a.setNomenclaturalReference(refX);
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edges.size());
-            Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+            assertEquals(1, edges.size());
+            assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
         } finally {
             rollback();
         }
@@ -287,7 +284,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * Test swapping the nomenclaturalSource.ctation from name A and name B
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testSwapNomenclaturalSourceCitation() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -298,19 +295,19 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             Reference ref_ts = n_trachelomonas_s.getNomenclaturalSource().getCitation();
             n_trachelomonas_a.getNomenclaturalSource().setCitation(ref_ts);
             n_trachelomonas_s.getNomenclaturalSource().setCitation(ref_ta);
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
             // printDataSet(System.err,"TaxonRelationship");
 
             List<TaxonGraphEdgeDTO> edgesFrom_ta = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edgesFrom_ta.size());
-            Assert.assertEquals(ref_ts.getUuid(), edgesFrom_ta.get(0).getCitationUuid());
+            assertEquals(1, edgesFrom_ta.size());
+            assertEquals(ref_ts.getUuid(), edgesFrom_ta.get(0).getCitationUuid());
 
             List<TaxonGraphEdgeDTO> edgesFrom_ts = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_s),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edgesFrom_ts.size());
-            Assert.assertEquals(ref_ta.getUuid(), edgesFrom_ts.get(0).getCitationUuid());
+            assertEquals(1, edgesFrom_ts.size());
+            assertEquals(ref_ta.getUuid(), edgesFrom_ts.get(0).getCitationUuid());
         } finally {
             rollback();
         }
@@ -320,7 +317,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * Test swapping the nomenclaturalSource from name A and name B
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testSwapNomenclaturalSource() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -331,15 +328,15 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             NomenclaturalSource nomSource_ts = n_trachelomonas_s.getNomenclaturalSource();
             NomenclaturalSource nomSource_ts_clone = nomSource_ts.clone();
             NomenclaturalSource nomSource_ta_clone = nomSource_ta.clone();
-            assertEquals("cloning must not alter the citation", nomSource_ta.getCitation(), nomSource_ta_clone.getCitation());
-            assertEquals("cloning must not alter the citation", nomSource_ts.getCitation(), nomSource_ts_clone.getCitation());
+            assertEquals(nomSource_ta.getCitation(), nomSource_ta_clone.getCitation(), "cloning must not alter the citation");
+            assertEquals(nomSource_ts.getCitation(), nomSource_ts_clone.getCitation(), "cloning must not alter the citation");
             n_trachelomonas_a.setNomenclaturalSource(nomSource_ts_clone);
             n_trachelomonas_s.setNomenclaturalSource(nomSource_ta_clone);
-            assertEquals("nomref should be set to the cloned one", nomSource_ts_clone.getCitation().getUuid(), n_trachelomonas_a.getNomenclaturalReference().getUuid());
-            assertEquals("nomref should be set to the cloned one", nomSource_ta_clone.getCitation().getUuid(), n_trachelomonas_s.getNomenclaturalReference().getUuid());
-            assertEquals("nomref was not swapped as expected", n_trachelomonas_a.getNomenclaturalReference(), nomSource_ts.getCitation());
-            assertEquals("nomref was not swapped as expected", n_trachelomonas_s.getNomenclaturalReference(), nomSource_ta.getCitation());
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            assertEquals(nomSource_ts_clone.getCitation().getUuid(), n_trachelomonas_a.getNomenclaturalReference().getUuid(), "nomref should be set to the cloned one");
+            assertEquals(nomSource_ta_clone.getCitation().getUuid(), n_trachelomonas_s.getNomenclaturalReference().getUuid(), "nomref should be set to the cloned one");
+            assertEquals(n_trachelomonas_a.getNomenclaturalReference(), nomSource_ts.getCitation(), "nomref was not swapped as expected");
+            assertEquals(n_trachelomonas_s.getNomenclaturalReference(), nomSource_ta.getCitation(), "nomref was not swapped as expected");
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
             //printDataSet(System.err,"TaxonRelationship");
 
@@ -350,13 +347,13 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
 
             List<TaxonGraphEdgeDTO> edgesFrom_ta = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edgesFrom_ta.size());
-            Assert.assertEquals(nomSource_ts.getCitation().getUuid(), edgesFrom_ta.get(0).getCitationUuid());
+            assertEquals(1, edgesFrom_ta.size());
+            assertEquals(nomSource_ts.getCitation().getUuid(), edgesFrom_ta.get(0).getCitationUuid());
 
             List<TaxonGraphEdgeDTO> edgesFrom_ts = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_s),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edgesFrom_ts.size());
-            Assert.assertEquals(nomSource_ta.getCitation().getUuid(), edgesFrom_ts.get(0).getCitationUuid());
+            assertEquals(1, edgesFrom_ts.size());
+            assertEquals(nomSource_ta.getCitation().getUuid(), edgesFrom_ts.get(0).getCitationUuid());
         } finally {
             rollback();
         }
@@ -367,7 +364,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * but modifying the citation of the source directly
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeNomenclaturalSource() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -379,27 +376,26 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             // printDataSet(System.err,"TaxonRelationship");
             TaxonName n_trachelomonas_a = nameDao.load(uuid_n_trachelomonas_a);
             n_trachelomonas_a.getNomenclaturalSource().setCitation(refX);
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(1, edges.size());
-            Assert.assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
+            assertEquals(1, edges.size());
+            assertEquals(refX.getUuid(), edges.get(0).getCitationUuid());
         } finally {
             rollback();
         }
     }
-
 
     /**
      * Exactly the same as {@link #testRemoveNomenclaturalSource()}
      * but removing the citation of the source indirectly via setNomenclaturalReference()
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testRemoveNomRef() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -407,14 +403,14 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             // printDataSet(System.err,"TaxonRelationship");
             TaxonName n_trachelomonas_a = nameDao.load(uuid_n_trachelomonas_a);
             n_trachelomonas_a.setNomenclaturalReference(null);
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(0, edges.size());
+            assertEquals(0, edges.size());
         } finally {
             rollback();
         }
@@ -425,7 +421,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
      * but removing the citation of the source directly
      */
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testRemoveNomenclaturalSource() throws TaxonGraphException{
         try {
             setUuidPref();
@@ -433,21 +429,21 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             // printDataSet(System.err,"TaxonRelationship");
             TaxonName n_trachelomonas_a = nameDao.load(uuid_n_trachelomonas_a);
             n_trachelomonas_a.getNomenclaturalSource().setCitation(null);
-            // !!!! >>>> nameDao.saveOrUpdate(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
+            // !!!! >>>> nameDao.save(n_trachelomonas_a); <<<< no save or update here, testing with pure session flush!!! This must never be changed
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_a),
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals(0, edges.size());
+            assertEquals(0, edges.size());
         } finally {
             rollback();
         }
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeRank() throws TaxonGraphException {
 
         try {
@@ -457,18 +453,16 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d,
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1,
-                    edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
 
             n_trachelomonas_o_var_d.setRank(Rank.SPECIES());
-            nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("The edge to Trachelomonas should still exist", 1, edges.size());
+            assertEquals(1, edges.size(), "The edge to Trachelomonas should still exist");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-            Assert.assertEquals("The edge to Trachelomonas oviformis should have been deleted", 0, edges.size());
+            assertEquals(0, edges.size(), "The edge to Trachelomonas oviformis should have been deleted");
 
         } finally {
             rollback();
@@ -476,7 +470,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeGenus() throws TaxonGraphException {
 
         try {
@@ -486,24 +480,22 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d,
                     nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1,
-                    edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected", 1, edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected");
             edges = taxonGraphDao.edges(null, nameDao.load(uuid_n_euglena), true);
-            Assert.assertEquals("No edges to 'Euglena' expected", 0, edges.size());
+            assertEquals(0, edges.size(), "No edges to 'Euglena' expected");
 
             n_trachelomonas_o_var_d.setGenusOrUninomial("Euglena");
-            nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("The edge to Trachelomonas should have been deleted", 0, edges.size());
+            assertEquals(0, edges.size(), "The edge to Trachelomonas should have been deleted");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-            Assert.assertEquals("The edge to 'Trachelomonas oviformis' should have been deleted", 0, edges.size());
+            assertEquals(0, edges.size(), "The edge to 'Trachelomonas oviformis' should have been deleted");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_euglena), true);
-            Assert.assertEquals("The edge to 'Euglena' should have been created", 1, edges.size());
+            assertEquals(1, edges.size(), "The edge to 'Euglena' should have been created");
 
         } finally {
             rollback();
@@ -511,7 +503,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeSpecificEpithet_of_InfraSpecific() throws TaxonGraphException {
 
         try {
@@ -520,21 +512,20 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
             TaxonName n_trachelomonas_o_var_d = nameDao.load(uuid_n_trachelomonas_o_var_d);
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected", 1, edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas' expected");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected", 1, edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected");
 
             n_trachelomonas_o_var_d.setSpecificEpithet("alabamensis");
-            nameDao.saveOrUpdate(n_trachelomonas_o_var_d);
             commitAndStartNewTransaction();
 
             // printDataSet(System.err,"TaxonRelationship");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("The edge to Trachelomonas should still exist", 1, edges.size());
+            assertEquals(1, edges.size(), "The edge to Trachelomonas should still exist");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_o), true);
-            Assert.assertEquals("The edge to Trachelomonas oviformis should have been deleted", 0, edges.size());
+            assertEquals(0, edges.size(), "The edge to Trachelomonas oviformis should have been deleted");
             edges = taxonGraphDao.edges(n_trachelomonas_o_var_d, nameDao.load(uuid_n_trachelomonas_a), true);
-            Assert.assertEquals("The edge to Trachelomonas alabamensis should have been created", 1, edges.size());
+            assertEquals(1, edges.size(), "The edge to Trachelomonas alabamensis should have been created");
 
         } finally {
             rollback();
@@ -542,7 +533,7 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "TaxonGraphTest.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonGraphTest.xml")
     public void testChangeSpecificEpithet_of_Species() throws TaxonGraphException {
 
         try {
@@ -552,26 +543,22 @@ public class TaxonGraphHibernateListenerTest extends CdmTransactionalIntegration
 
             List<TaxonGraphEdgeDTO> edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_o_var_d),
                     n_trachelomonas_o, true);
-            Assert.assertEquals(
-                    "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected", 1,
-                    edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis var. duplex' to 'Trachelomonas oviformis' expected");
             edges = taxonGraphDao.edges(n_trachelomonas_o, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("One edge from 'Trachelomonas oviformis' to 'Trachelomonas' expected", 1, edges.size());
+            assertEquals(1, edges.size(), "One edge from 'Trachelomonas oviformis' to 'Trachelomonas' expected");
 
             n_trachelomonas_o.setSpecificEpithet("robusta");
-            nameDao.saveOrUpdate(n_trachelomonas_o);
             commitAndStartNewTransaction();
+
             n_trachelomonas_o = nameDao.load(n_trachelomonas_o.getUuid());
 
             // printDataSet(System.err,"TaxonRelationship");
             edges = taxonGraphDao.edges(n_trachelomonas_o, nameDao.load(uuid_n_trachelomonas), true);
-            Assert.assertEquals("The edge to Trachelomonas should still exist", 1, edges.size());
+            assertEquals(1, edges.size(), "The edge to Trachelomonas should still exist");
             edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_o_var_d), n_trachelomonas_o, true);
-            Assert.assertEquals("The edge from 'Trachelomonas oviformis var. duplex' should have been deleted", 0,
-                    edges.size());
+            assertEquals(0, edges.size(), "The edge from 'Trachelomonas oviformis var. duplex' should have been deleted");
             edges = taxonGraphDao.edges(nameDao.load(uuid_n_trachelomonas_r_s), n_trachelomonas_o, true);
-            Assert.assertEquals("The edge to 'Trachelomonas robusta var. sparsiornata' should have been created", 1,
-                    edges.size());
+            assertEquals(1, edges.size(), "The edge to 'Trachelomonas robusta var. sparsiornata' should have been created");
 
         } finally {
             rollback();

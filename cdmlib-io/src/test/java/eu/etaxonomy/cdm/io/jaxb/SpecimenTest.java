@@ -8,14 +8,14 @@
 */
 package eu.etaxonomy.cdm.io.jaxb;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStreamReader;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.common.URI;
 import eu.etaxonomy.cdm.model.agent.Institution;
@@ -32,51 +32,51 @@ import eu.etaxonomy.cdm.model.term.DefinedTerm;
 
 public class SpecimenTest {
 
-	    private String resource = "/eu/etaxonomy/cdm/io/jaxb/SpecimenTest.xml";
+    private String resource = "/eu/etaxonomy/cdm/io/jaxb/SpecimenTest.xml";
 
-	    @Test
-	    public void testUnmarshalSpecimen() throws Exception {
-	        CdmDocumentBuilder cdmDocumentBuilder = new CdmDocumentBuilder();
-	        URI uri = new URI(URIEncoder.encode(this.getClass().getResource(resource).toString()));
-	        DataSet dataSet = cdmDocumentBuilder.unmarshal(DataSet.class, new InputStreamReader(this.getClass().getResourceAsStream(resource)),uri.toString());
+    @Test
+    public void testUnmarshalSpecimen() throws Exception {
+        CdmDocumentBuilder cdmDocumentBuilder = new CdmDocumentBuilder();
+        URI uri = new URI(URIEncoder.encode(this.getClass().getResource(resource).toString()));
+        DataSet dataSet = cdmDocumentBuilder.unmarshal(DataSet.class, new InputStreamReader(this.getClass().getResourceAsStream(resource)),uri.toString());
 //	        List<SpecimenOrObservationBase> occurrences = dataSet.getOccurrences();
 
-			DerivedUnit specimen = (DerivedUnit)dataSet.getOccurrences().get(0);
-			assertNotNull("Specimen must not be null",specimen);
+		DerivedUnit specimen = (DerivedUnit)dataSet.getOccurrences().get(0);
+		assertNotNull(specimen, "Specimen must not be null");
 
-			Institution institution = (Institution)dataSet.getAgents().get(0);
-			assertNotNull("Institution must not be null",institution);
-			Person person = (Person)dataSet.getAgents().get(1);
-			assertNotNull("Person must not be null", person);
-			Taxon taxon = (Taxon)dataSet.getTaxonBases().get(0);
-			assertNotNull("Taxon must not be null",taxon);
-			TaxonName name = dataSet.getTaxonomicNames().get(0);
-			assertNotNull("TaxonName must not be null",name);
-			DefinedTerm sex = (DefinedTerm)dataSet.getTerms().get(1);
+		Institution institution = (Institution)dataSet.getAgents().get(0);
+		assertNotNull(institution, "Institution must not be null");
+		Person person = (Person)dataSet.getAgents().get(1);
+		assertNotNull(person, "Person must not be null");
+		Taxon taxon = (Taxon)dataSet.getTaxonBases().get(0);
+		assertNotNull(taxon, "Taxon must not be null");
+		TaxonName name = dataSet.getTaxonomicNames().get(0);
+		assertNotNull(name, "TaxonName must not be null");
+		DefinedTerm sex = (DefinedTerm)dataSet.getTerms().get(1);
 
-			Collection collection = dataSet.getCollections().get(0);
-			assertNotNull("Collection must not be null", collection);
+		Collection collection = dataSet.getCollections().get(0);
+		assertNotNull(collection, "Collection must not be null");
 
-			FieldUnit fieldUnit = (FieldUnit)dataSet.getOccurrences().get(1);
-			assertNotNull("FieldUnit must not be null", fieldUnit);
-			assertEquals("Specimen.collection must equal Collection",collection, specimen.getCollection());
-			assertEquals("Collection.institute must equal Institution",institution,collection.getInstitute());
+		FieldUnit fieldUnit = (FieldUnit)dataSet.getOccurrences().get(1);
+		assertNotNull(fieldUnit, "FieldUnit must not be null");
+		assertEquals(collection, specimen.getCollection(), "Specimen.collection must equal Collection");
+		assertEquals(institution, collection.getInstitute(), "Collection.institute must equal Institution");
 
-			assertEquals("Sex must equal Specimen.sex",sex,specimen.getSex());
+		assertEquals(sex, specimen.getSex(), "Sex must equal Specimen.sex");
 
-			assertNotNull("Specimen.determinations must not be null",specimen.getDeterminations());
-			assertFalse("Specimen.determinations must not be empty",specimen.getDeterminations().isEmpty());
-			DeterminationEvent determination = specimen.getDeterminations().iterator().next();
-			assertEquals("Person must equal Determination.actor",person,determination.getActor());
+		assertNotNull(specimen.getDeterminations(), "Specimen.determinations must not be null");
+		assertFalse(specimen.getDeterminations().isEmpty(), "Specimen.determinations must not be empty");
+		DeterminationEvent determination = specimen.getDeterminations().iterator().next();
+		assertEquals(person, determination.getActor(), "Person must equal Determination.actor");
 
-			GatheringEvent gatheringEvent = (GatheringEvent)dataSet.getEventBases().get(0);
-			assertNotNull("GatheringEvent must not be null",gatheringEvent);
+		GatheringEvent gatheringEvent = (GatheringEvent)dataSet.getEventBases().get(0);
+		assertNotNull(gatheringEvent, "GatheringEvent must not be null");
 
-			DerivationEvent derivationEvent = (DerivationEvent)dataSet.getEventBases().get(1);
-			assertNotNull("DerivationEvent must not be null",derivationEvent);
+		DerivationEvent derivationEvent = (DerivationEvent)dataSet.getEventBases().get(1);
+		assertNotNull(derivationEvent, "DerivationEvent must not be null");
 
-			assertEquals("GatheringEvent must be equal to FieldUnit.getGatheringEvent()",gatheringEvent, fieldUnit.getGatheringEvent());
-			assertTrue("DerivationEvent.derivatives must contain Specimen",derivationEvent.getDerivatives().contains(specimen));
-			assertEquals("DerivationEvent must equal Specimen.derivedFrom",derivationEvent,specimen.getDerivedFrom());
-	    }
+		assertEquals(gatheringEvent, fieldUnit.getGatheringEvent(), "GatheringEvent must be equal to FieldUnit.getGatheringEvent()");
+		assertTrue(derivationEvent.getDerivatives().contains(specimen), "DerivationEvent.derivatives must contain Specimen");
+		assertEquals(derivationEvent, specimen.getDerivedFrom(), "DerivationEvent must equal Specimen.derivedFrom");
+    }
 }

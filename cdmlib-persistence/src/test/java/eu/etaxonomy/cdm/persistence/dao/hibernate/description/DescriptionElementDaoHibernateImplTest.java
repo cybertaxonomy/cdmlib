@@ -8,18 +8,18 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.description;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.FileNotFoundException;
 import java.util.Map;
 import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.ExpectedDataSet;
-import org.unitils.dbunit.datasetfactory.impl.MultiSchemaXmlDataSetFactory;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.common.LanguageString;
@@ -29,19 +29,18 @@ import eu.etaxonomy.cdm.model.description.State;
 import eu.etaxonomy.cdm.model.description.StateData;
 import eu.etaxonomy.cdm.model.description.TextData;
 import eu.etaxonomy.cdm.model.term.DefinedTerm;
-import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionDao;
 import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionElementDao;
-import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
 import eu.etaxonomy.cdm.persistence.dao.term.IDefinedTermDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmExpectedDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 25.11.2010
  */
 public class DescriptionElementDaoHibernateImplTest
-        extends CdmTransactionalIntegrationTest {
+        extends CdmTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -50,23 +49,14 @@ public class DescriptionElementDaoHibernateImplTest
 
     private final boolean printDatasets = false;
 
-    @SpringBeanByType
+    @Autowired
 	private IDescriptionElementDao descriptionElementDao;
 
-	@SpringBeanByType
-    private IDescriptionDao descriptionDao;
-
-	@SpringBeanByType
+	@Autowired
 	private IDefinedTermDao termDao;
-
-	@SpringBeanByType
-	private ITaxonDao taxonDao;
 
 // ***************************** TESTS ************************************/
 
-	/**
-	 * Test method for {@link eu.etaxonomy.cdm.persistence.dao.hibernate.description.DescriptionElementDaoImpl#countMedia(eu.etaxonomy.cdm.model.description.DescriptionElementBase)}.
-	 */
 	@Test
 	public void testCountMedia() {
 		logger.warn("testCountMedia not yet implemented");
@@ -76,15 +66,15 @@ public class DescriptionElementDaoHibernateImplTest
 	 * See #2114
 	 */
 	@Test
-	@DataSet // (value="DescriptionElementDaoHibernateImplTest.xml")
+	@CdmDataSet // (value="DescriptionElementDaoHibernateImplTest.xml")
 	public void testRetrieveMultiLanguageString(){
 //		int count = descriptionElementDao.count(TextData.class);
-//		Assert.assertTrue("There must exist TextData", count > 0);
+//		assertTrue(count > 0, "There must exist TextData");
 
 		//test read
 		TextData textDataTwo = (TextData)descriptionElementDao.findByUuid(uuidDobuleTextData);
-		Assert.assertEquals("There should be exactly 2 languageText in the multilanguageText", 2, textDataTwo.size());
-		Assert.assertTrue("One language should be English", textDataTwo.containsKey(Language.ENGLISH()));
+		assertEquals(2, textDataTwo.size(), "There should be exactly 2 languageText in the multilanguageText");
+		assertTrue(textDataTwo.containsKey(Language.ENGLISH()), "One language should be English");
 		Language eng = Language.ENGLISH();
 //		System.out.println("English: " + eng.getLabel() + "("+ eng.getId() + ", " + eng.getUuid() + ")");
 //
@@ -96,36 +86,35 @@ public class DescriptionElementDaoHibernateImplTest
 //		boolean contains = multiLangText.keySet().contains(eng);
 //		String et = doubleLanguageTextData.getText(eng);
 		LanguageString englishText = textDataTwo.getLanguageText(eng);
-		Assert.assertNotNull("English text should exist", englishText);
-		Assert.assertEquals("The English text should be correct", "Praesent vitae turpis vitae sapien sodales sagittis.", englishText.getText());
+		assertNotNull(englishText, "English text should exist");
+		assertEquals("Praesent vitae turpis vitae sapien sodales sagittis.", englishText.getText(), "The English text should be correct");
 		LanguageString czechText = textDataTwo.getLanguageText(Language.CZECH());
-		Assert.assertNotNull("Czech", czechText);
-		Assert.assertEquals("The Czech text should be correct", "A Czech translation for Praesent ...", czechText.getText());
+		assertNotNull(czechText, "Czech");
+		assertEquals("A Czech translation for Praesent ...", czechText.getText(), "The Czech text should be correct");
 	}
 
 	/**
 	 * See #2114
 	 */
 	@Test
-	@DataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
-	@ExpectedDataSet
+	@CdmDataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
+	@CdmExpectedDataSet
 	public void testPersistMultiLanguageString(){
 
 		//test write
 		TextData singleLanguageTextData = (TextData)descriptionElementDao.findByUuid(uuidSingleTextData);
 		Map<Language, LanguageString> multiLangText = singleLanguageTextData.getMultilanguageText();
-		Assert.assertEquals("There should be exactly 1 languageText in the multilanguageText", 1, multiLangText.size());
-		Assert.assertTrue("The language should be English", multiLangText.containsKey(Language.ENGLISH()));
+		assertEquals(1, multiLangText.size(), "There should be exactly 1 languageText in the multilanguageText");
+		assertTrue(multiLangText.containsKey(Language.ENGLISH()), "The language should be English");
 		singleLanguageTextData.putText(Language.GERMAN(), "Ein test auf deutsch");
-		Assert.assertEquals("There should be exactly 2 languageText in the multilanguageText", 2, singleLanguageTextData.size());
+		assertEquals(2, singleLanguageTextData.size(), "There should be exactly 2 languageText in the multilanguageText");
 		String germanText = singleLanguageTextData.getText(Language.GERMAN());
-		Assert.assertNotNull("German text should exist", germanText);
+		assertNotNull(germanText, "German text should exist");
 
 		LanguageString germanLanguageText = singleLanguageTextData.getLanguageText(Language.GERMAN());
-		Assert.assertNotNull("German language text should exist", germanLanguageText);
+		assertNotNull(germanLanguageText, "German language text should exist");
 
 		singleLanguageTextData.putText(Language.ENGLISH(), singleLanguageTextData.getText(Language.ENGLISH()));
-		descriptionElementDao.saveOrUpdate(singleLanguageTextData);
 
 		setComplete(); endTransaction();
 		try {if (printDatasets){printDataSet(System.out, new String[]{"LanguageString", "DescriptionElementBase", "DESCRIPTIONELEMENTBASE_LANGUAGESTRING"});}
@@ -136,18 +125,17 @@ public class DescriptionElementDaoHibernateImplTest
 	 * See #2114
 	 */
 	@Test
-	@DataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
-	@ExpectedDataSet
+	@CdmDataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
+	@CdmExpectedDataSet
 	public void testChangeLanguageString(){
 
 		//test write
 		TextData singleLanguageTextData = (TextData)descriptionElementDao.findByUuid(uuidSingleTextData);
 		Map<Language, LanguageString> multiLangText = singleLanguageTextData.getMultilanguageText();
-		Assert.assertEquals("There should be exactly 1 languageText in the multilanguageText", 1, multiLangText.size());
-		Assert.assertTrue("The language should be English", multiLangText.containsKey(Language.ENGLISH()));
+		assertEquals(1, multiLangText.size(), "There should be exactly 1 languageText in the multilanguageText");
+		assertTrue(multiLangText.containsKey(Language.ENGLISH()), "The language should be English");
 
 		singleLanguageTextData.putText(Language.ENGLISH(), "A new English text");
-		descriptionElementDao.saveOrUpdate(singleLanguageTextData);
 
 		setComplete(); endTransaction();
 		try {if (printDatasets){printDataSet(System.out, new String[]{"LanguageString", "DescriptionElementBase", "DESCRIPTIONELEMENTBASE_LANGUAGESTRING"});}
@@ -158,19 +146,18 @@ public class DescriptionElementDaoHibernateImplTest
 	 * See #2114
 	 */
 	@Test
-	@DataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
-	@ExpectedDataSet
+	@CdmDataSet //(value="DescriptionElementDaoHibernateImplTest.xml")
+	@CdmExpectedDataSet
 	public void testRemoveLanguageString(){
 
 		//test write
 		TextData textDataTwo = (TextData)descriptionElementDao.findByUuid(uuidDobuleTextData);
-		Assert.assertEquals("There should be exactly 2 languageText in the multilanguageText", 2, textDataTwo.size());
+		assertEquals(2, textDataTwo.size(), "There should be exactly 2 languageText in the multilanguageText");
 
-		Assert.assertTrue("The language should be English", textDataTwo.containsKey(Language.ENGLISH()));
+		assertTrue(textDataTwo.containsKey(Language.ENGLISH()), "The language should be English");
 
 		textDataTwo.removeText(Language.ENGLISH());
-		Assert.assertEquals("There should be only 1 language left", 1, textDataTwo.size());
-		descriptionElementDao.saveOrUpdate(textDataTwo);
+		assertEquals(1, textDataTwo.size(), "There should be only 1 language left");
 
 		setComplete(); endTransaction();
 		try {if (printDatasets){printDataSet(System.out, new String[]{"LanguageString", "DescriptionElementBase", "DESCRIPTIONELEMENTBASE_LANGUAGESTRING"});}
@@ -233,17 +220,9 @@ public class DescriptionElementDaoHibernateImplTest
 		logger.warn("testCountString not yet implemented");
 	}
 
-	/**
-	 * Test method for {@link eu.etaxonomy.cdm.persistence.dao.hibernate.description.DescriptionElementDaoImpl#suggestQuery(java.lang.String)}.
-	 */
-	@Test
-	public void testSuggestQuery() {
-		logger.warn("Not yet implemented");
-	}
-
 	@Test  //test cascading for modifying text (and others)
-	@DataSet( loadStrategy=CleanSweepInsertLoadStrategy.class)
-	@ExpectedDataSet(factory=MultiSchemaXmlDataSetFactory.class)
+	@CdmDataSet(cleanSweep = true)
+	@CdmExpectedDataSet
 	public void testSaveCategoricalData(){
 		UUID uuidDummyState = UUID.fromString("881b9c80-626d-47a6-b308-a63ee5f4178f");
 		State state = (State)termDao.findByUuid(uuidDummyState);

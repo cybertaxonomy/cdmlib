@@ -8,9 +8,9 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -19,28 +19,28 @@ import java.net.URL;
 import java.util.Map;
 
 import org.apache.hc.core5.http.HttpException;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.common.URI;
 import eu.etaxonomy.cdm.model.media.ImageFile;
 import eu.etaxonomy.cdm.model.media.MediaRepresentation;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.kohlbecker
  * @since Jul 13, 2020
  */
-public class MediaServiceImplTest extends CdmTransactionalIntegrationTest {
+public class MediaServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private IMediaService mediaService;
 
-    static final private String imageFileName1 = "IPTC-PhotometadataRef-Std2019.1.jpg";
-    static private MediaRepresentation repr1;
+    private static final String imageFileName1 = "IPTC-PhotometadataRef-Std2019.1.jpg";
+    private static MediaRepresentation repr1;
 
-    @BeforeClass
+    @BeforeAll
     static public void makeMedia() throws URISyntaxException {
         URL mediaURL = MediaServiceImplTest.class.getResource(imageFileName1);
         ImageFile imageFile = ImageFile.NewInstance(URI.fromUrl(mediaURL), null);
@@ -54,9 +54,9 @@ public class MediaServiceImplTest extends CdmTransactionalIntegrationTest {
          //LogUtils.setLevel(IdentifiableServiceBase.class, Level.DEBUG);
         Map<String, String> mediaData = mediaService.readResourceMetadataFiltered(repr1);
         assertNotNull(mediaData);
-        assertTrue("IPCT data in the positive list of the includes", mediaData.containsKey("Copyright"));
-        assertTrue("IPCT data in the positive list of the includes", mediaData.containsKey("Photographer"));
-        assertTrue("IPCT data not in includes", !mediaData.containsKey("Writer"));
+        assertTrue(mediaData.containsKey("Copyright"), "IPCT data in the positive list of the includes");
+        assertTrue(mediaData.containsKey("Photographer"), "IPCT data in the positive list of the includes");
+        assertTrue(!mediaData.containsKey("Writer"), "IPCT data not in includes");
         assertEquals("Copyright (Notice) 2019.1 IPTC - www.iptc.org  (ref2019.1)", mediaData.get("Copyright"));
         //This need to be adapted, if we decided which field should be used
         assertEquals("Creator1 (ref2019.1); Credit Line (ref2019.1)", mediaData.get("Photographer"));

@@ -1,6 +1,11 @@
 /**
- *
- */
+* Copyright (C) 2015 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
 package eu.etaxonomy.cdm.persistence.dao.hibernate.common;
 
 import java.lang.reflect.Field;
@@ -16,16 +21,18 @@ import javax.naming.Reference;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.hibernate.Hibernate;
 import org.hibernate.MappingException;
 import org.hibernate.Session;
 import org.hibernate.internal.SessionFactoryImpl;
 import org.hibernate.internal.SessionImpl;
-import org.hibernate.metadata.ClassMetadata;
-import org.hibernate.metadata.CollectionMetadata;
+import org.hibernate.metamodel.MappingMetamodel;
+import org.hibernate.metamodel.spi.MappingMetamodelImplementor;
 import org.hibernate.persister.collection.CollectionPersister;
 import org.hibernate.persister.collection.OneToManyPersister;
 import org.hibernate.persister.entity.AbstractEntityPersister;
-import org.hibernate.query.Query;
+import org.hibernate.persister.entity.EntityPersister;
+import org.hibernate.query.MutationQuery;
 import org.hibernate.type.AnyType;
 import org.hibernate.type.CollectionType;
 import org.hibernate.type.ComponentType;
@@ -62,7 +69,7 @@ public class DeduplicationHelper {
 
 	private static final Logger logger = LogManager.getLogger();
 
-	private final SessionImpl session;
+	private final Session session;
 	private final CdmGenericDaoImpl genericDao;
 
 	protected DeduplicationHelper(SessionImpl session, CdmGenericDaoImpl genericDao){
@@ -70,7 +77,7 @@ public class DeduplicationHelper {
 		this.genericDao = genericDao;
 	}
 
-	public <T extends CdmBase>  boolean isMergeable(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) {
+	public <T extends CdmBase> boolean isMergeable(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) {
 
 		if (mergeStrategy == null){
 			mergeStrategy = DefaultMergeStrategy.NewInstance(cdmBase1.getClass());
@@ -78,14 +85,12 @@ public class DeduplicationHelper {
 		try {
 			checkMergeValid(cdmBase1, cdmBase2, mergeStrategy);
 			return true;
-		} catch (IllegalArgumentException e) {
-			return false;
-		} catch (NullPointerException e) {
+		} catch (IllegalArgumentException | NullPointerException e) {
 			return false;
 		}
 	}
 
-	public <T extends CdmBase>  void merge(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) throws MergeException {
+	public <T extends CdmBase> void merge(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) throws MergeException {
 		@SuppressWarnings("unchecked")
 		Class<T> clazz = (Class<T>)cdmBase1.getClass();
 		@SuppressWarnings("unchecked")
@@ -98,6 +103,14 @@ public class DeduplicationHelper {
 			//check null and types
 			checkMergeValid(cdmBase1, cdmBase2, mergeStrategy);
 
+			// Initialize List collections that reference cdmBase2 while the persistence context
+			// is still consistent. Hibernate 6.6 can hit EntityInitializerImpl AssertionError
+			// when lazy-loading an @OrderColumn PersistentList (e.g. Team.teamMembers) after
+			// merge / save_Or_Update / flush have mutated the PC (see testMergePersons / #5652).
+			if (cdmBase2.getId() > 0) {
+				preInitializeListReferences(cdmBase2, clazz2);
+			}
+
 			//merge objects
 			//externel impl
 			//internal impl
@@ -108,7 +121,7 @@ public class DeduplicationHelper {
 				IMergable mergable1 = (IMergable)cdmBase1;
 				IMergable mergable2 = (IMergable)cdmBase2;
 				deleteSet = mergeStrategy.invoke(mergable1, mergable2, cloneSet);
-				//session.saveOrUpdate(mergable1);
+				//session.save_Or_Update(mergable1);
 
 				//session.flush();
 				//((IMergable)cdmBase1).mergeInto(cdmBase2, DefaultMergeStrategy.NewInstance(cdmBase1.getClass()));
@@ -118,7 +131,9 @@ public class DeduplicationHelper {
 			}
 
 			if (cdmBase2.getId() > 0){
-				session.saveOrUpdate(cdmBase2);
+				// preInitialize may have loaded a managed twin via teamMembers etc.
+				evictManagedTwinIfDifferent(cdmBase2);
+				session.persist(cdmBase2);
 				session.flush();
 				//rearrange references pointing to cdmBase2 to cdmBase1 in future
 				reallocateReferences(cdmBase1, cdmBase2, clazz2, cloneSet);
@@ -132,12 +147,12 @@ public class DeduplicationHelper {
 			    deleteSecond = ((ConvertMergeStrategy)mergeStrategy).isDeleteSecondObject();
 			}
 			if(deleteSecond){
-			    session.delete(cdmBase2);
+			    session.remove(cdmBase2);
 
 			    for (ICdmBase toBeDeleted : deleteSet){
 	                logger.debug("Delete " + toBeDeleted);
 	                if (toBeDeleted != cdmBase2){
-	                    session.delete(toBeDeleted);
+	                    session.remove(toBeDeleted);
 	                }
 	            }
 			}
@@ -145,7 +160,7 @@ public class DeduplicationHelper {
 			//flush
 			session.flush();
 		} catch (Exception e) {
-			e.printStackTrace();
+			logger.warn("Exception during merge");
 		    throw new MergeException(e);
 		}
 	}
@@ -247,21 +262,25 @@ public class DeduplicationHelper {
 		TaxonName name1 = TaxonNameFactory.NewBotanicalInstance(null);
 		name1.getTaxonBases();
 
-		Type propType = sessionFactory.getReferencedPropertyType(TaxonName.class.getCanonicalName(), "taxonBases");
-//		Map<?,?> collMetadata = sessionFactory.getAllCollectionMetadata();
-		//roles = sessionFactory.getCollectionRolesByEntityParticipant("eu.etaxonomy.cdm.model.name.BotanicalName");
-		CollectionPersister collPersister;
+		Type propType = sessionFactory.getMappingMetamodel()
+				.getEntityDescriptor(TaxonName.class)
+				.getPropertyType("taxonBases");
+		//roles = sessionFactory.getMappingMetamodel().getCollectionRolesByEntityParticipant(...);
+
 		try {
-			collPersister = sessionFactory.getMetamodel().collectionPersister(TaxonName.class.getCanonicalName()+".annotations");
+		    MappingMetamodel metamodel = sessionFactory.getMappingMetamodel();
+            String collectionRole = TaxonName.class.getCanonicalName()+".annotations";
+            CollectionPersister collPersister = metamodel.getCollectionDescriptor(collectionRole);
 		} catch (MappingException e) {
 		    // TODO Auto-generated catch block
             e.printStackTrace();
 		}
 //		Statistics statistics = sessionFactory.getStatistics();
 		logger.debug("");
-		ClassMetadata taxonMetaData = sessionFactory.getClassMetadata(Taxon.class);
-		String ename = taxonMetaData.getEntityName();
-		try {
+		MappingMetamodel metamodel = (MappingMetamodel) session.getSessionFactory().getMetamodel();
+        EntityPersister taxonEntityPersister = metamodel.getEntityDescriptor(Taxon.class);
+        String ename = taxonEntityPersister.getEntityName();
+        try {
 			Reference ref = sessionFactory.getReference();
 			logger.debug("");
 		} catch (Exception e) {
@@ -270,25 +289,24 @@ public class DeduplicationHelper {
 		}
 
 		//sessionFactory.get
-		ClassMetadata classMetadata = session.getSessionFactory().getClassMetadata(clazz);
-		Type[] propertyTypes = classMetadata.getPropertyTypes();
+        EntityPersister entityPersister = metamodel.getEntityDescriptor(clazz);
+        Type[] propertyTypes = entityPersister.getPropertyTypes();
 		int propertyNr = 0;
 		for (Type propertyType: propertyTypes){
-			String propertyName = classMetadata.getPropertyNames()[propertyNr];
+			String propertyName = entityPersister.getPropertyNames()[propertyNr];
 			logger.debug(propertyName);
 			makeMergeProperty(cdmBase1, cdmBase2, propertyType, propertyName, sessionFactory, false);
 			propertyNr++;
 		}
 		Set<String> collectionRoles;
-		if (classMetadata instanceof AbstractEntityPersister){
-			AbstractEntityPersister persister = (AbstractEntityPersister)classMetadata;
+		if (entityPersister instanceof AbstractEntityPersister){
+			AbstractEntityPersister persister = (AbstractEntityPersister) entityPersister;
 			String rootName = persister.getRootEntityName();
-			collectionRoles = sessionFactory.getMetamodel().getCollectionRolesByEntityParticipant(rootName);
-			for (String collectionRole : collectionRoles){
-				CollectionMetadata collMetadata2 = sessionFactory.getCollectionMetadata(collectionRole);
-				String role = collMetadata2.getRole();
-				Type elType = collMetadata2.getElementType();
-				logger.debug(role);
+			MappingMetamodelImplementor metamodelImpl = (MappingMetamodelImplementor) sessionFactory.getMetamodel();
+            collectionRoles = metamodelImpl.getCollectionRolesByEntityParticipant(rootName);
+            for (String collectionRole : collectionRoles){
+                CollectionPersister collMetadata2 = metamodelImpl.getCollectionDescriptor(collectionRole);
+				logger.debug(collMetadata2.getRole());
 			}
 		}
 	}
@@ -307,8 +325,8 @@ public class DeduplicationHelper {
 			copyIdentifiableExtensions(cdmBase1, cdmBase2, session);
 		}
 
-		session.saveOrUpdate(cdmBase1);
-		session.saveOrUpdate(cdmBase2);
+		session.persist(cdmBase1);
+		session.persist(cdmBase2);
 		session.flush();
 	}
 
@@ -339,7 +357,7 @@ public class DeduplicationHelper {
 		}
 		for (Annotation annotation : removeListAnnotation){
 			annotatableEntity2.removeAnnotation(annotation);
-			session.delete(annotation);
+			session.remove(annotation);
 		}
 
 		//marker
@@ -356,7 +374,7 @@ public class DeduplicationHelper {
 		}
 		for (Marker marker : removeListMarker){
 			annotatableEntity2.removeMarker(marker);
-			session.delete(marker);
+			session.remove(marker);
 		}
 	}
 
@@ -387,7 +405,7 @@ public class DeduplicationHelper {
 		}
 		for (Extension removeObject : removeListExtension){
 			identifiableEntity2.removeExtension(removeObject);
-			session.delete(removeObject);
+			session.remove(removeObject);
 		}
 
 		//identifiers
@@ -403,9 +421,8 @@ public class DeduplicationHelper {
 		}
 		for (Identifier removeObject : removeListIdentifier){
 			identifiableEntity2.removeIdentifier(removeObject);
-			session.delete(removeObject);
+			session.remove(removeObject);
 		}
-
 	}
 
 	private void reallocateReferences(CdmBase cdmBase1, CdmBase cdmBase2, Class<? extends CdmBase> clazz, Set<ICdmBase> cloneSet){
@@ -417,6 +434,47 @@ public class DeduplicationHelper {
 			return;
 		} catch (Exception e) {
 			throw new RuntimeException(e);
+		}
+	}
+
+	/**
+	 * Eagerly load {@link List} collections that contain {@code cdmBase2} while the
+	 * persistence context is still consistent. Must run before merge / save_Or_Update / flush.
+	 */
+	private void preInitializeListReferences(CdmBase cdmBase2, Class<? extends CdmBase> clazz)
+			throws Exception {
+		Set<ReferenceHolder> holderSet = genericDao.getOrMakeHolderSet(clazz);
+		for (ReferenceHolder refHolder : holderSet) {
+			if (!refHolder.isCollection()) {
+				continue;
+			}
+			List<CdmBase> referencingObjects = genericDao.getCdmBasesWithItemInCollection(
+					refHolder.itemClass, refHolder.otherClass, refHolder.propertyName, cdmBase2, null);
+			for (CdmBase referencingObject : referencingObjects) {
+				Field referencingField = getFieldRecursive(refHolder.otherClass, refHolder.propertyName);
+				referencingField.setAccessible(true);
+				Object collection = referencingField.get(referencingObject);
+				if (collection instanceof List && !Hibernate.isInitialized(collection)) {
+					Hibernate.initialize(collection);
+				}
+			}
+		}
+	}
+
+	/**
+	 * If the session already holds another instance with the same id (e.g. loaded as a
+	 * collection element during {@link #preInitializeListReferences}), evict it so
+	 * {@code save_Or_Update} of the caller's instance does not throw
+	 * {@link org.hibernate.NonUniqueObjectException}.
+	 */
+	private void evictManagedTwinIfDifferent(CdmBase entity) {
+		if (entity == null || entity.getId() <= 0) {
+			return;
+		}
+		Class<?> entityClass = HibernateProxyHelper.getClassWithoutInitializingProxy(entity);
+		Object managed = session.get(entityClass, entity.getId());
+		if (managed != null && managed != entity) {
+			session.evict(managed);
 		}
 	}
 
@@ -513,7 +571,7 @@ public class DeduplicationHelper {
 		        String hql = " UPDATE " + className + " c "
 		                + " SET c."+propertyName+" = :newValue "
 		                + " WHERE c.id = :id ";
-		        Query<?> query = session.createQuery(hql);
+		        MutationQuery query = session.createMutationQuery(hql);
 		        query.setParameter("newValue", cdmBase1);
 		        query.setParameter("id",referencingObject.getId());
 		        int rowCount = query.executeUpdate();
@@ -525,7 +583,7 @@ public class DeduplicationHelper {
 		            if (refEnt != null) {
                         String newText = refEnt.getText() == null? null: refEnt.getText().replace(cdmBase2.getUuid().toString(), cdmBase1.getUuid().toString());
                         refEnt.setText(newText);
-                        session.saveOrUpdate(refEnt);
+                        session.persist(refEnt);
                     }
 
 		            //TODO
@@ -555,9 +613,12 @@ public class DeduplicationHelper {
 		}
 	}
 
-	private void reallocateSingleItem_Old(CdmBase cdmBase1, CdmBase cdmBase2, ReferenceHolder refHolder) throws SecurityException, NoSuchFieldException, IllegalArgumentException, IllegalAccessException {
-		List<? extends CdmBase> referencingObjects = genericDao.getCdmBasesByFieldAndClass(refHolder.otherClass, refHolder.propertyName, cdmBase2, null);
-		for (CdmBase referencingObject : referencingObjects){
+	private void reallocateSingleItem_Old(CdmBase cdmBase1, CdmBase cdmBase2, ReferenceHolder refHolder)
+            throws SecurityException, NoSuchFieldException, IllegalArgumentException, IllegalAccessException {
+
+        List<? extends CdmBase> referencingObjects = genericDao.getCdmBasesByFieldAndClass(refHolder.otherClass,
+                refHolder.propertyName, cdmBase2, null);
+        for (CdmBase referencingObject : referencingObjects){
 			Field referencingField = refHolder.otherClass.getDeclaredField(refHolder.propertyName);
 			referencingField.setAccessible(true);
 			Object test = referencingField.get(referencingObject);
@@ -568,15 +629,16 @@ public class DeduplicationHelper {
 
 	private <T> Set<String> getCollectionRoles(Class<T> clazz,
 			SessionFactoryImpl sessionFactory) {
-		Set<String> collectionRoles = null;
-		ClassMetadata classMetaData = sessionFactory.getClassMetadata(clazz);
-		if (classMetaData instanceof AbstractEntityPersister){
-			AbstractEntityPersister persister = (AbstractEntityPersister)classMetaData;
+        Set<String> collectionRoles = null;
+        MappingMetamodel metamodel = (MappingMetamodel)session.getSessionFactory().getMetamodel();
+        EntityPersister entityPersister = metamodel.getEntityDescriptor(clazz);
+        if (entityPersister instanceof AbstractEntityPersister){
+            AbstractEntityPersister persister = (AbstractEntityPersister)entityPersister;
 			String rootName = persister.getRootEntityName();
-			collectionRoles = sessionFactory.getMetamodel().getCollectionRolesByEntityParticipant(rootName);
+            MappingMetamodelImplementor metamodelImpl = (MappingMetamodelImplementor) sessionFactory.getMetamodel();
+            collectionRoles = metamodelImpl.getCollectionRolesByEntityParticipant(rootName);
 			for (String collectionRole : collectionRoles){
-				CollectionMetadata collMetadata = sessionFactory.getCollectionMetadata(collectionRole);
-				CollectionPersister collPersister = sessionFactory.getMetamodel().collectionPersister(collectionRole);
+				CollectionPersister collPersister = metamodel.getCollectionDescriptor(collectionRole);
 				logger.debug("");
 			}
 		}else{
@@ -585,7 +647,6 @@ public class DeduplicationHelper {
 		}
 		return collectionRoles;
 	}
-
 
 	private <T extends CdmBase> void makeMergeProperty(T cdmBase1, T cdmBase2, Type propertyType, String propertyName, SessionFactoryImpl sessionFactory, boolean isCollection) throws MergeException{
 
@@ -601,10 +662,9 @@ public class DeduplicationHelper {
 //				 Type refPropType = sessionFactory.getReferencedPropertyType(entityClass.getCanonicalName(), propertyName);
 				Set<String> collectionRoles = getCollectionRoles(clazz, sessionFactory);
 				for (String collectionRole : collectionRoles){
-					CollectionMetadata collMetadata = sessionFactory.getCollectionMetadata(collectionRole);
-					String role = collMetadata.getRole();
-					logger.debug(role);
-
+					CollectionPersister collPersister = sessionFactory.getMappingMetamodel()
+							.getCollectionDescriptor(collectionRole);
+					logger.debug(collPersister.getRole());
 				}
 
 //				if (entityClass.isInterface()){
@@ -618,9 +678,10 @@ public class DeduplicationHelper {
 				String role = collectionType.getRole();
 				Type elType = collectionType.getElementType(sessionFactory);
 				String n = collectionType.getAssociatedEntityName(sessionFactory);
-				CollectionMetadata collMetadata = sessionFactory.getCollectionMetadata(role);
-				if (collMetadata instanceof OneToManyPersister){
-					OneToManyPersister oneManyPersister = (OneToManyPersister)collMetadata;
+				CollectionPersister collPersister = sessionFactory.getMappingMetamodel()
+						.findCollectionDescriptor(role);
+				if (collPersister instanceof OneToManyPersister){
+					OneToManyPersister oneManyPersister = (OneToManyPersister)collPersister;
 					String className = oneManyPersister.getOwnerEntityName();
 					Class<?> myClass = Class.forName(className);
 					Field field = myClass.getDeclaredField(propertyName);

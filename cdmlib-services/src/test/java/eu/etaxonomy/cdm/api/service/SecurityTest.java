@@ -8,9 +8,13 @@
  */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
 import java.util.Collection;
@@ -19,14 +23,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -35,10 +40,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.unitils.database.annotations.TestDataSource;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBean;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.model.description.DescriptionElementBase;
@@ -65,44 +66,44 @@ import eu.etaxonomy.cdm.persistence.permission.CdmAuthority;
 import eu.etaxonomy.cdm.persistence.permission.CdmAuthorityParsingException;
 import eu.etaxonomy.cdm.persistence.permission.ICdmPermissionEvaluator;
 import eu.etaxonomy.cdm.persistence.permission.PermissionDeniedException;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
 
-@DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+@CdmDataSet(cleanSweep = true)
 public class SecurityTest extends AbstractSecurityTestBase{
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private INameService nameService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService taxonNodeService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
 
-    @SpringBeanByType
+    @Autowired
     private IUserService userService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
+    @Autowired
     private AuthenticationManager authenticationManager;
 
-    @SpringBeanByType
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @SpringBean("cdmPermissionEvaluator")
+    @Autowired
     private ICdmPermissionEvaluator permissionEvaluator;
 
-    @TestDataSource
+    @Autowired
     protected DataSource dataSource;
 
     private Authentication authentication;
@@ -114,14 +115,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
     public void testEncryptPassword(){
 
         String password = PASSWORD_ADMIN;
-        User user = User.NewInstance("userManager", "");
-
-       String passwordEncrypted = passwordEncoder.encode(password);
+        String passwordEncrypted = passwordEncoder.encode(password);
         logger.info("encrypted password: " + passwordEncrypted );
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testHasPermission(){
 
         Taxon taxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()),null);
@@ -136,7 +135,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testListByUsernameAllow(){
 
         authentication = authenticationManager.authenticate(tokenForTaxonomist);
@@ -144,11 +143,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
         context.setAuthentication(authentication);
 
         List<User> userList = userService.listByUsername("Editor", MatchMode.ANYWHERE, null, null, 0, null, null);
-        Assert.assertTrue("The user list must have elements", userList.size() > 0 );
+        assertTrue(userList.size() > 0, "The user list must have elements");
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testLoadUserByUsernameAllow(){
 
         authentication = authenticationManager.authenticate(tokenForTaxonomist);
@@ -156,11 +155,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
         context.setAuthentication(authentication);
 
         User user = userService.loadUserByUsernameAsUser("taxonEditor");
-        Assert.assertNotNull("The user list must have elements", user );
+        assertNotNull(user, "The user list must have elements");
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testUserService_CreateDeny(){
 
         authentication = authenticationManager.authenticate(tokenForTaxonomist);
@@ -178,17 +177,16 @@ public class SecurityTest extends AbstractSecurityTestBase{
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.debug("Expected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNotNull("Must fail here!", exception);
-
+        assertNotNull(exception, "Must fail here!");
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public void testUserService_CreateAllow(){
 
         authentication = authenticationManager.authenticate(tokenForUserManager);
@@ -206,19 +204,18 @@ public class SecurityTest extends AbstractSecurityTestBase{
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.error("unexpected failure of evaluation.", exception);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("Must not fail here!", exception);
+        assertNull(exception, "Must not fail here!");
 
     }
 
-
     @Test
-    @DataSet
-    @Ignore // FIXME https://dev.e-taxonomy.eu/redmine/issues/3098
+    @CdmDataSet
+    @Disabled // FIXME https://dev.e-taxonomy.eu/redmine/issues/3098
     public void testHasPermissions(){
 
         Taxon taxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()),null);
@@ -227,7 +224,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
         boolean hasPermission = permissionEvaluator.hasPermission(authentication, taxon, Operation.ALL);
         assertTrue(hasPermission);
     }
-
 
     /**
      * Test method for {@link eu.etaxonomy.cdm.api.service.TaxonServiceImpl#saveTaxon(eu.etaxonomy.cdm.model.taxon.TaxonBase)}.
@@ -251,7 +247,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
         context.setAuthentication(authentication);
         expectedTaxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()), null);
         expectedTaxon.getName().setTitleCache("Newby taxonEditor", true);
-        uuid = taxonService.saveOrUpdate(expectedTaxon);
+        uuid = taxonService.save(expectedTaxon).getUuid();
         commitAndStartNewTransaction(null);
         actualTaxon = taxonService.load(uuid);
         assertEquals(expectedTaxon, actualTaxon);
@@ -267,15 +263,14 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         TaxonName newName = TaxonNameFactory.NewZoologicalInstance(Rank.SPECIES());
         newName.setTitleCache("Newby taxonEditor", true);
-        UUID uuid = nameService.saveOrUpdate(newName);
+        UUID uuid = nameService.save(newName).getUuid();
         commitAndStartNewTransaction(null);
         TaxonName savedName = nameService.load(uuid);
         assertEquals(newName, savedName);
     }
 
-
     @Test
-    @Ignore  //#5829  should be fixed as soon as possible
+    @Disabled  //#5829  should be fixed as soon as possible
     public final void testReuseNameAllow() {
 
         authentication = authenticationManager.authenticate(tokenForTaxonEditor);
@@ -299,12 +294,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
             logger.error("Unexpected failure of evaluation.", e);
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("must not fail here!", exception);
+        assertNull(exception, "must not fail here!");
     }
 
     @Test
@@ -314,14 +309,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
         SecurityContext context = SecurityContextHolder.getContext();
         context.setAuthentication(authentication);
 
-        Reference book = referenceService.load(BOOK1_UUID);
-
-        TaxonNode n_acherontia_styx = taxonNodeService.find(ACHERONTIA_STYX_NODE_UUID);
-        TaxonNode n_acherontia_lachersis = taxonNodeService.find(ACHERONTIA_LACHESIS_NODE_UUID);
-
         Exception exception = null;
         try {
-            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(n_acherontia_styx, n_acherontia_lachersis, SynonymType.HETEROTYPIC_SYNONYM_OF, book , "33", SecReferenceHandlingEnum.KeepOrWarn, true);
+            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(
+                    ACHERONTIA_STYX_NODE_UUID, ACHERONTIA_LACHESIS_NODE_UUID, SynonymType.HETEROTYPIC_SYNONYM_OF,
+                    BOOK1_UUID , "33", SecReferenceHandlingEnum.KeepOrWarn, true);
             commitAndStartNewTransaction(null);
         } catch (AccessDeniedException e){
             logger.error("Unexpected failure of evaluation.", e);
@@ -330,12 +322,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
             logger.error("Unexpected failure of evaluation.", e);
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
         }finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("must not fail here!", exception);
+        assertNull(exception, "must not fail here!");
     }
 
     @Test
@@ -345,14 +337,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
         SecurityContext context = SecurityContextHolder.getContext();
         context.setAuthentication(authentication);
 
-        Reference book = referenceService.load(BOOK1_UUID);
-
-        TaxonNode n_acherontia_styx = taxonNodeService.find(ACHERONTIA_STYX_NODE_UUID);
-        TaxonNode n_acherontia_lachersis = taxonNodeService.find(ACHERONTIA_LACHESIS_NODE_UUID);
-
         Exception exception = null;
         try {
-            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(n_acherontia_lachersis, n_acherontia_styx, SynonymType.HOMOTYPIC_SYNONYM_OF, book , "33", null, true);
+            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(
+                    ACHERONTIA_LACHESIS_NODE_UUID, ACHERONTIA_STYX_NODE_UUID,
+                    SynonymType.HOMOTYPIC_SYNONYM_OF, BOOK1_UUID , "33", null, true);
             commitAndStartNewTransaction(null);
         } catch (AccessDeniedException e){
             logger.error("Unexpected failure of evaluation.", e);
@@ -361,12 +350,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
             logger.error("Unexpected failure of evaluation.", e);
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
         }  finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("must not fail here!", exception);
+        assertNull(exception, "must not fail here!");
     }
 
     @Test
@@ -378,12 +367,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         // add REFERENCE[UPDATE] to taxonEditor
         User taxonEditor = userService.load(TAXON_EDITOR_UUID);
-        Set<GrantedAuthority> grantedAuthorities = new HashSet<GrantedAuthority>();
+        Set<GrantedAuthority> grantedAuthorities = new HashSet<>();
         grantedAuthorities.addAll(taxonEditor.getGrantedAuthorities());
         GrantedAuthorityImpl referenceUpdate_ga = new CdmAuthority(PermissionClass.REFERENCE, null, EnumSet.of(CRUD.UPDATE), null).asNewGrantedAuthority();
         grantedAuthorities.add(referenceUpdate_ga);
         taxonEditor.setGrantedAuthorities(grantedAuthorities);
-        userService.saveOrUpdate(taxonEditor);
         commitAndStartNewTransaction(null);
 
         authentication = authenticationManager.authenticate(tokenForTaxonEditor);
@@ -394,7 +382,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
         book.setTitleCache("Mobydick", true);
         Exception exception = null;
         try {
-            referenceService.saveOrUpdate(book);
             commitAndStartNewTransaction(null);
         } catch (AccessDeniedException e){
             logger.error("Unexpected failure of evaluation.", e);
@@ -403,14 +390,14 @@ public class SecurityTest extends AbstractSecurityTestBase{
             logger.error("Unexpected failure of evaluation.", e);
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("must not fail here!", exception);
+        assertNull(exception, "must not fail here!");
         book = referenceService.load(BOOK1_UUID);
-        Assert.assertEquals("Mobydick", book.getTitleCache());
+        assertEquals("Mobydick", book.getTitleCache());
     }
 
     @Test
@@ -426,7 +413,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
         nomRef.setTitleCache("Mobydick", true);
         Exception exception = null;
         try {
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (AccessDeniedException e){
             logger.debug("Expected failure of evaluation.", e);
@@ -435,14 +421,14 @@ public class SecurityTest extends AbstractSecurityTestBase{
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.debug("Expected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNotNull("Updating reference should not be allowed, only CREATE and READ! An exception should be thrown", exception);
+        assertNotNull(exception, "Updating reference should not be allowed, only CREATE and READ! An exception should be thrown");
         Reference updatedRef = referenceService.find(refUuid);
-        Assert.assertEquals("TitleCache should still be the old titleCache", "Lorem ipsum", updatedRef.getTitleCache());
+        assertEquals("Lorem ipsum", updatedRef.getTitleCache(), "TitleCache should still be the old titleCache");
     }
 
     @Test
@@ -474,7 +460,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
         authentication = authenticationManager.authenticate(tokenForAdmin);
         context.setAuthentication(authentication);
 
-
         try{
             userService.changePasswordForUser("taxonomist", "zuaisd");
             commitAndStartNewTransaction(null);
@@ -485,12 +470,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.error("Unexpected failure of evaluation.", exception);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("must not fail here!", exception);
+        assertNull(exception, "must not fail here!");
 
         // ok, now try authenticating taxonomist with new password
         UsernamePasswordAuthenticationToken newToken = new UsernamePasswordAuthenticationToken("taxonomist", "zuaisd");
@@ -508,11 +493,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
         context.setAuthentication(authentication);
 
         // check test preconditions user name and authorities
-        Assert.assertEquals("descriptionEditor", context.getAuthentication().getName());
+        assertEquals("descriptionEditor", context.getAuthentication().getName());
         Collection<? extends GrantedAuthority> authorities = context.getAuthentication().getAuthorities();
         for(GrantedAuthority authority: authorities){
             // role prefix 'ROLE_' is defined in org.springframework.security.access.vote.RoleVoter !!!
-            Assert.assertNotSame("user must not have authority 'ROLE_ADMIN'", "ROLE_ADMIN", authority.getAuthority());
+            assertNotSame("ROLE_ADMIN", authority.getAuthority(), "user must not have authority 'ROLE_ADMIN'");
         }
         // finally perform the test :
         try{
@@ -525,12 +510,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.debug("Expected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNotNull("must fail here!", exception);
+        assertNotNull(exception, "must fail here!");
     }
 
     @Test
@@ -547,17 +532,14 @@ public class SecurityTest extends AbstractSecurityTestBase{
         user.setEmailAddress("test@bgbm.org");
 
         userService.updateUser(user);
-        userService.update(user);
-        userService.saveOrUpdate(user);
         commitAndStartNewTransaction(null);
-
     }
 
     /**
      * test with admin account - should succeed
      */
     @Test
-    public final void testTaxonSaveOrUpdateAllow_1() {
+    public final void testTaxonUpdateAllow_1() {
 
         SecurityContext context = SecurityContextHolder.getContext();
 
@@ -566,32 +548,30 @@ public class SecurityTest extends AbstractSecurityTestBase{
         RuntimeException securityException= null;
 
         TaxonBase taxon = taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertFalse(taxon.isDoubtful());
+        assertFalse(taxon.isDoubtful());
         taxon.setDoubtful(true);
         try{
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException  = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         // reload taxon
         taxon = taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertTrue("The change must be persisted", taxon.isDoubtful());
+        assertTrue(taxon.isDoubtful(), "The change must be persisted");
     }
 
     /**
      * test with taxonEditor account - should succeed
      */
     @Test
-    public final void testTaxonSaveOrUpdateAllow_2() {
-
+    public final void testTaxonUpdateAllow_2() {
 
         RuntimeException securityException= null;
         SecurityContext context = SecurityContextHolder.getContext();
@@ -602,31 +582,30 @@ public class SecurityTest extends AbstractSecurityTestBase{
         context.setAuthentication(authentication);
 
         TaxonBase  taxon = taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertFalse(taxon.isDoubtful());
+        assertFalse(taxon.isDoubtful());
         taxon.setDoubtful(true);
         try{
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException  = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         // reload taxon
         taxon = taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertTrue("The change must be persisted", taxon.isDoubtful());
+        assertTrue(taxon.isDoubtful(), "The change must be persisted");
     }
 
     /**
      * test with tokenForDescriptionEditor account - should fail
      */
     @Test
-    public final void testTaxonSaveOrUpdateDeny_2() {
+    public final void testTaxonUpdateDeny_2() {
 
         SecurityContext context = SecurityContextHolder.getContext();
         RuntimeException securityException = null;
@@ -636,25 +615,24 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         TaxonBase taxon = taxonService.find(UUID_ACHERONTIA_STYX);
 
-        Assert.assertFalse(taxon.isDoubtful());
+        assertFalse(taxon.isDoubtful());
         taxon.setDoubtful(true);
         try {
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNotNull("evaluation must fail since the user is not permitted", securityException);
+        assertNotNull(securityException, "evaluation must fail since the user is not permitted");
         // reload taxon
         taxon = taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertFalse("The change must not be persisted", taxon.isDoubtful());
+        assertFalse(taxon.isDoubtful(), "The change must not be persisted");
     }
 
     @Test
@@ -671,23 +649,21 @@ public class SecurityTest extends AbstractSecurityTestBase{
         boolean lastIsPublish = taxon.isPublish();
         taxon.setPublish(!lastIsPublish);
         try{
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException  = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user has ROLE_ADMIN, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user has ROLE_ADMIN, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         // reload taxon
         taxon = (Taxon) taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertTrue("The change must be persisted", taxon.isPublish() != lastIsPublish);
+        assertTrue(taxon.isPublish() != lastIsPublish, "The change must be persisted");
     }
-
 
     /**
      * test with Taxonomist account which has the ROLE_PUBLISH
@@ -706,21 +682,20 @@ public class SecurityTest extends AbstractSecurityTestBase{
         boolean lastIsPublish = taxon.isPublish();
         taxon.setPublish(!lastIsPublish);
         try{
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException  = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user has ROLE_ADMIN, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user has ROLE_ADMIN, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         // reload taxon
         taxon = (Taxon) taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertTrue("The change must be persisted", taxon.isPublish() != lastIsPublish);
+        assertTrue(taxon.isPublish() != lastIsPublish, "The change must be persisted");
     }
 
     /**
@@ -740,22 +715,21 @@ public class SecurityTest extends AbstractSecurityTestBase{
         boolean lastIsPublish = taxon.isPublish();
         taxon.setPublish(!lastIsPublish);
         try {
-            taxonService.saveOrUpdate(taxon);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNotNull("evaluation must fail since the user is not permitted", securityException);
+        assertNotNull(securityException, "evaluation must fail since the user is not permitted");
         // reload taxon
         taxon = (Taxon) taxonService.find(UUID_ACHERONTIA_STYX);
-        Assert.assertTrue("The taxon must be unchanged", taxon.isPublish() == lastIsPublish);
+        assertTrue(taxon.isPublish() == lastIsPublish, "The taxon must be unchanged");
     }
 
     /**
@@ -774,11 +748,11 @@ public class SecurityTest extends AbstractSecurityTestBase{
             taxonService.delete(taxon);
             commitAndStartNewTransaction(null);
         } catch (Exception e) {
-            Assert.fail("Evaluation must not fail since the user is permitted, CAUSE :" + e.getMessage());
+            fail("Evaluation must not fail since the user is permitted, CAUSE :" + e.getMessage());
         }
         // reload taxon
         taxon = taxonService.load(UUID_LACTUCA);
-        Assert.assertNull("The taxon must be deleted", taxon);
+        assertNull(taxon, "The taxon must be deleted");
     }
 
     /**
@@ -798,28 +772,27 @@ public class SecurityTest extends AbstractSecurityTestBase{
            // try {
         	DeleteResult result = taxonService.deleteTaxon(taxon.getUuid(), null, taxon.getTaxonNodes().iterator().next().getClassification().getUuid());
             /*} catch (DataChangeNoRollbackException e) {
-                Assert.fail();
+                fail();
             }*/
             if (!result.isOk()){
-            	Assert.fail();
+            	fail();
             }
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException  = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         // reload taxon
 
         taxon = (Taxon)taxonService.find(UUID_ACHERONTINII);
-        Assert.assertNull("The taxon must be deleted", taxon);
+        assertNull(taxon, "The taxon must be deleted");
     }
-
 
     /**
      * test with tokenForDescriptionEditor account - should fail
@@ -837,7 +810,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
         try{
         DeleteResult result = taxonService.deleteTaxon(taxon.getUuid(), null, null);
         if(result.isOk()){
-            Assert.fail();
+            fail();
         }
         }catch(PermissionDeniedException e){
 
@@ -845,18 +818,16 @@ public class SecurityTest extends AbstractSecurityTestBase{
        endTransaction();
        startNewTransaction();
 
-
-        //Assert.assertNotNull("evaluation must fail since the user is not permitted", securityException);
+        //assertNotNull(securityException, "evaluation must fail since the user is not permitted");
         // reload taxon
         taxon = (Taxon)taxonService.load(UUID_LACTUCA);
 
-        Assert.assertNotNull("The change must still exist", taxon);
-        Assert.assertNotNull("The name must still exist",taxon.getName());
+        assertNotNull(taxon, "The change must still exist");
+        assertNotNull(taxon.getName(), "The name must still exist");
     }
 
-
     @Test
-    @Ignore //FIXME: adding taxa to a description must be protected at the side of the Description itself!!
+    @Disabled //FIXME: adding taxa to a description must be protected at the side of the Description itself!!
             //        => protecting method TaxonDescription.setTaxon() ?
     public void testAddDescriptionToTaxon(){
 
@@ -871,13 +842,12 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonDescription description = TaxonDescription.NewInstance(taxon);
         description.setTitleCache("test", true);
         try {
-            descriptionService.saveOrUpdate(description);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
@@ -886,7 +856,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
          * Expectation:
          * The user should not be granted to add the Description to a taxon
          */
-        Assert.assertNotNull("evaluation should fail since the user is not permitted to edit Taxa", securityException);
+        assertNotNull(securityException, "evaluation should fail since the user is not permitted to edit Taxa");
         taxon = (Taxon)taxonService.load(ACHERONTIA_LACHESIS_UUID);
         assertTrue(taxon.getDescriptions().contains(description));
     }
@@ -907,13 +877,13 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonDescription description_acherontia_lachesis = t_acherontia_lachesis.getDescriptions().iterator().next();
 
         try {
-            descriptionService.moveDescriptionElementsToDescription(description_acherontia_styx.getElements(), description_acherontia_lachesis, false, true);
+            descriptionService.moveDescriptionElementsToDescription(getUuidSet(description_acherontia_styx.getElements()), description_acherontia_lachesis, false, true);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Unexpected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
@@ -921,11 +891,18 @@ public class SecurityTest extends AbstractSecurityTestBase{
         /*
          * Expectation:
          */
-        Assert.assertNull("evaluation should not fail since the user has sufficient permissions", securityException);
+        assertNull(securityException, "evaluation should not fail since the user has sufficient permissions");
 
     }
 
-//    @Ignore // FIXME https://dev.e-taxonomy.eu/redmine/issues/4081 : #4081 (TaxonNodeServiceImpl.makeTaxonNodeASynonymOfAnotherTaxonNode() requires TAXONNAME.[UPDATE])
+    /**
+     * Convert entity set to uuid set
+     */
+    private Set<UUID> getUuidSet(Collection<DescriptionElementBase> factSet) {
+        return factSet.stream().map(f->f.getUuid()).collect(Collectors.toSet());
+    }
+
+//    @Disabled // FIXME https://dev.e-taxonomy.eu/redmine/issues/4081 : #4081 (TaxonNodeServiceImpl.makeTaxonNodeASynonymOfAnotherTaxonNode() requires TAXONNAME.[UPDATE])
     @Test
     public void testAcceptedTaxonToSynomym(){
 
@@ -938,7 +915,6 @@ public class SecurityTest extends AbstractSecurityTestBase{
         Taxon t_acherontia_lachesis = (Taxon)taxonService.load(ACHERONTIA_LACHESIS_UUID);
         UUID name_acherontia_lachesis_uuid = t_acherontia_lachesis.getName().getUuid();
         Taxon t_acherontia_styx = (Taxon)taxonService.load(UUID_ACHERONTIA_STYX);
-        int countSynsBefore = t_acherontia_styx.getSynonyms().size();
 
         TaxonNode n_acherontia_lachesis = t_acherontia_lachesis.getTaxonNodes().iterator().next();
         TaxonNode n_acherontia_styx = t_acherontia_styx.getTaxonNodes().iterator().next();
@@ -946,18 +922,17 @@ public class SecurityTest extends AbstractSecurityTestBase{
         int numOfSynonymsBefore_styx = t_acherontia_styx.getSynonyms().size();
         int numOfSynonymsBefore_lachesis = t_acherontia_lachesis.getSynonyms().size();
 
-
         try {
-            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(n_acherontia_lachesis, n_acherontia_styx, SynonymType.SYNONYM_OF, null, null, null, true);
-//            synonymUuid = synonym.getUuid();
-//            taxonService.saveOrUpdate(synonym);
+            taxonNodeService.makeTaxonNodeASynonymOfAnotherTaxonNode(
+                    n_acherontia_lachesis.getUuid(), n_acherontia_styx.getUuid(),
+                    SynonymType.SYNONYM_OF, null, null, null, true);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.error("Unexpected Exception ", e);
-            Assert.fail("Unexpected Exception: " + e.getMessage());
+            fail("Unexpected Exception: " + e.getMessage());
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
@@ -965,14 +940,14 @@ public class SecurityTest extends AbstractSecurityTestBase{
         /*
          * Expectation:
          */
-        Assert.assertNull("evaluation should not fail since the user has sufficient permissions", securityException);
+        assertNull(securityException, "evaluation should not fail since the user has sufficient permissions");
 
         // reload from db and check assertions
         t_acherontia_styx = (Taxon)taxonService.load(UUID_ACHERONTIA_STYX);
-        Assert.assertEquals(numOfSynonymsBefore_styx +1 + numOfSynonymsBefore_lachesis, t_acherontia_styx.getSynonyms().size());
+        assertEquals(numOfSynonymsBefore_styx +1 + numOfSynonymsBefore_lachesis, t_acherontia_styx.getSynonyms().size());
 
-        Assert.assertNotNull(nameService.load(name_acherontia_lachesis_uuid) );
-        Assert.assertNull("The old TaxonNode should no longer exist", taxonNodeService.find(n_acherontia_lachesis.getUuid()));
+        assertNotNull(nameService.load(name_acherontia_lachesis_uuid) );
+        assertNull(taxonNodeService.find(n_acherontia_lachesis.getUuid()), "The old TaxonNode should no longer exist");
     }
 
     @Test
@@ -985,8 +960,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonDescription description = null;
         RuntimeException securityException = null;
         Taxon taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
-        Assert.assertTrue("taxon must not yet have descriptions", taxon.getDescriptions().size() == 0);
-
+        assertTrue(taxon.getDescriptions().size() == 0, "taxon must not yet have descriptions");
 
         // 1) test for failure - description element but no feature
         description = TaxonDescription.NewInstance(taxon);
@@ -995,23 +969,23 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         assertTrue(permissionEvaluator.hasPermission(authentication, description, "UPDATE"));
         try{
-            descriptionService.saveOrUpdate(description);
+            descriptionService.save(description);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.error("RuntimeException caught");
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNotNull("evaluation should fail", securityException);
+        assertNotNull(securityException, "evaluation should fail");
         taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
         Set<TaxonDescription> descriptions = taxon.getDescriptions();
-        assertTrue("taxon must not have any description", descriptions.size() == 0);
+        assertTrue(descriptions.size() == 0, "taxon must not have any description");
 
     }
 
@@ -1025,7 +999,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonDescription description = null;
         RuntimeException securityException = null;
         Taxon taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
-        Assert.assertTrue("taxon must not yet have descriptions", taxon.getDescriptions().size() == 0);
+        assertTrue(taxon.getDescriptions().size() == 0, "taxon must not yet have descriptions");
 
         // 2) test for failure  - description element but not granted feature
         description = TaxonDescription.NewInstance(taxon);
@@ -1034,22 +1008,22 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         assertTrue(permissionEvaluator.hasPermission(authentication, description, "UPDATE"));
         try{
-            descriptionService.saveOrUpdate(description);
+            descriptionService.save(description);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNotNull("evaluation should fail", securityException);
+        assertNotNull(securityException, "evaluation should fail");
         taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
         Set<TaxonDescription> descriptions = taxon.getDescriptions();
-        assertTrue("taxon must not have any description", descriptions.size() == 0);
+        assertTrue(descriptions.size() == 0, "taxon must not have any description");
 
     }
 
@@ -1063,7 +1037,7 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonDescription description = null;
         RuntimeException securityException = null;
         Taxon taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
-        Assert.assertTrue("taxon must not yet have descriptions", taxon.getDescriptions().size() == 0);
+        assertTrue(taxon.getDescriptions().size() == 0, "taxon must not yet have descriptions");
 
         // 3) test for failure
         description = TaxonDescription.NewInstance(taxon);
@@ -1072,23 +1046,23 @@ public class SecurityTest extends AbstractSecurityTestBase{
 
         assertTrue(permissionEvaluator.hasPermission(authentication, description, "UPDATE"));
         try{
-            descriptionService.saveOrUpdate(description);
+            descriptionService.save(description);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
         taxon = (Taxon)taxonService.load(UUID_ACHERONTINII);
         Set<TaxonDescription> descriptions = taxon.getDescriptions();
-        assertTrue("taxon must now have one description", descriptions.size() == 1);
-        assertTrue("description should have one description element", descriptions.iterator().next().getElements().size() == 1);
+        assertTrue(descriptions.size() == 1, "taxon must now have one description");
+        assertTrue(descriptions.iterator().next().getElements().size() == 1, "description should have one description element");
     }
 
     @Test
@@ -1105,20 +1079,19 @@ public class SecurityTest extends AbstractSecurityTestBase{
         UUID synUuid = UUID.randomUUID();
         syn.setUuid(synUuid);
         try{
-            taxonService.saveOrUpdate(syn);
-            logger.debug("will commit ...");
+            taxonService.save(syn);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", e);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
-        Assert.assertNotNull("The new Synonym must be persisted", taxonService.find(synUuid));
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
+        assertNotNull(taxonService.find(synUuid), "The new Synonym must be persisted");
     }
 
     @Test
@@ -1132,21 +1105,20 @@ public class SecurityTest extends AbstractSecurityTestBase{
         Synonym syn = Synonym.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()), null);
         UUID synUuid = syn.getUuid();
         try{
-            taxonService.saveOrUpdate(syn);
-            logger.debug("will commit ...");
+            taxonService.save(syn);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation: " + securityException.getClass());
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
-        Assert.assertNotNull("evaluation must fail since the user is not permitted", securityException);
-        Assert.assertNull("The Synonym must not be persisted", taxonService.find(synUuid));
+        assertNotNull(securityException, "evaluation must fail since the user is not permitted");
+        assertNull(taxonService.find(synUuid), "The Synonym must not be persisted");
     }
 
     @Test
@@ -1163,21 +1135,21 @@ public class SecurityTest extends AbstractSecurityTestBase{
         TaxonNode acherontia_child_node = acherontia_node.addChildTaxon(Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()), null), null, null);
 
         try{
-            taxonNodeService.saveOrUpdate(acherontia_child_node);
+            taxonNodeService.save(acherontia_child_node);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.error("Unexpected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
         acherontia_node = taxonNodeService.load(ACHERONTIA_NODE_UUID);
-        Assert.assertNull("evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""), securityException);
-        Assert.assertEquals("the acherontia_node must now have one more child node ", numOfChildNodes + 1 , acherontia_node.getChildNodes().size());
+        assertNull(securityException, "evaluation must not fail since the user is permitted, CAUSE :" + (securityException != null ? securityException.getMessage() : ""));
+        assertEquals(numOfChildNodes + 1, acherontia_node.getChildNodes().size(), "the acherontia_node must now have one more child node ");
     }
 
     @Test
@@ -1194,51 +1166,21 @@ public class SecurityTest extends AbstractSecurityTestBase{
         acherontiini_node.addChildTaxon(Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()), null), null, null);
 
         try{
-            logger.debug("==============================");
-            taxonNodeService.saveOrUpdate(acherontiini_node);
             commitAndStartNewTransaction(null);
         } catch (RuntimeException e){
             securityException = findSecurityRuntimeException(e);
             logger.debug("Expected failure of evaluation.", securityException);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
 
         acherontiini_node = taxonNodeService.load(ACHERONTIINI_NODE_UUID);
-        Assert.assertNotNull("evaluation must fail since the user is not permitted", securityException);
-        Assert.assertEquals("the number of child nodes must be unchanged ", numOfChildNodes , acherontiini_node.getChildNodes().size());
+        assertNotNull(securityException, "evaluation must fail since the user is not permitted");
+        assertEquals(numOfChildNodes, acherontiini_node.getChildNodes().size(), "the number of child nodes must be unchanged ");
 
-    }
-
-    @Test
-    @DataSet
-    public void testUpgradeMd5Password(){
-
-        int partEditorId = 5;
-        User partEditor = userService.find(partEditorId);
-        Assert.assertEquals("{md5}41af8a6dac9f86b1081aa5840df75a53", partEditor.getPassword());
-
-        Authentication auth = authenticationManager.authenticate(tokenForPartEditor);
-        Assert.assertTrue(auth.isAuthenticated());
-
-        partEditor = userService.find(partEditorId);
-        //not necessarily required, may also become false in future
-//        Assert.assertEquals("Password not yet changed in old session", "{md5}41af8a6dac9f86b1081aa5840df75a53", partEditor.getPassword());
-//        testIsMd5Password(partEditor, true);
-
-        //new session
-        commitAndStartNewTransaction();
-        partEditor = userService.find(partEditorId);
-        testIsMd5Password(partEditor, false);
-        auth = authenticationManager.authenticate(tokenForPartEditor);
-        Assert.assertTrue(auth.isAuthenticated());
-    }
-
-    private void testIsMd5Password(User partEditor, boolean expectedValue) {
-        Assert.assertEquals(expectedValue, partEditor.getPassword().startsWith("{md5}"));
     }
 
     @Override

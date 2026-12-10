@@ -12,9 +12,6 @@ import java.io.PrintWriter;
 import java.util.Collection;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.commons.beanutils.BeanUtilsBean;
 import org.apache.commons.beanutils.SuppressPropertiesBeanIntrospector;
 import org.apache.logging.log4j.LogManager;
@@ -23,7 +20,8 @@ import org.springframework.web.servlet.View;
 
 import eu.etaxonomy.cdm.opt.config.DataSourceProperties;
 import eu.etaxonomy.cdm.remote.json.JsonUtil;
-
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import net.sf.json.JSON;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -206,6 +204,8 @@ public class JsonView extends BaseView implements View {
             // render
             render(entity, writer, jsonpCallback, request, response);
         } catch (Exception e) {
+            logger.error("Error when rendering a response object of type "
+                    + (entity == null ? "null" : entity.getClass().getCanonicalName()), e);
             if (request.getParameter("debug") != null){
                 writer.write("Error when rendering a response object of type " + (entity == null? "null" :entity.getClass().getCanonicalName()) + System.lineSeparator() + System.lineSeparator());
                 if (e.getCause() != null) {

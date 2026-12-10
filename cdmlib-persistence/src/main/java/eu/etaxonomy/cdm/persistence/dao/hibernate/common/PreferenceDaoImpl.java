@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.hibernate.Session;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Repository;
 
@@ -45,19 +45,19 @@ public class PreferenceDaoImpl extends DaoBase implements IPreferenceDao, Initia
 		//maybe
 		//TODO maybe there is better way to allow updates without allowing to write CdmPref.value
 		if (pref != null){
-			getSession().delete(pref);
+			getSession().remove(pref);
 		}
 //		IPreferencePredicate<?> predicate = PreferencePredicate.getByKey(preference.getPredicate());
 //		if (predicate == null ||
 //		        !preference.isAllowOverride()){
-		    getSession().save(preference);
+		    getSession().persist(preference);
 	}
 
 	@Override
     public void remove(PrefKey key){
         CdmPreference pref = get(key);
         if (pref != null){
-            getSession().delete(pref);
+            getSession().remove(pref);
         }
     }
 
@@ -67,7 +67,7 @@ public class PreferenceDaoImpl extends DaoBase implements IPreferenceDao, Initia
         String hql = "FROM CdmPreference pref "
                 + " WHERE pref.key.predicate = :predicate "
                 ;
-        Query<CdmPreference> query = getSession().createQuery(hql, CdmPreference.class);
+        SelectionQuery<CdmPreference> query = getSession().createSelectionQuery(hql, CdmPreference.class);
         query.setParameter("predicate", predicate.getKey());
         List<CdmPreference> allPreferences = query.list();
         return allPreferences;
@@ -93,7 +93,7 @@ public class PreferenceDaoImpl extends DaoBase implements IPreferenceDao, Initia
 	            + " WHERE pref.key.predicate = :predicate "
 	            + "    AND pref.key.subject IN :subject "
 	            ;
-	    Query<CdmPreference> query = getSession().createQuery(hql, CdmPreference.class);
+	    SelectionQuery<CdmPreference> query = getSession().createSelectionQuery(hql, CdmPreference.class);
 	    query.setParameter("predicate", predicate);
 	    query.setParameterList("subject", filterStrings);
         List<CdmPreference> allPreferences = query.list();

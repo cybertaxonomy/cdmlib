@@ -25,14 +25,15 @@ public abstract class EntityTestBase extends TermTestBase {
     private static final Logger logger = LogManager.getLogger();
 
 	protected Class<CdmBase> clazzToTest = clazzToTest();
-	protected Class<CdmBase> clazzToTest(){
+	@SuppressWarnings("unchecked")
+    protected Class<CdmBase> clazzToTest(){
 		String testClassName = this.getClass().getName();
 		if (testClassName.endsWith("Test")){
 			String className = testClassName.substring(0, testClassName.length() - "Test".length());
 			try {
 				return (Class<CdmBase>)Class.forName(className);
 			} catch (ClassNotFoundException e) {
-				logger.warn(e.getMessage());
+				logger.warn("ClassNotFoundException: " + e.getMessage());
 				return null;
 			}
 		}else{

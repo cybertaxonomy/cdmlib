@@ -4,7 +4,7 @@
   <parent>
     <artifactId>cdmlib-parent</artifactId>
     <groupId>eu.etaxonomy</groupId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>cdmlib-remote-webapp</artifactId>
@@ -57,7 +57,7 @@
         <forceSchemaCreate>true</forceSchemaCreate>
         <log4jFile>${project.build.directory}/target/test-classes/log4j2.xml</log4jFile>
         <beanDefinitionFile>${project.build.directory}/test-classes/datasources.xml</beanDefinitionFile>
-        <spring.profiles>swagger</spring.profiles>
+        <spring.profiles>remoting</spring.profiles>
       </properties>
       <build>
         <plugins>
@@ -99,7 +99,8 @@
         <forceSchemaCreate>false</forceSchemaCreate>
         <integrationTest.log4j.configuration>${project.build.directory}/target/test-classes/log4j2.xml</integrationTest.log4j.configuration>
         <beanDefinitionFile>${project.build.directory}/test-classes/datasources.xml</beanDefinitionFile>
-        <spring.profiles>swagger</spring.profiles>
+        <!-- remoting only for regular ITs; use remoting,swagger for live OpenAPI / SwaggerStaticIT -->
+        <spring.profiles>remoting</spring.profiles>
       </properties>
       <build>
         <plugins>
@@ -122,6 +123,8 @@
                   </systemPropertyVariables>
                   <excludes>
                     <exclude>**/ForceSchemaCreateIT.java</exclude>
+                    <!-- needs spring.profiles=remoting,swagger; run manually / dedicated profile -->
+                    <exclude>**/SwaggerStaticIT.java</exclude>
                   </excludes>
                 </configuration>
               </execution>
@@ -153,14 +156,14 @@
     <dependency>
       <!-- TODO this is also offered by cdmlib-remote, can it be removed? 
         What does provided mean? -->
-      <groupId>javax.servlet</groupId>
-      <artifactId>javax.servlet-api</artifactId>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
       <scope>provided</scope>
     </dependency>
 
     <dependency>
-      <groupId>xmlunit</groupId>
-      <artifactId>xmlunit</artifactId>
+      <groupId>org.xmlunit</groupId>
+      <artifactId>xmlunit-core</artifactId>
     </dependency>
     <!-- JsonView -->
     <!-- -->
@@ -169,39 +172,40 @@
       <artifactId>spring-oxm</artifactId>
     </dependency>
 
-    <!-- swagger -->
+    <!-- springdoc-openapi (replaces springfox); active with spring.profiles=swagger -->
     <dependency>
-      <groupId>io.springfox</groupId>
-      <artifactId>springfox-swagger2</artifactId>
-      <scope>test</scope>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+      <exclusions>
+        <!-- Boot starter-logging brings log4j-to-slf4j; conflicts with cdmlib log4j-slf4j2-impl -->
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-logging</artifactId>
+        </exclusion>
+        <!-- spring-boot-validation pulls tomcat-embed-el which duplicates jakarta.el.*
+             from jakarta.el-api; CDM uses expressly as EL impl for HV/Dozer -->
+        <exclusion>
+          <groupId>org.apache.tomcat.embed</groupId>
+          <artifactId>tomcat-embed-el</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
-    <!-- dependencies for springfox-swagger2, added explicitly to pin the 
-      version these dependencies are also required by the cdmlib! -->
     <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
+      <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>
     <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
+      <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-core</artifactId>
     </dependency>
-    <!-- needed here? It is already mentioned in cdmlib-model -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-annotations</artifactId>
     </dependency>
-    <!-- END of dependencies for swagger-springmvc, added explicitely -->
-
-    <!-- testing -->
-    <dependency>
-      <groupId>junit</groupId>
-      <artifactId>junit</artifactId>
-      <scope>test</scope>
-    </dependency>
 
     <!-- Connection Pooling and jdbc -->
     <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-c3p0</artifactId>
       <scope>test</scope>
     </dependency>
@@ -252,14 +256,19 @@
     <!-- PLUGINS -->
     <plugins>
       <plugin>
-        <groupId>org.eclipse.jetty</groupId>
-        <artifactId>jetty-maven-plugin</artifactId>
-        <version>10.0.26</version>
+        <!-- Jetty 12.1 EE11 = Jakarta Servlet 6.1; ASM supports Java 25 class files -->
+        <groupId>org.eclipse.jetty.ee11</groupId>
+        <artifactId>jetty-ee11-maven-plugin</artifactId>
+        <version>12.1.15</version>
         <configuration>
           <stopKey>stop</stopKey>
           <stopPort>9199</stopPort>
           <scan>10</scan>
           <useTestScope>true</useTestScope>
+          <!-- Skip jars without Servlet annotations (BouncyCastle multi-release + Lucene MR-JAR false-positive scans) -->
+          <webApp>
+            <webInfIncludeJarPattern>.*/(?!bcprov-|bcpkix-|bcutil-|lucene-)[^/]+\.jar$</webInfIncludeJarPattern>
+          </webApp>
           <!-- jvmArgs will only be used when running mvn jetty:run-forked (<deployMode>FORK</deployMode> in jetty 10+) -->
           <jvmArgs>-Xmx2000M 
             -Dcdm.datasource=${datasource}
@@ -288,12 +297,11 @@
               <!-- datasources.xml is prepared by <plugins><resources>..</resources> above -->
               <cdm.beanDefinitionFile>${beanDefinitionFile}</cdm.beanDefinitionFile>
               <cdm.forceSchemaCreate>${forceSchemaCreate}</cdm.forceSchemaCreate>
-              <!-- start with swagger profile so that the swagger doc can 
-                be generated -->
               <spring.profiles.active>${spring.profiles}</spring.profiles.active>
               <log4j.configuration>${log4jFile}</log4j.configuration>
           </systemProperties>
         </configuration>
+        <!-- JDBC on plugin (= container) classpath; protected via jetty.xml addProtectedClasses -->
         <dependencies>
           <dependency>
             <groupId>com.h2database</groupId>
@@ -310,11 +318,6 @@
             <artifactId>mariadb-java-client</artifactId>
             <version>${mariadb.version}</version>
           </dependency>
-<!--          <dependency>-->
-<!--            <groupId>com.mchange</groupId>-->
-<!--            <artifactId>c3p0</artifactId>-->
-<!--            <version>${c3p0.version}</version>-->
-<!--          </dependency>-->
         </dependencies>
         <executions>
           <execution>

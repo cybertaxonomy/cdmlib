@@ -4,7 +4,7 @@
   <parent>
     <groupId>eu.etaxonomy</groupId>
     <artifactId>cdmlib-parent</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
@@ -74,14 +74,10 @@
       <groupId>eu.etaxonomy</groupId>
       <artifactId>cdmlib-services</artifactId>
     </dependency>
-    <dependency>  
-      <groupId>net.sf.ehcache</groupId>
+    <dependency>
+      <groupId>org.ehcache</groupId>
       <artifactId>ehcache</artifactId>
-    </dependency>
-        <dependency>
-        <!-- old jaxb version, still required for Spring 5 -->
-        <groupId>javax.xml.bind</groupId>
-        <artifactId>jaxb-api</artifactId>
+      <classifier>jakarta</classifier>
     </dependency>
     <dependency>
       <groupId>eu.etaxonomy</groupId>

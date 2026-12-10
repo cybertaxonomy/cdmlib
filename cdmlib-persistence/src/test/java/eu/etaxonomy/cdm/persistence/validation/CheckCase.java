@@ -17,15 +17,14 @@ import java.lang.annotation.Documented;
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
-import javax.validation.Constraint;
-import javax.validation.Payload;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
 
 /**
  * A Mock class for testing entity validation tasks. DO NOT MODIFY UNLESS YOU
  * ALSO MODIFY THE UNIT TESTS MAKING USE OF THIS CLASS!
  *
  * @author ayco_holleman
- *
  */
 @Target({ METHOD, FIELD, ANNOTATION_TYPE })
 @Retention(RUNTIME)

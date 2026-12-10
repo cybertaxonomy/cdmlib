@@ -8,23 +8,30 @@
 */
 package eu.etaxonomy.cdm.io.cdm2cdm;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.transaction.TransactionStatus;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.application.CdmApplicationController;
 import eu.etaxonomy.cdm.api.service.ITermNodeService;
@@ -42,7 +49,8 @@ import eu.etaxonomy.cdm.model.term.TermNode;
 import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrationTest;
 
 /**
  * Test class for Cdm2CdmVocabularyImport.
@@ -50,19 +58,20 @@ import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
  * @author a.mueller
  * @since 18.09.2021
  */
-public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest {
+public class Cdm2CdmVocabularyImportTest extends CdmIoTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
     private static CdmApplicationController otherRepository;
 
-    @SpringBeanByName
+    @Autowired
+    @Qualifier("defaultImport")
     private CdmApplicationAwareDefaultImport<?> defaultImport;
-    @SpringBeanByType
+    @Autowired
     private IVocabularyService vocService;
-    @SpringBeanByType
+    @Autowired
     private ITermTreeService treeService;
-    @SpringBeanByType
+    @Autowired
     private ITermNodeService termNodeService;
 
     private Cdm2CdmImportConfigurator configurator;
@@ -72,14 +81,17 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
 
     private static UUID uuidStructGraph = UUID.fromString("1fdf67c7-e267-44ca-8d35-be66e3746847");
 
-    @BeforeClass
-//    @Ignore
+    @BeforeAll
+//    @Disabled
     public static void setUpClass() throws Exception {
     //      this.startH2Server();
           boolean omitTermLoading = true;
 
           String tmpDirLocation = System.getProperty("java.io.tmpdir");
           Path path = Path.of(tmpDirLocation, "testVoc");
+          // Fixed path under java.io.tmpdir: wipe leftovers from older H2 (1.4 write format)
+          // so H2 2.x can create a fresh database (CREATE alone does not migrate .mv.db).
+          deleteRecursivelyIfExists(path);
 
           ICdmDataSource dataSource = CdmDataSource.NewH2EmbeddedInstance("testVoc", "sa", "", path.toString());
           otherRepository = CdmApplicationController.NewInstance(dataSource,
@@ -96,7 +108,7 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         voc.addTerm(term);
         voc.setUuid(uuidStructVoc);
 
-        app.getVocabularyService().saveOrUpdate(voc);
+        app.getVocabularyService().save(voc);
         return voc;
     }
 
@@ -107,17 +119,21 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         graph.getRoot().addChild(firstStruct);
         graph.setUuid(uuidStructGraph);
 
-        app.getTermTreeService().saveOrUpdate(graph);
+        app.getTermTreeService().save(graph);
     }
 
-    //    @AfterClass
+    //    @AfterAll
     public static void tearDownClass() throws Exception {
         otherRepository.close();
         otherRepository = null;
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
+        // Both invoke tests mutate otherRepository; JUnit 5 runs methods alphabetically
+        // (Graph before Vocabulary), so reset source data before each test.
+        resetOtherRepository();
+
         configurator = Cdm2CdmImportConfigurator.NewInstace(otherRepository, null);
         configurator.setDoVocabularies(true);
         configurator.setDoTaxa(false);
@@ -128,33 +144,60 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         configurator.setVocabularyFilter(vocFilter);
 
         configurator.addObserver(new LoggingIoObserver());
-        assertNotNull("Configurator could not be created", configurator);
+        assertNotNull(configurator, "Configurator could not be created");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void resetOtherRepository() {
+        TransactionStatus tx = otherRepository.startTransaction();
+        TermTree<DefinedTerm> graph = otherRepository.getTermTreeService().find(uuidStructGraph);
+        TermNode<DefinedTerm> root = graph.getRoot();
+        while (root.getChildCount() > 1) {
+            root.removeChild(root.getChildCount() - 1);
+        }
+        TermNode<DefinedTerm> firstChild = root.getChildAt(0);
+        while (firstChild.getChildCount() > 0) {
+            firstChild.removeChild(0);
+        }
+
+        TermVocabulary<DefinedTerm> voc = otherRepository.getVocabularyService().find(uuidStructVoc);
+        for (DefinedTerm term : new HashSet<>(voc.getTerms())) {
+            if (!uuidStructFirst.equals(term.getUuid())) {
+                voc.removeTerm(term);
+                otherRepository.getTermService().delete(term.getUuid());
+            }
+        }
+        otherRepository.commitTransaction(tx);
     }
 
     @Test
     public void testInit() {
-        assertNotNull("import instance should not be null", defaultImport);
-        assertNotNull("configurator instance should not be null", configurator);
+        assertNotNull(defaultImport, "import instance should not be null");
+        assertNotNull(configurator, "configurator instance should not be null");
     }
 
     @Test
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
     public void testInvokeVocabulary() {
 
-        //test emptiness
+        //test emptiness (ClearDB alone keeps TERMCOLLECTION/DEFINEDTERMBASE; with_Terms wipes them)
         @SuppressWarnings("unchecked")
         TermVocabulary<DefinedTerm> voc = vocService.find(uuidStructVoc);
-        Assert.assertNull("Vocabulary must not exist before invoke", voc);
+        assertNull(voc, "Vocabulary must not exist before invoke");
 
         //test initial import
         ImportResult result = defaultImport.invoke(this.configurator);
-        Assert.assertTrue(result.isSuccess());
+        assertTrue(result.isSuccess());
         commitAndStartNewTransaction();
         voc = vocService.find(uuidStructVoc);
-        Assert.assertNotNull("Vocabulary must exist after invoke", voc);
+        assertNotNull(voc, "Vocabulary must exist after invoke");
         @SuppressWarnings("unchecked")
         TermVocabulary<DefinedTerm> otherVoc = otherRepository.getVocabularyService().find(uuidStructVoc);
-        Assert.assertNotSame(otherVoc, voc);
-        Assert.assertEquals(1, voc.getTerms().size());
+        assertNotSame(otherVoc, voc);
+        assertEquals(1, voc.getTerms().size());
 
         //add term in other repo ...
         UUID uuidSecond = UUID.fromString("d167b52b-f88c-48a1-9463-ab5f9895cc51");
@@ -162,53 +205,57 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         TransactionStatus tx = otherRepository.startTransaction();
         otherVoc = otherRepository.getVocabularyService().find(uuidStructVoc);
         otherVoc.addTerm(secondTerm);
-        otherRepository.getTermService().saveOrUpdate(secondTerm);
+        otherRepository.getTermService().save(secondTerm);
         otherRepository.commitTransaction(tx);
 
         //... to test if added term gets imported
         commitAndStartNewTransaction();
         voc = vocService.find(uuidStructVoc);
-        Assert.assertEquals(1, voc.getTerms().size());
+        assertEquals(1, voc.getTerms().size());
         commitAndStartNewTransaction();
         result = defaultImport.invoke(this.configurator);
-        Assert.assertEquals("Second term should not be added as configuration does not allow adding terms", 1, voc.getTerms().size());
+        assertEquals(1, voc.getTerms().size(), "Second term should not be added as configuration does not allow adding terms");
         commitAndStartNewTransaction();
         configurator.setAddMissingTerms(true);
         result = defaultImport.invoke(this.configurator);
         commitAndStartNewTransaction();
         voc = vocService.find(uuidStructVoc);
-        Assert.assertEquals(2, voc.getTerms().size());
-        Assert.assertTrue("As contains works on equal() the term should be contained", voc.getTerms().contains(secondTerm));
+        assertEquals(2, voc.getTerms().size());
+        assertTrue(voc.getTerms().contains(secondTerm), "As contains works on equal() the term should be contained");
         voc.getTerms().stream().filter(a->a.getUuid().equals(uuidSecond)).forEach(t->{
-            Assert.assertEquals(secondTerm, t);
-            Assert.assertNotSame(secondTerm, t);
+            assertEquals(secondTerm, t);
+            assertNotSame(secondTerm, t);
         });
     }
 
     @Test
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
     public void testInvokeGraph() {
 
         //test invoke for graph (not vocabulary)
         configurator.setGraphFilter(new HashSet<>(Arrays.asList(uuidStructGraph)));
         @SuppressWarnings("unchecked")
         TermTree<DefinedTerm> graph = treeService.find(uuidStructGraph);
-        Assert.assertNull("Graph must not exist before invoke", graph);
+        assertNull(graph, "Graph must not exist before invoke");
         ImportResult result = defaultImport.invoke(this.configurator);
-        Assert.assertTrue(result.isSuccess());
+        assertTrue(result.isSuccess());
         commitAndStartNewTransaction();
         graph = treeService.find(uuidStructGraph);
-        Assert.assertNotNull("Graph must exist after invoke", graph);
+        assertNotNull(graph, "Graph must exist after invoke");
         TransactionStatus txOther = otherRepository.startTransaction();
         @SuppressWarnings("unchecked")
         TermTree<DefinedTerm> otherGraph = otherRepository.getTermTreeService().find(uuidStructGraph);
-        Assert.assertNotSame(otherGraph, graph);
-        Assert.assertEquals(otherGraph.getRoot(), graph.getRoot());
-        Assert.assertNotSame(otherGraph.getRoot(), graph.getRoot());
-        Assert.assertEquals(1, graph.getRootChildren().size());
+        assertNotSame(otherGraph, graph);
+        assertEquals(otherGraph.getRoot(), graph.getRoot());
+        assertNotSame(otherGraph.getRoot(), graph.getRoot());
+        assertEquals(1, graph.getRootChildren().size());
         TermNode<DefinedTerm> otherSingleChild = otherGraph.getRootChildren().iterator().next();
         TermNode<DefinedTerm> thisSingleChild = graph.getRootChildren().iterator().next();
-        Assert.assertEquals(otherSingleChild, thisSingleChild);
-        Assert.assertNotSame(otherSingleChild, thisSingleChild);
+        assertEquals(otherSingleChild, thisSingleChild);
+        assertNotSame(otherSingleChild, thisSingleChild);
         otherRepository.commitTransaction(txOther);
 
         //add term in other repo to vocabulary and graph as child of top level node ...
@@ -218,7 +265,7 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         @SuppressWarnings("unchecked")
         TermVocabulary<DefinedTerm> otherVoc = otherRepository.getVocabularyService().find(uuidStructVoc);
         otherVoc.addTerm(secondTerm);
-        otherRepository.getTermService().saveOrUpdate(secondTerm);
+        otherRepository.getTermService().save(secondTerm);
         otherGraph = otherRepository.getTermTreeService().find(uuidStructGraph);
         otherGraph.getRoot().getChildAt(0).addChild(secondTerm);
         otherRepository.commitTransaction(tx);
@@ -227,14 +274,14 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         commitAndStartNewTransaction();
         UUID uuidTopLevelNode = thisSingleChild.getUuid();
         TermNode<DefinedTerm> topLevelNode = termNodeService.find(uuidTopLevelNode);
-        Assert.assertEquals(0, topLevelNode.getChildCount());
+        assertEquals(0, topLevelNode.getChildCount());
         commitAndStartNewTransaction();
         configurator.setAddMissingTerms(true);
         result = defaultImport.invoke(this.configurator);
         commitAndStartNewTransaction();
         topLevelNode = termNodeService.find(uuidTopLevelNode);
-        Assert.assertEquals(1, topLevelNode.getChildCount());
-        Assert.assertEquals(uuidSecondTerm, topLevelNode.getChildAt(0).getTerm().getUuid());
+        assertEquals(1, topLevelNode.getChildCount());
+        assertEquals(uuidSecondTerm, topLevelNode.getChildAt(0).getTerm().getUuid());
     }
 
     private static DefinedTerm getStructure(String distinct, UUID uuid) {
@@ -244,6 +291,21 @@ public class Cdm2CdmVocabularyImportTest extends CdmTransactionalIntegrationTest
         uuid = (uuid == null? UUID.randomUUID() : uuid);
         term.setUuid(uuid);
         return term;
+    }
+
+    private static void deleteRecursivelyIfExists(Path path) throws IOException {
+        if (!Files.exists(path)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(path)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException e) {
+                    throw new RuntimeException("Failed to delete " + p, e);
+                }
+            });
+        }
     }
 
     @Override

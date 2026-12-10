@@ -8,43 +8,44 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.description;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import java.io.FileNotFoundException;
 import java.util.UUID;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.description.PolytomousKey;
 import eu.etaxonomy.cdm.model.description.PolytomousKeyNode;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
-@DataSet
-public class PolytomousKeyDaoHibernateImplTest extends CdmTransactionalIntegrationTest {
+@CdmDataSet
+public class PolytomousKeyDaoHibernateImplTest extends CdmTransactionalSpringIntegrationTest {
 
-	@SpringBeanByType
-	PolytomousKeyDaoImpl polytomousKeyDao;
+	@Autowired
+	private PolytomousKeyDaoImpl polytomousKeyDao;
 
-	@SpringBeanByType
-    PolytomousKeyNodeDaoImpl polytomousKeyNodeDao;
+	@Autowired
+	private PolytomousKeyNodeDaoImpl polytomousKeyNodeDao;
 
-	@Before
-	public void setUp() {
-
-	}
+	@BeforeEach
+	public void setUp() {}
 
 	@Test
-	@DataSet("PolytomousKeyDaoHibernateImplTest.xml")
-//	@ExpectedDataSet  //for some reason this result in an infinite waiting of the connection pool
+	@CdmDataSet("PolytomousKeyDaoHibernateImplTest.xml")
+//	@CdmExpectedDataSet  //for some reason this result in an infinite waiting of the connection pool
 	public void testSavePolytomousKey() {
 		PolytomousKey existingKey = polytomousKeyDao.findByUuid(UUID.fromString("bab66772-2c83-428a-bb6d-655d12ac6097"));
-		Assert.assertNotNull("",existingKey);
+		assertNotNull(existingKey, "");
 		PolytomousKeyNode root = existingKey.getRoot();
-		Assert.assertNotNull("Root should not be null",root);
-		Assert.assertEquals(2, root.childCount());
+		assertNotNull(root, "Root should not be null");
+		assertEquals(2, root.childCount());
 
 		//new key
 		PolytomousKey newKey = PolytomousKey.NewInstance();
@@ -69,8 +70,8 @@ public class PolytomousKeyDaoHibernateImplTest extends CdmTransactionalIntegrati
 		//doesn't make sense as long as there is no new session
 		PolytomousKey newKeyFromDb = polytomousKeyDao.findByUuid(newKey.getUuid());
 //		List<PolytomousKeyNode> children = newKeyFromDb.getRoot().getChildren();
-//		Assert.assertEquals(child1.getUuid(), children.get(0).getUuid());
-//		Assert.assertNotSame(child1.getUuid(), children.get(0).getUuid());
+//		assertEquals(child1.getUuid(), children.get(0).getUuid());
+//		assertNotSame(child1.getUuid(), children.get(0).getUuid());
 
 //		printDataSet(System.out, new String[]{"PolytomousKeyNode", "KeyStatement", "KeyStatement_LanguageString", "LanguageString"});
 	}
@@ -79,7 +80,7 @@ public class PolytomousKeyDaoHibernateImplTest extends CdmTransactionalIntegrati
 	public void testDeletePolyotomousKey(){
 		UUID uuid = UUID.fromString("bab66772-2c83-428a-bb6d-655d12ac6097");
 		PolytomousKey existingKey = polytomousKeyDao.findByUuid(uuid);
-		Assert.assertNotNull("",existingKey);
+		assertNotNull(existingKey, "");
 		PolytomousKeyNode node = existingKey.getRoot();
 		polytomousKeyDao.delete(existingKey);
 
@@ -89,9 +90,9 @@ public class PolytomousKeyDaoHibernateImplTest extends CdmTransactionalIntegrati
 //		} catch(Exception e) { logger.warn(e);}
 
 		PolytomousKey nonExistingKey = polytomousKeyDao.findByUuid(uuid);
-		Assert.assertNull("", nonExistingKey);
+		assertNull(nonExistingKey, "");
 		node = polytomousKeyNodeDao.findByUuid(node.getUuid());
-		Assert.assertNull("", node);
+		assertNull(node, "");
 	}
 
 	@Test

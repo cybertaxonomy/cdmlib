@@ -25,7 +25,6 @@ import org.dbunit.ext.h2.H2DataTypeFactory;
 import org.dbunit.operation.DatabaseOperation;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.Resource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -36,6 +35,7 @@ import eu.etaxonomy.cdm.model.term.DefinedTermBase;
 import eu.etaxonomy.cdm.model.term.Representation;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
 import eu.etaxonomy.cdm.model.term.VocabularyEnum;
+import jakarta.annotation.PostConstruct;
 
 public class TestingTermInitializer extends DefaultTermInitializer {
 
@@ -75,7 +75,7 @@ public class TestingTermInitializer extends DefaultTermInitializer {
         this.termsDtd = termsDtd;
     }
 
-    @Bean(initMethod = "initialize")
+    @PostConstruct
     @Override
     public void initialize() {
         super.initialize();
@@ -109,18 +109,21 @@ public class TestingTermInitializer extends DefaultTermInitializer {
 //                logger.info("loading data set from " + termsDataSet.getFile().getAbsolutePath());
 
 
-                //old: IDataSet dataSet = new FlatXmlDataSet(new InputStreamReader(termsDataSet.getInputStream()),new InputStreamReader(termsDtd.getInputStream()));
-
+                // Do not use dataset.dtd here: it lags Hibernate join-table renames
+                // (e.g. *_ORIGINALSOURCE → *_ORIGINALSOURCEBASE) and makes CLEAN_INSERT
+                // fail with NoSuchTableException. Column sensing matches CdmDbUnitSupport;
+                // on a fresh H2 schema only tables present in TermsDataSet need loading.
                 IDataSet dataSet = new FlatXmlDataSetBuilder()
-                	.setMetaDataSetFromDtd(termsDtd.getInputStream())
-                	.build(termsDataSet.getInputStream());
+                        .setColumnSensing(true)
+                        .build(termsDataSet.getInputStream());
 
-
-                //ITable definedTermBase = dataSet.getTable("DEFINEDTERMBASE");
-//				for(int rowId = 0; rowId < definedTermBase.getRowCount(); rowId++) {
-//					System.err.println(rowId + " : " + definedTermBase.getValue(rowId, "CREATEDBY_ID"));
-//				}
-                DatabaseOperation.CLEAN_INSERT.execute(connection, dataSet);
+                // FlatXml order is not FK-safe; Unitils disabled constraints during load
+                connection.getConnection().createStatement().execute("SET REFERENTIAL_INTEGRITY FALSE");
+                try {
+                    DatabaseOperation.CLEAN_INSERT.execute(connection, dataSet);
+                } finally {
+                    connection.getConnection().createStatement().execute("SET REFERENTIAL_INTEGRITY TRUE");
+                }
 
             } catch (Exception e) {
                 logger.error(e.getMessage(), e);
@@ -204,11 +207,15 @@ public class TestingTermInitializer extends DefaultTermInitializer {
     protected IDatabaseConnection getConnection() {
         IDatabaseConnection connection = null;
         try {
-            connection = new DatabaseConnection(dataSource.getConnection());
+            // Same schema/config as CdmDbUnitSupport (H2 PUBLIC)
+            connection = new DatabaseConnection(dataSource.getConnection(), "PUBLIC");
 
             DatabaseConfig config = connection.getConfig();
-            //FIXME must use unitils.properties: org.unitils.core.dbsupport.DbSupport.implClassName & database.dialect to find configured DataTypeFactory
+            // H2 test DataSource → H2DataTypeFactory (see applicationContext-springTest.xml)
             config.setProperty(DatabaseConfig.PROPERTY_DATATYPE_FACTORY, new H2DataTypeFactory());
+            config.setProperty(DatabaseConfig.FEATURE_QUALIFIED_TABLE_NAMES, false);
+            // Term fixtures contain empty attribute values (e.g. DEFINEDTERMBASE.URI="")
+            config.setProperty(DatabaseConfig.FEATURE_ALLOW_EMPTY_FIELDS, true);
         } catch (Exception e) {
             logger.error(e);
         }

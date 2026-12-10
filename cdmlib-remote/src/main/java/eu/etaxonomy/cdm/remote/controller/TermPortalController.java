@@ -14,15 +14,14 @@ import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
  * @author a.kohlbecker
  * @since Dec 1, 2016
- *
  */
 @Controller
-@Api("portal_term")
+@Tag(name = "portal_term")
 @RequestMapping(value = {"/portal/term/{uuid}"})
 public class TermPortalController extends TermController {
 
@@ -36,8 +35,4 @@ public class TermPortalController extends TermController {
     public TermPortalController() {
         setInitializationStrategy(DEFAULT_INIT_STRATEGY);
     }
-
-
-
-
 }

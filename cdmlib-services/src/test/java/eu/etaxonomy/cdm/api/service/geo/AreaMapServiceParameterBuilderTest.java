@@ -8,7 +8,8 @@
 */
 package eu.etaxonomy.cdm.api.service.geo;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.io.FileNotFoundException;
@@ -29,10 +30,10 @@ import java.util.UUID;
 import org.apache.hc.client5.http.ClientProtocolException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.dto.portal.DistributionInfoDto.InfoPart;
 import eu.etaxonomy.cdm.api.dto.portal.config.DistributionInfoConfiguration;
@@ -50,41 +51,42 @@ import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * TODO can't we make this service (termservice and mapping) independent and
- * not require {@link CdmTransactionalIntegrationTest}?
+ * not require {@link CdmServicesTransactionalSpringIntegrationTest}?
  *
  * @author muellera
  * @since 03.03.2024
  */
-public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrationTest {
+public class AreaMapServiceParameterBuilderTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
     private static final String EDIT_MAPSERVICE_URI_STRING = "https://edit.africamuseum.be/edit_wp5/v1.2/rest_gen.php";
     private static URI editMapServiceUri;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private ICommonService commonService;
 
-    @SpringBeanByType
+    @Autowired
     private GeoServiceAreaAnnotatedMapping mapping;
 
     private AreaMapServiceParameterBuilder builder;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         builder = new AreaMapServiceParameterBuilder();
         System.setProperty("ONLY-A-TEST", "TRUE"); // allows EditGeoServiceUtilities to skip some line of code
         editMapServiceUri = new URI(EDIT_MAPSERVICE_URI_STRING);
     }
-/*
+
     @Test
+    @Disabled
     public void testGetWebServiceUrlCountry() {
 
         Set<Distribution> distributions = new HashSet<>();
@@ -107,16 +109,15 @@ public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrat
                 config, distributions, areaTree, statusTree, presenceAbsenceColorMap,
                 mapping).getMapUriParams();
         logger.warn(result);
-        Assert.assertTrue("WebServiceUrl must contain country part for Germany, but was " + result,
-                result.matches(".*ad=country_earth(%3A|:)gmi_cntry:.:DEU.*"));
+        assertTrue(result.matches(".*ad=country_earth(%3A|:)gmi_cntry:.:DEU.*"), "WebServiceUrl must contain country part for Germany, but was " + result);
     }
-    */
 
     @Test
+    @Disabled
     public void testGetWebServiceUrlTdwg() throws MalformedURLException, IOException {
         //String webServiceUrl = "http://www.test.de/webservice";
         Set<Distribution> distributions = new HashSet<>();
-        /*
+
         distributions.add(Distribution.NewInstance(termService.getAreaByTdwgAbbreviation("SPA"), PresenceAbsenceTerm.PRESENT()));
         distributions.add(Distribution.NewInstance(termService.getAreaByTdwgAbbreviation("GER"), PresenceAbsenceTerm.INTRODUCED()));
         distributions.add(Distribution.NewInstance(termService.getAreaByTdwgAbbreviation("14"), PresenceAbsenceTerm.CULTIVATED()));
@@ -145,25 +146,24 @@ public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrat
         //TODO Set semantics is not determined
         //String expected = "http://www.test.de/webservice?l=tdwg3&ad=tdwg3:a:GER|b:OKL|c:BGM|b:SPA|d:FRA&as=a:005500|b:00FF00|c:FFFFFF|d:001100&bbox=-20,40,40,40&ms=400x300";
         logger.debug(result);
-        assertTrue("but is: " + result, result.matches(".*ad=tdwg[1-4].*"));
-        assertTrue("but is: " + result, result.matches(".*tdwg2:[a-d]:14[\\|&].*") );
-        assertTrue("but is: " + result, result.matches(".*[a-d]:FRA,BGM[\\|&].*") || result.matches(".*[a-d]:BGM,FRA[\\|&].*") );
-        assertTrue("but is: " + result, result.matches(".*[a-d]:GER[\\|&].*") );
-        assertTrue("but is: " + result, result.matches(".*[a-d]:SPA[\\|&].*") );
-        assertTrue("but is: " + result, result.matches(".*tdwg4:[a-d]:INDAP[\\|&].*") );
+        assertTrue(result.matches(".*ad=tdwg[1-4].*"), "but is: " + result);
+        assertTrue(result.matches(".*tdwg2:[a-d]:14[\\|&].*"), "but is: " + result);
+        assertTrue(result.matches(".*[a-d]:FRA,BGM[\\|&].*") || result.matches(".*[a-d]:BGM,FRA[\\|&].*"), "but is: " + result);
+        assertTrue(result.matches(".*[a-d]:GER[\\|&].*"), "but is: " + result);
+        assertTrue(result.matches(".*[a-d]:SPA[\\|&].*"), "but is: " + result);
+        assertTrue(result.matches(".*tdwg4:[a-d]:INDAP[\\|&].*"), "but is: " + result);
 
         //colors
-        assertTrue("should include #ffff00 (yellow) for cultivated. But was: " + result, result.matches(".*[a-d]:ffff00,,0\\.1,.*"));
-        assertTrue("should include #404040 (dark grey) for absent. But was: " + result, result.matches(".*[a-d]:404040,,0\\.1,.*"));
-        assertTrue("should include #ff7f00 (flush orange) for introduced. But was: " + result, result.matches(".*[a-d]:ff7f00,,0\\.1,.*"));
-        assertTrue("should include #0000ff (blue) for present. But was: " + result, result.matches(".*[a-d]:0000ff,,0\\.1,.*"));
+        assertTrue(result.matches(".*[a-d]:ffff00,,0\\.1,.*"), "should include #ffff00 (yellow) for cultivated. But was: " + result);
+        assertTrue(result.matches(".*[a-d]:404040,,0\\.1,.*"), "should include #404040 (dark grey) for absent. But was: " + result);
+        assertTrue(result.matches(".*[a-d]:ff7f00,,0\\.1,.*"), "should include #ff7f00 (flush orange) for introduced. But was: " + result);
+        assertTrue(result.matches(".*[a-d]:0000ff,,0\\.1,.*"), "should include #0000ff (blue) for present. But was: " + result);
 
         //assertTrue(result.matches("0000ff"));
         //TODO continue
 
         // request map image from webservice
         subTestWithEditMapService(result);
-        */
     }
 
     private void subTestWithEditMapService(String queryString)throws MalformedURLException, IOException {
@@ -173,7 +173,7 @@ public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrat
             HttpURLConnection connection = (HttpURLConnection) requestUrl.openConnection();
             connection.connect();
 //            connection.setReadTimeout(10000);  //timeout after 10 sec, does not seem to work
-            assertTrue(connection.getResponseCode() == 200);
+            assertEquals(200, connection.getResponseCode(), "HTTP status of " + requestUrl);
             InputStream contentStream = connection.getInputStream();
             String content = StreamUtils.readToString(contentStream);
             logger.debug("EditMapService response body:\n" + content);
@@ -186,8 +186,9 @@ public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrat
             assertTrue(content.matches(".*\"geoserver\":.*"));
         }
     }
-/*
+
     @Test
+    @Disabled
     public void testGetWebServiceUrlBangka() throws ClientProtocolException, IOException {
 
         NamedArea areaBangka = NamedArea.NewInstance("Bangka", "Bangka", null);
@@ -219,14 +220,14 @@ public class AreaMapServiceParameterBuilderTest extends CdmTransactionalIntegrat
         //String expected = "http://www.test.de/webservice?l=tdwg3&ad=tdwg3:a:GER|b:OKL|c:BGM|b:SPA|d:FRA&as=a:005500|b:00FF00|c:FFFFFF|d:001100&bbox=-20,40,40,40&ms=400x300";
 
         logger.debug(result);
-        assertTrue("but is: " + result, result.matches(".*ad=vmap0_as_bnd_political_boundary_a%3Anam:.*"));
-        assertTrue("but is: " + result, result.matches(".*(PULAU\\+BANGKA%23SUMATERA\\+SELATAN).*") );
-        assertTrue("but is: " + result, result.matches(".*(BALI).*") );
+        assertTrue(result.matches(".*ad=vmap0_as_bnd_political_boundary_a%3Anam:.*"), "but is: " + result);
+        assertTrue(result.matches(".*(PULAU\\+BANGKA%23SUMATERA\\+SELATAN).*"), "but is: " + result);
+        assertTrue(result.matches(".*(BALI).*"), "but is: " + result);
 
         // request map image from webservice
         subTestWithEditMapService(result);
     }
-*/
+
     @Override
     public void createTestDataSet() throws FileNotFoundException {}
 }

@@ -18,7 +18,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.FactoryBean;
 
 import eu.etaxonomy.cdm.remote.json.processor.bean.AbstractCdmBeanProcessor;
-
 import net.sf.json.JsonConfig;
 import net.sf.json.processors.DefaultValueProcessor;
 import net.sf.json.processors.DefaultValueProcessorMatcher;
@@ -149,6 +148,11 @@ public class JsonConfigFactoryBean implements FactoryBean<JsonConfig> {
 		jsonConfig.setCycleDetectionStrategy(cycleDetectionStrategy);
 
 		jsonConfig.setIgnoreJPATransient(ignoreJPATransient);
+		// json-lib 2.4 only registers javax.persistence.Transient via setIgnoreJPATransient;
+		// after Jakarta migration the model uses jakarta.persistence.Transient
+		if (ignoreJPATransient) {
+			jsonConfig.addIgnoreFieldAnnotation("jakarta.persistence.Transient");
+		}
 
 		jsonConfig.setDefaultValueProcessorMatcher(defaultValueProcessorMatcher);
 

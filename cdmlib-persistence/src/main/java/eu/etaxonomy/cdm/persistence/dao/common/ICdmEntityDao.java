@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.hibernate.LockOptions;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 import org.springframework.dao.DataAccessException;
 
@@ -41,14 +41,11 @@ import eu.etaxonomy.cdm.persistence.query.OrderHint;
  */
 public interface ICdmEntityDao<T extends CdmBase> {
 
-    public UUID saveOrUpdate(T transientObject) throws DataAccessException;
-
     public <S extends T> S save(S newInstance) throws DataAccessException;
-
 
     public void save(T newInstance1, T newInstance) throws DataAccessException;
 
-    public T merge(T transientEntity) throws DataAccessException;
+    public <S extends T> S merge(S transientEntity) throws DataAccessException;
 
     /**
      * Same as {@link #merge(CdmBase)} but with the possibility to fully remove
@@ -56,7 +53,7 @@ public interface ICdmEntityDao<T extends CdmBase> {
      * This may become necessary if these objects were deleted from the detached object graph
      * and are not handled via Cascade.REMOVE or orphanRemoval.
      */
-    public T merge(T transientEntity, Collection<CdmBase> removedObjects) throws DataAccessException;
+    public <S extends T> S merge(S transientEntity, Collection<CdmBase> removedObjects) throws DataAccessException;
 
     /**
      * This method allows for the possibility of returning the input transient
@@ -80,10 +77,10 @@ public interface ICdmEntityDao<T extends CdmBase> {
      * Obtains the specified LockMode on the supplied object
      *
      * @param t
-     * @param lockOptions
+     * @param lockMode
      * @throws DataAccessException
      */
-    public void lock(T t, LockOptions lockOptions) throws DataAccessException;
+    public void lock(T t, LockMode lockMode) throws DataAccessException;
 
     /**
      * Globally replace all references to instance t1 with t2 (including
@@ -117,34 +114,20 @@ public interface ICdmEntityDao<T extends CdmBase> {
      * @param propertyPaths
      * @throws DataAccessException
      */
-    public void refresh(T t, LockOptions lockOptions, List<String> propertyPaths) throws DataAccessException;
+    public void refresh(T t, LockMode lockMode, List<String> propertyPaths) throws DataAccessException;
 
     public void clear() throws DataAccessException;
 
     public Session getSession() throws DataAccessException;
 
-    public Map<UUID, T> saveAll(Collection<? extends T> cdmObjCollection) throws DataAccessException;
-
-    public Map<UUID, T> saveOrUpdateAll(Collection<T> cdmObjCollection);
-
     /**
-     * @param transientObject
-     * @return
-     * @throws DataAccessException
+     * Persists or merges each collection item. If the item is persisted already (has an id)
+     * it is merged, if it is not yet persisted (has no id) it is persisted.
      */
-    public UUID update(T transientObject) throws DataAccessException;
+    public Map<UUID, T> saveOrMergeAll(Collection<? extends T> cdmObjCollection) throws DataAccessException;
 
-    /**
-     * @param persistentObject
-     * @return
-     * @throws DataAccessException
-     */
     public UUID refresh(T persistentObject) throws DataAccessException;
 
-    /**
-     * @param persistentObject
-     * @throws DataAccessException
-     */
     public UUID delete(T persistentObject) throws DataAccessException;
 
     /**
@@ -342,6 +325,17 @@ public interface ICdmEntityDao<T extends CdmBase> {
      * Returns the CDM entity with the given UUID without initializing it further.
      */
     public T findByUuid(UUID Uuid) throws DataAccessException;
+
+    /**
+     * Like {@link #findByUuid(UUID)}, but resolves via id + {@code Session.get}
+     * so an already-managed persistence-context instance is reused.
+     * <p>
+     * Use only when the entity may already be attached (e.g. delete / {@code isDeletable}
+     * reloading an instance that is still in the session). Criteria re-hydration of a
+     * managed entity can fail under Hibernate 6 with {@code EntityInitializerImpl}
+     * AssertionError. Prefer passing the existing entity when possible.
+     */
+    public T findByUuidPreferManaged(UUID uuid) throws DataAccessException;
 
     /**
      * Method to find CDM Entity by Uuid, by making sure that the underlying

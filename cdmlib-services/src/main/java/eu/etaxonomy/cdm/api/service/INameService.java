@@ -135,7 +135,7 @@ public interface INameService
 	 * @param homotypicalGroups
 	 * @return
 	 */
-	public Map<UUID, HomotypicalGroup> saveAllHomotypicalGroups(Collection<HomotypicalGroup> homotypicalGroups);
+	public void saveHomotypicGroups(Collection<HomotypicalGroup> homotypicalGroups);
 
 	/**
 	 * Returns all nomenclatural status.
@@ -500,8 +500,6 @@ public interface INameService
 
     public List<TaggedText> getTaggedName(UUID uuid);
 
-    public UpdateResult setAsGroupsBasionym(UUID nameUuid);
-
     @Deprecated //only used by csv export, use property path method instead
 	public List<Map<String, String>> getNameRecords();
 
@@ -545,4 +543,10 @@ public interface INameService
      * Checks whether the name can be deleted if the taxon with taxonUuid will be deleted, too
      */
     public DeleteResult isDeletable(UUID nameUuid, DeleteConfiguratorBase config, UUID taxonUuid);
+
+    /**
+     * Like {@link #isDeletable(UUID, DeleteConfiguratorBase, UUID)} but uses an already
+     * loaded name instance (avoids reloading a managed entity by UUID).
+     */
+    public DeleteResult isDeletable(TaxonName name, DeleteConfiguratorBase config, UUID taxonUuid);
 }

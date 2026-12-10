@@ -18,19 +18,16 @@ import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.custommonkey.xmlunit.XMLUnit;
 import org.hibernate.envers.RevisionType;
-import org.joda.time.format.ISODateTimeFormat;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.oxm.Marshaller;
-import org.unitils.UnitilsJUnit4;
-import org.unitils.spring.annotation.SpringApplicationContext;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import com.github.dozermapper.core.Mapper;
 
@@ -58,16 +55,17 @@ import eu.etaxonomy.cdm.remote.view.oaipmh.ListSetsView;
 import eu.etaxonomy.cdm.remote.view.oaipmh.dc.GetRecordView;
 import eu.etaxonomy.cdm.remote.view.oaipmh.dc.ListRecordsView;
 
-@SpringApplicationContext("file:./target/test-classes/eu/etaxonomy/cdm/applicationContext-test.xml")
-@Ignore  //ignore temporarily as the service is currently very slow or not available
-public class OaiPmhViewTest extends UnitilsJUnit4 {
+@SpringJUnitConfig(locations = "classpath:/eu/etaxonomy/cdm/applicationContext-test.xml")
+@Disabled  //ignore temporarily as the service is currently very slow or not available
+public class OaiPmhViewTest {
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByName
+    @Autowired
+    @Qualifier("marshaller")
     private Marshaller marshaller;
 
-    @SpringBeanByType
+    @Autowired
     private Mapper mapper;
 
     private Map<String,Object> model;
@@ -85,10 +83,8 @@ public class OaiPmhViewTest extends UnitilsJUnit4 {
     private URI oaiServerURI;
     private static URI dozerXsdServerURI = URI.create("https://dozermapper.github.io/");  //for testing https://dozermapper.github.io/schema/bean-mapping.xsd
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-
-        XMLUnit.setIgnoreWhitespace(true);
 
         model = new HashMap<>();
         identifyView = new IdentifyView();
@@ -138,7 +134,7 @@ public class OaiPmhViewTest extends UnitilsJUnit4 {
         model.put("deletedRecord",DeletedRecord.TRANSIENT);
         model.put("granularity",Granularity.YYYY_MM_DD_THH_MM_SS_Z);
 
-        model.put("earliestDatestamp",ISODateTimeFormat.dateTimeParser().parseDateTime("1990-02-01T12:00:00Z"));
+        model.put("earliestDatestamp", ZonedDateTime.parse("1990-02-01T12:00:00Z"));
         model.put("adminEmail","somebody@loc.gov");
         model.put("description","<oai-identifier xmlns=\"http://www.openarchives.org/OAI/2.0/oai-identifier\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.openarchives.org/OAI/2.0/oai-identifier  http://www.openarchives.org/OAI/2.0/oai-identifier.xsd\"><scheme>oai</scheme><repositoryIdentifier>lcoa1.loc.gov</repositoryIdentifier><delimiter>:</delimiter><sampleIdentifier>oai:lcoa1.loc.gov:loc.music/musdi.002</sampleIdentifier></oai-identifier>");
 

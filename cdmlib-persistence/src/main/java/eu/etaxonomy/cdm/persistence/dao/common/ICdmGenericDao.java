@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.Session;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.dao.DataAccessException;
 
 import eu.etaxonomy.cdm.model.common.CdmBase;
@@ -29,13 +29,9 @@ import eu.etaxonomy.cdm.strategy.merge.MergeException;
 
 public interface ICdmGenericDao {
 
-	public UUID saveOrUpdate(CdmBase transientObject) throws DataAccessException;
-
 	public <S extends CdmBase> CdmBase save(S transientObject) throws DataAccessException;
+
 	public Set<CdmBase> saveAll(Set<CdmBase> transientObject) throws DataAccessException;
-
-
-	public UUID update(CdmBase transientObject) throws DataAccessException;
 
 	public UUID delete(CdmBase persistentObject) throws DataAccessException;
 
@@ -239,14 +235,13 @@ public interface ICdmGenericDao {
 	 * @return
 	 */
 	@Deprecated
-	public Query<Object> getHqlQuery(String hqlQuery) throws UnsupportedOperationException;
+	public SelectionQuery<Object> getHqlQuery(String hqlQuery) throws UnsupportedOperationException;
 
-    public <T> Query<T> getHqlQuery(String hqlQuery, Class<T> clazz) throws UnsupportedOperationException;
+    public <T> SelectionQuery<T> getHqlQuery(String hqlQuery, Class<T> clazz) throws UnsupportedOperationException;
 
 	public Set<CdmBase> getReferencingObjectsForDeletion(CdmBase referencedCdmBase);
 
 	public void createFullSampleData();
-
 
     /**
      * Returns the number of objects belonging to a certain class being stored

@@ -8,11 +8,11 @@
 */
 package eu.etaxonomy.cdm.compare.common;
 
-import org.joda.time.DateTimeFieldType;
-import org.joda.time.Partial;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import eu.etaxonomy.cdm.model.common.Partial;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author a.mueller
@@ -24,34 +24,34 @@ public class PartialComparatorTest {
     private Partial monthMay;
     private PartialComparator comparator;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         comparator = PartialComparator.INSTANCE();
 
-        year1978 = new Partial(DateTimeFieldType.year(), 1978);
-        monthMay = new Partial(DateTimeFieldType.monthOfYear(), 4);
+        year1978 = Partial.ofYear(1978);
+        monthMay = Partial.ofMonth(4);
     }
 
     @Test
     public void test() {
-        Assert.assertEquals(-1, comparator.compare(year1978, monthMay));
-        monthMay = monthMay.with(DateTimeFieldType.year(), 1978);
-        Assert.assertEquals(1, comparator.compare(year1978, monthMay));
-        monthMay = monthMay.with(DateTimeFieldType.year(), 1979);
-        Assert.assertEquals(-1, comparator.compare(year1978, monthMay));
-        Partial may1979 = new Partial(DateTimeFieldType.year(), 1979).with(DateTimeFieldType.monthOfYear(), 4);
-        Assert.assertEquals(0, comparator.compare(may1979, monthMay));
+        assertEquals(-1, comparator.compare(year1978, monthMay));
+        monthMay = monthMay.withYear(1978);
+        assertEquals(1, comparator.compare(year1978, monthMay));
+        monthMay = monthMay.withYear(1979);
+        assertEquals(-1, comparator.compare(year1978, monthMay));
+        Partial may1979 = Partial.ofYear(1979).withMonth(4);
+        assertEquals(0, comparator.compare(may1979, monthMay));
     }
 
     @Test
     public void testNullSmallest() {
         comparator = PartialComparator.INSTANCE_NULL_SMALLEST();
-        Assert.assertEquals(1, comparator.compare(year1978, monthMay));
-        monthMay = monthMay.with(DateTimeFieldType.year(), 1978);
-        Assert.assertEquals(-1, comparator.compare(year1978, monthMay));
-        monthMay = monthMay.with(DateTimeFieldType.year(), 1979);
-        Assert.assertEquals(-1, comparator.compare(year1978, monthMay));
-        Partial may1979 = new Partial(DateTimeFieldType.year(), 1979).with(DateTimeFieldType.monthOfYear(), 4);
-        Assert.assertEquals(0, comparator.compare(may1979, monthMay));
+        assertEquals(1, comparator.compare(year1978, monthMay));
+        monthMay = monthMay.withYear(1978);
+        assertEquals(-1, comparator.compare(year1978, monthMay));
+        monthMay = monthMay.withYear(1979);
+        assertEquals(-1, comparator.compare(year1978, monthMay));
+        Partial may1979 = Partial.ofYear(1979).withMonth(4);
+        assertEquals(0, comparator.compare(may1979, monthMay));
     }
 }

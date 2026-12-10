@@ -1,4 +1,14 @@
+/**
+* Copyright (C) 2013 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
 package eu.etaxonomy.cdm.io.markup;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,11 +18,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
+/**
+ * @author a.mueller
+ * @since 17.05.2013
+ */
 public class FeatureSorterTest {
 
 	static UUID uuid1a = UUID.randomUUID();
@@ -32,13 +44,13 @@ public class FeatureSorterTest {
 	static UUID uuid4b = UUID.randomUUID();
 	static UUID uuid4c = UUID.randomUUID();
 	static UUID uuid4d = UUID.randomUUID();
-	
+
 	static UUID[] uuidList1;
 	static UUID[]  uuidList2;
 	static UUID[]  uuidList3;
 	static UUID[]  uuidList4;
-	
-	@BeforeClass
+
+	@BeforeAll
 	public static void setUpBeforeClass() throws Exception {
 		uuidList1 = new UUID[]{uuid1a, uuid1b, uuid1c, uuid1d, uuid4c};
 		uuidList2 = new UUID[]{uuid1a, uuid2a, uuid2c, uuid4d};
@@ -50,11 +62,6 @@ public class FeatureSorterTest {
 //		printArray(uuidList4);
 	}
 
-	@Before
-	public void setUp() throws Exception {		
-
-	}
-
 	@Test
 	public void testGetSortOrder() {
 		FeatureSorter sorter = new FeatureSorter();
@@ -62,13 +69,10 @@ public class FeatureSorterTest {
 		List<UUID> result = sorter.getSortOrder(orderLists);
 //		System.out.println("A:" + result);
 		int i = 0;
-		Assert.assertEquals("uuid1a should be first", uuid1a, result.get(i++));
-		Assert.assertEquals("uuid1b should be next", uuid1b, result.get(i++));
-		Assert.assertEquals("uuid2b should be next", uuid2b, result.get(i++));
-//		Assert.assertEquals("uuid1c should be next", uuid1c, result.get(i++));
-		
-
-		
+		assertEquals(uuid1a, result.get(i++), "uuid1a should be first");
+		assertEquals(uuid1b, result.get(i++), "uuid1b should be next");
+		assertEquals(uuid2b, result.get(i++), "uuid2b should be next");
+//		assertEquals(uuid1c, result.get(i++), "uuid1c should be next");
 	}
 
 	@Test
@@ -79,15 +83,15 @@ public class FeatureSorterTest {
 		List<UUID> result = sorter.getSortOrder(orderLists);
 //		System.out.println("B:" + result);
 		int i = 0;
-		Assert.assertEquals("uuid1a should be first", uuid1a, result.get(i++));
-		Assert.assertEquals("uuid1b should be next", uuid1b, result.get(i++));
-		Assert.assertEquals("uuid2b should be next", uuid2b, result.get(i++));
-//		Assert.assertEquals("uuid1c should be next", uuid1c, result.get(i++));
+		assertEquals(uuid1a, result.get(i++), "uuid1a should be first");
+		assertEquals(uuid1b, result.get(i++), "uuid1b should be next");
+		assertEquals(uuid2b, result.get(i++), "uuid2b should be next");
+//		assertEquals(uuid1c, result.get(i++), "uuid1c should be next");
 
-		Assert.assertEquals(2 + getAllUuids().size(), result.size());
+		assertEquals(2 + getAllUuids().size(), result.size());
 	}
 
-	
+
 	private Set<UUID> getAllUuids() {
 		Set<UUID> all = new HashSet<UUID>();
 		List<UUID[]> arrayList = new ArrayList<UUID[]>();
@@ -114,7 +118,7 @@ public class FeatureSorterTest {
 	private void addChildren(Map<String, List<FeatureSorterInfo>> orderLists) {
 		orderLists.get("2").get(1).addSubFeature(new FeatureSorterInfo(uuid2c_c1));
 		orderLists.get("2").get(1).addSubFeature(new FeatureSorterInfo(uuid2c_c2));
-		
+
 	}
 
 	private Map<String, List<FeatureSorterInfo>> getOrderLists() {

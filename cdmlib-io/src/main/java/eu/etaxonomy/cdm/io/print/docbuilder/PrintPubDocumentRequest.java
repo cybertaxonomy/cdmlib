@@ -32,15 +32,20 @@ public record PrintPubDocumentRequest(
         boolean includeSynonymConceptReferences,
         boolean oneLinePerHomotypicGroup,
         boolean includeScientificNameIndex,
+        boolean includeOriginalSpellingsInIndex,
         boolean includeCommonNameIndex,
         boolean includeIdentifierAppendix,
         boolean includeEmptyIds,
         boolean includeWfoId,
         boolean includeIpniId,
         boolean includeProtologueUris,
+        boolean includeStatisticsAppendix,
+        boolean statisticsByRank,
         boolean indentFacts,
         boolean indentTypeDesignations,
-        boolean indentSynonyms
+        boolean inlineSpecimenTypeInformation,
+        boolean inlineNameTypeInformation,
+        boolean inlineFreetextTypeInformation
         ) {
 
     public PrintPubDocumentRequest {
@@ -97,6 +102,7 @@ public record PrintPubDocumentRequest(
         private boolean oneLinePerHomotypicGroup = true;
 
         private boolean includeScientificNameIndex;
+        private boolean includeOriginalSpellingsInIndex;
         private boolean includeCommonNameIndex;
 
         private boolean includeAppendix;
@@ -105,9 +111,15 @@ public record PrintPubDocumentRequest(
         private boolean includeIpniId;
         private boolean includeProtologueUris;
 
+        private boolean includeStatisticsAppendix;
+        private boolean statisticsByRank;
+
         private boolean indentFacts;
         private boolean indentTypeDesignations;
-        private boolean indentSynonyms;
+
+        private boolean inlineSpecimenTypeInformation;
+        private boolean inlineNameTypeInformation;
+        private boolean inlineFreetextTypeInformation;
 
         private FeatureSortMode featureSortMode =
                 FeatureSortMode.ALPHABETICAL;
@@ -170,6 +182,11 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder includeOriginalSpellingsInIndex(boolean value) {
+            this.includeOriginalSpellingsInIndex = value;
+            return this;
+        }
+
         public Builder includeCommonNameIndex(
                 boolean value) {
 
@@ -204,6 +221,16 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder includeStatisticsAppendix(boolean value) {
+            this.includeStatisticsAppendix = value;
+            return this;
+        }
+
+        public Builder statisticsByRank(boolean value) {
+            this.statisticsByRank = value;
+            return this;
+        }
+
         public Builder featureSortMode(
                 FeatureSortMode value) {
 
@@ -227,8 +254,18 @@ public record PrintPubDocumentRequest(
 		    return this;
 		}
 
-		public Builder indentSynonyms(boolean value) {
-            this.indentSynonyms = value;
+        public Builder inlineSpecimenTypeInformation(boolean value) {
+            this.inlineSpecimenTypeInformation = value;
+            return this;
+        }
+
+        public Builder inlineNameTypeInformation(boolean value) {
+            this.inlineNameTypeInformation = value;
+            return this;
+        }
+
+        public Builder inlineFreetextTypeInformation(boolean value) {
+            this.inlineFreetextTypeInformation = value;
             return this;
         }
 
@@ -236,8 +273,10 @@ public record PrintPubDocumentRequest(
 
 			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, includeSynonyms,
 					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
-					includeCommonNameIndex, includeAppendix, includeEmptyIds, includeWfoId, includeIpniId,
-					includeProtologueUris, indentFacts, indentTypeDesignations, indentSynonyms);
+					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
+					includeWfoId, includeIpniId, includeProtologueUris, includeStatisticsAppendix, statisticsByRank,
+					indentFacts, indentTypeDesignations, inlineSpecimenTypeInformation,
+					inlineNameTypeInformation, inlineFreetextTypeInformation);
         }
     }
 }

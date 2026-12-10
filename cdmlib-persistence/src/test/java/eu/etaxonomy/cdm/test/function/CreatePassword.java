@@ -14,6 +14,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.util.DigestUtils;
 
 /**
+ * Utility to generate BCrypt password hashes for test fixtures / DB seeds.
+ *
  * @author muellera
  * @since 13.05.2026
  */
@@ -36,8 +38,7 @@ public class CreatePassword {
     public static void main(String[] args) {
         System.out.println("CreatePassword gestartet.");
         CreatePassword cp = new CreatePassword();
-//        cp.createBCryptPassword();
-        cp.createMd5Password();
+        cp.createBCryptPassword();
+//        cp.createMd5Password();
     }
-
 }

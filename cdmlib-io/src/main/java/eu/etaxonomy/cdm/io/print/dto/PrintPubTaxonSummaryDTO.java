@@ -27,6 +27,9 @@ public class PrintPubTaxonSummaryDTO {
     public PrintPubSynonymGroupDTO homotypicSynonymGroup;
     public List<PrintPubSynonymGroupDTO> heterotypicSynonymGroups = new ArrayList<>();
 
+    /** Misapplied names and pro parte / partial synonyms (concept relations). */
+    public List<PrintPubConceptRelationDTO> conceptRelations = new ArrayList<>();
+
     public List<PrintPubFactDTO> facts = new ArrayList<>();
 
     public String commonNameString;

@@ -3,9 +3,9 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:tx="http://www.springframework.org/schema/tx"
     xmlns:context="http://www.springframework.org/schema/context"
-    xsi:schemaLocation="http://www.springframework.org/schema/beans   https://www.springframework.org/schema/beans/spring-beans-4.3.xsd
-    http://www.springframework.org/schema/context   https://www.springframework.org/schema/context/spring-context-4.3.xsd
-    http://www.springframework.org/schema/tx   https://www.springframework.org/schema/tx/spring-tx-4.3.xsd
+    xsi:schemaLocation="http://www.springframework.org/schema/beans   https://www.springframework.org/schema/beans/spring-beans.xsd
+    http://www.springframework.org/schema/context   https://www.springframework.org/schema/context/spring-context.xsd
+    http://www.springframework.org/schema/tx   https://www.springframework.org/schema/tx/spring-tx.xsd
     ">
 
     <bean id="genericApiCardinalityPropertyFilter" class="eu.etaxonomy.cdm.remote.json.util.CardinalityPropertyFilter">
@@ -227,7 +227,7 @@
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.CalendarJSONValueProcessor" />
         </entry>
-        <entry key="org.joda.time.Partial">
+        <entry key="eu.etaxonomy.cdm.model.common.Partial">
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.PartialJSONValueProcessor" />
         </entry>
@@ -324,7 +324,7 @@
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.CalendarJSONValueProcessor" />
         </entry>
-        <entry key="org.joda.time.Partial">
+        <entry key="eu.etaxonomy.cdm.model.common.Partial">
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.PartialJSONValueProcessor" />
         </entry>
@@ -524,7 +524,7 @@
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.CalendarJSONValueProcessor" />
         </entry>
-        <entry key="org.joda.time.Partial">
+        <entry key="eu.etaxonomy.cdm.model.common.Partial">
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.PartialJSONValueProcessor" />
         </entry>
@@ -608,7 +608,7 @@
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.CalendarJSONValueProcessor" />
         </entry>
-        <entry key="org.joda.time.Partial">
+        <entry key="eu.etaxonomy.cdm.model.common.Partial">
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.PartialJSONValueProcessor" />
         </entry>
@@ -663,7 +663,7 @@
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.CalendarJSONValueProcessor" />
         </entry>
-        <entry key="org.joda.time.Partial">
+        <entry key="eu.etaxonomy.cdm.model.common.Partial">
           <bean
             class="eu.etaxonomy.cdm.remote.json.processor.value.PartialJSONValueProcessor" />
         </entry>

@@ -8,14 +8,13 @@
 */
 package eu.etaxonomy.cdm.remote.json;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * The JsonpRedirect is used to mimic redirects when using json ajax requests.
  *
  * @author andreas
  * @since Jul 20, 2012
- *
  */
 public class JsonpRedirect {
 

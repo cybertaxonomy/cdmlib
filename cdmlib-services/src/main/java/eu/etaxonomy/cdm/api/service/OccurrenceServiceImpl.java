@@ -929,9 +929,9 @@ public class OccurrenceServiceImpl
         }
         UpdateResult result = new UpdateResult();
         from.removeSequence(sequence);
-        saveOrUpdate(from);
+        save(from);
         to.addSequence(sequence);
-        saveOrUpdate(to);
+        save(to);
         result.setStatus(Status.OK);
         result.addUpdatedObject(from);
         result.addUpdatedObject(to);
@@ -949,13 +949,13 @@ public class OccurrenceServiceImpl
     public UpdateResult moveDerivate(UUID specimenFromUuid, UUID specimenToUuid, UUID derivateUuid) {
         // reload specimens to avoid session conflicts
         SpecimenOrObservationBase<?> from = null;
-        if(specimenFromUuid!=null){
+        if(specimenFromUuid != null){
             from = load(specimenFromUuid);
         }
         SpecimenOrObservationBase<?> to = load(specimenToUuid);
         DerivedUnit derivate = (DerivedUnit) load(derivateUuid);
 
-        if ((specimenFromUuid!=null && from == null) || to == null || derivate == null) {
+        if ((specimenFromUuid != null && from == null) || to == null || derivate == null) {
             throw new TransientObjectException("One of the CDM entities has not been saved to the data base yet. Moving only works for persisted/saved CDM entities.\n" +
                     "Operation was move "+derivate+ " from "+from+" to "+to);
         }
@@ -966,7 +966,7 @@ public class OccurrenceServiceImpl
         if(toType==SpecimenOrObservationType.FieldUnit //moving to FieldUnit always works
                 || derivateType==SpecimenOrObservationType.Media //moving media always works
                 || (derivateType.isKindOf(toType) && toType!=derivateType)){ //moving only to parent derivate type
-            if(from!=null){
+            if(from != null){
                 // remove derivation event from parent specimen of dragged object
                 DerivationEvent eventToRemove = null;
                 for (DerivationEvent event : from.getDerivationEvents()) {
@@ -995,10 +995,10 @@ public class OccurrenceServiceImpl
                 derivate.setDerivedFrom(derivedFromNewOriginalEvent);
             }
 
-            if(from!=null){
-                saveOrUpdate(from);
+            if(from != null){
+                save(from);
             }
-            saveOrUpdate(to);
+            save(to);
             result.setStatus(Status.OK);
             result.addUpdatedObject(from);
             result.addUpdatedObject(to);
@@ -1211,9 +1211,8 @@ public class OccurrenceServiceImpl
     /**
      * Use with care, only events that are not referenced anymore
      * should be deleted this way.
-     * @param event
-     * @return
      */
+    @Transactional(readOnly = false)
     public DeleteResult deleteDerivationEvent(DerivationEvent event) {
         DeleteResult result = new DeleteResult();
         try{
@@ -1232,6 +1231,7 @@ public class OccurrenceServiceImpl
      * @param event the gathering event to delete
      * @return the delete result
      */
+    @Transactional(readOnly = false)
     public DeleteResult deleteGatheringEvent(GatheringEvent event) {
         DeleteResult result = new DeleteResult();
         try{

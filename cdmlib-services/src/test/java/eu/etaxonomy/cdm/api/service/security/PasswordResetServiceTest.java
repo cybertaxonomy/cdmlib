@@ -8,32 +8,30 @@
 */
 package eu.etaxonomy.cdm.api.service.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import javax.mail.internet.MimeMessage;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.util.concurrent.ListenableFuture;
 import org.subethamail.wiser.Wiser;
 import org.subethamail.wiser.WiserMessage;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByName;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.security.AbstractRequestTokenStore;
 import eu.etaxonomy.cdm.api.security.IAbstractRequestTokenStore;
@@ -41,13 +39,15 @@ import eu.etaxonomy.cdm.api.security.PasswordResetRequest;
 import eu.etaxonomy.cdm.api.service.IUserService;
 import eu.etaxonomy.cdm.common.LogUtils;
 import eu.etaxonomy.cdm.model.permission.User;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
+import jakarta.mail.internet.MimeMessage;
 
 /**
  * @author a.kohlbecker
  * @since Nov 8, 2021
  */
-public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest {
+public class PasswordResetServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -63,16 +63,16 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
 
     private static final String requestFormUrlTemplate = "http://cybertaxonomy.test/passwordReset?userName={%s}&sessID=f8d8sf8dsf";
 
-    @SpringBeanByType
+    @Autowired
     private IUserService userService;
 
-    @SpringBeanByType
+    @Autowired
     private IPasswordResetService passwordResetService;
 
-    @SpringBeanByName
+    @Autowired
     private IAbstractRequestTokenStore<PasswordResetRequest, User> passwordResetTokenStore;
 
-    @SpringBeanByType
+    @Autowired
     private JavaMailSender emailSender;
 
     private Wiser wiser = null;
@@ -82,17 +82,15 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
     private CountDownLatch passwordChangedSignal;
     private Throwable assyncError = null;
 
-    @Before
+    @BeforeEach
     public void startEmailServer() {
         // Integer smtpPort = env.getProperty(SendEmailConfigurer.PORT, Integer.class);
-        wiser = new Wiser();
-        wiser.setPort(2500); // must be the same as configured for SendEmailConfigurer.PORT
+        wiser = Wiser.port(2500); // must be the same as configured for SendEmailConfigurer.PORT
         wiser.start();
         logger.debug("Wiser email server started");
     }
 
-
-    @Before
+    @BeforeEach
     public void createUser() {
         User user = User.NewInstance(userName, userPWD);
         user.setEmailAddress(userEmail);
@@ -101,12 +99,12 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         // printDataSet(System.err, "User");
     }
 
-    @Before
+    @BeforeEach
     public void setLogLevel() {
         LogUtils.setLevel(logger, Level.DEBUG);
     }
 
-    @Before
+    @BeforeEach
     public void resetPasswordResetService() throws InterruptedException {
 //        LogUtils.setLevel(PasswordResetRequest.class, Level.TRACE);
         // speed up testing
@@ -117,7 +115,7 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         Thread.sleep(sleepTime);
     }
 
-    @Before
+    @BeforeEach
     public void resetAsyncVars() {
         assyncError = null;
         resetTokenSendSignal = null;
@@ -125,20 +123,20 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         passwordChangedSignal = null;
     }
 
-    @After
+    @AfterEach
     public void removeUser() {
         userService.deleteUser(userName);
         userService.getSession().flush();
         commitAndStartNewTransaction();
     }
 
-    @After
+    @AfterEach
     public void stopEmailServer() {
         wiser.stop();
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testSuccessfulEmailReset() throws Throwable {
 
         logger.debug("testSuccessfulEmailReset() ...");
@@ -148,14 +146,13 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         resetTokenSendSignal = new CountDownLatch(1);
         passwordChangedSignal = new CountDownLatch(1);
 
-        ListenableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
-                    resetTokenSendSignal.countDown();
-                }, futureException -> {
-                    assyncError = futureException;
-                    resetTokenSendSignal.countDown();
-                });
+        CompletableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
+            resetTokenSendSignal.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         resetTokenSendSignal.await();
@@ -180,11 +177,11 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         assertEquals(AbstractRequestTokenStore.TOKEN_LENGTH + 17, m.group(1).length());
 
         // -- change password
-        ListenableFuture<Boolean> resetPasswordFuture = passwordResetService.resetPassword( m.group(1), newPWD);
-        resetPasswordFuture.addCallback(requestSuccessVal -> {
-            passwordChangedSignal.countDown();
-        }, futureException -> {
-            assyncError =  futureException;
+        CompletableFuture<Boolean> resetPasswordFuture = passwordResetService.resetPassword( m.group(1), newPWD);
+        resetPasswordFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
             passwordChangedSignal.countDown();
         });
         // -- wait for passwordResetService.resetPassword to complete
@@ -198,7 +195,7 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void emailResetTokenRateLimiterTest() throws Throwable {
 
 //      LogUtils.setLevel(PasswordResetRequest.class, Level.TRACE);
@@ -213,46 +210,41 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         passwordResetService.setRateLimiterTimeout(Duration.ofMillis(1)); // as short as possible to allow the fist call to be successful
 
         logger.debug("1. request");
-        ListenableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
+        CompletableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
 //                    logger.debug("success 1");
-                    resetTokenSendSignal.countDown();
-                }, futureException -> {
+            if (futureException != null) {
 //                    logger.debug("error 1");
-                    assyncError = futureException;
-                    resetTokenSendSignal.countDown();
-                });
+                assyncError = futureException;
+            }
+            resetTokenSendSignal.countDown();
+        });
 
         logger.debug("2. request");
         //wait 2 seconds to definitely have the first request as first
         try {Thread.sleep(2000);} catch (InterruptedException e1) {}
-        ListenableFuture<Boolean> emailResetFuture2 = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
-        emailResetFuture2.addCallback(
-                requestSuccessVal -> {
+        CompletableFuture<Boolean> emailResetFuture2 = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
+        emailResetFuture2.whenComplete((requestSuccessVal, futureException) -> {
 //                    logger.debug("success 2");
-                    resetTokenSendSignal2.countDown();
-                }, futureException -> {
+            if (futureException != null) {
 //                    logger.debug("error 2");
-                    assyncError = futureException;
-                    resetTokenSendSignal2.countDown();
-                }
-        );
+                assyncError = futureException;
+            }
+            resetTokenSendSignal2.countDown();
+        });
 
 //        logger.debug("3. request");
         //wait another 4 seconds to totally wait 6s and therefore be allowed to request another token again
         try {Thread.sleep(4000);} catch (InterruptedException e1) {}
-        ListenableFuture<Boolean> emailResetFuture3 = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
-        emailResetFuture3.addCallback(
-                requestSuccessVal -> {
+        CompletableFuture<Boolean> emailResetFuture3 = passwordResetService.emailResetToken(userName, requestFormUrlTemplate);
+        emailResetFuture3.whenComplete((requestSuccessVal, futureException) -> {
 //                    logger.debug("success 3");
-                    resetTokenSendSignal3.countDown();
-                }, futureException -> {
-                    logger.debug("error 3");
-                    assyncError = futureException;
-                    resetTokenSendSignal3.countDown();
-                }
-        );
+            if (futureException != null) {
+                logger.debug("error 3");
+                assyncError = futureException;
+            }
+            resetTokenSendSignal3.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         resetTokenSendSignal.await();
@@ -264,15 +256,15 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         if(assyncError != null) {
             throw assyncError; // an error should not have been thrown
         }
-        assertTrue("First request should have been successful", emailResetFuture.get());
-        assertFalse("Second request should have been rejected", emailResetFuture2.get());
-        assertTrue("Third request should have been successful again", emailResetFuture.get());
+        assertTrue(emailResetFuture.get(), "First request should have been successful");
+        assertFalse(emailResetFuture2.get(), "Second request should have been rejected");
+        assertTrue(emailResetFuture.get(), "Third request should have been successful again");
         //sleep 5 seconds to "cleanup" rate limiter before next test
         try {Thread.sleep(5000);} catch (InterruptedException e1) {}
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void emailResetToken_ivalidUserNameTest() throws Throwable {
 
         logger.debug("emailResetToken_ivalidUserNameTest() ...");
@@ -280,15 +272,13 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         resetTokenSendSignal = new CountDownLatch(1);
 
         passwordResetService.setRateLimiterTimeout(Duration.ofMillis(1)); // as should as possible to allow the fist call to be successful (with 1ns the fist call fails!)
-        ListenableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken("iDoNotExist", requestFormUrlTemplate);
-        emailResetFuture.addCallback(
-                requestSuccessVal -> {
-                    resetTokenSendSignal.countDown();
-                }, futureException -> {
-                    assyncError = futureException;
-                    resetTokenSendSignal.countDown();
-                }
-        );
+        CompletableFuture<Boolean> emailResetFuture = passwordResetService.emailResetToken("iDoNotExist", requestFormUrlTemplate);
+        emailResetFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
+            resetTokenSendSignal.countDown();
+        });
 
         // -- wait for passwordResetService.emailResetToken() to complete
         resetTokenSendSignal.await();
@@ -296,11 +286,11 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         if(assyncError != null) {
             throw assyncError; // emailResetToken must be agnostic of the existence of user names
         }
-        assertTrue("The request should look like succesful even if the user does not exist.", emailResetFuture.get());
+        assertTrue(emailResetFuture.get(), "The request should look like succesful even if the user does not exist.");
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testInvalidToken() throws Throwable {
 
         logger.debug("testInvalidToken() ...");
@@ -308,19 +298,27 @@ public class PasswordResetServiceTest extends eu.etaxonomy.cdm.test.integration.
         passwordChangedSignal = new CountDownLatch(1);
 
         // -- change password
-        ListenableFuture<Boolean> resetPasswordFuture = passwordResetService.resetPassword( "IUER9843URIO--INVALID-TOKEN--UWEUR89EUWWEOIR", newPWD);
-        resetPasswordFuture.addCallback(requestSuccessVal -> {
-            passwordChangedSignal.countDown();
-        }, futureException -> {
-            assyncError =  futureException;
+        CompletableFuture<Boolean> resetPasswordFuture = passwordResetService.resetPassword( "IUER9843URIO--INVALID-TOKEN--UWEUR89EUWWEOIR", newPWD);
+        resetPasswordFuture.whenComplete((requestSuccessVal, futureException) -> {
+            if (futureException != null) {
+                assyncError = futureException;
+            }
             passwordChangedSignal.countDown();
         });
         // -- wait for passwordResetService.resetPassword to complete
         passwordChangedSignal.await();
 
         assertNotNull(assyncError);
-        assertEquals(AccountSelfManagementException.class, assyncError.getClass());
+        assertEquals(AccountSelfManagementException.class, unwrap(assyncError).getClass());
         assertEquals(0, wiser.getMessages().size());
+    }
+
+    private static Throwable unwrap(Throwable t) {
+        while (t.getCause() != null
+                && (t instanceof CompletionException || t instanceof ExecutionException)) {
+            t = t.getCause();
+        }
+        return t;
     }
 
     @Override

@@ -39,7 +39,9 @@ import eu.etaxonomy.cdm.persistence.dao.molecular.ISingleReadDao;
  */
 @Service
 @Transactional(readOnly = true)
-public class SequenceServiceImpl extends AnnotatableServiceBase<Sequence, ISequenceDao> implements ISequenceService{
+public class SequenceServiceImpl
+        extends AnnotatableServiceBase<Sequence, ISequenceDao>
+        implements ISequenceService{
 
     @Autowired
     private ISingleReadDao singleReadDao;
@@ -50,13 +52,13 @@ public class SequenceServiceImpl extends AnnotatableServiceBase<Sequence, ISeque
         this.dao = dao;
     }
 
-    @Override
-    public UpdateResult moveSingleRead(Sequence from, Sequence to, SingleRead singleRead) {
+    @Transactional(readOnly = false)
+    private UpdateResult moveSingleRead(Sequence from, Sequence to, SingleRead singleRead) {
         UpdateResult result = new UpdateResult();
         from.removeSingleRead(singleRead);
-        saveOrUpdate(from);
+        save(from);
         to.addSingleRead(singleRead);
-        saveOrUpdate(to);
+        save(to);
         result.setStatus(Status.OK);
         result.addUpdatedObject(from);
         result.addUpdatedObject(to);
@@ -113,6 +115,7 @@ public class SequenceServiceImpl extends AnnotatableServiceBase<Sequence, ISeque
     }
 
     @Override
+    @Transactional(readOnly = false)
     public DeleteResult deleteSingleRead(SingleRead singleRead, Sequence sequence){
         DeleteResult deleteResult = new DeleteResult();
         singleRead = HibernateProxyHelper.deproxy(singleRead, SingleRead.class);

@@ -8,23 +8,23 @@
 */
 package eu.etaxonomy.cdm.api.filter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.FileNotFoundException;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.joda.time.DateTimeFieldType;
-import org.joda.time.Partial;
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import eu.etaxonomy.cdm.model.common.Partial;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.common.DateTimeUtil;
 import eu.etaxonomy.cdm.model.reference.Reference;
 import eu.etaxonomy.cdm.model.reference.ReferenceFactory;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.strategy.parser.TimePeriodParser;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * Test for class ReferenceFilters from cdmlib-cache. Can't be tested in cdmlib-cache
@@ -33,13 +33,13 @@ import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
  * @author muellera
  * @since 17.08.2026
  */
-public class ReferenceFiltersTest extends CdmTransactionalIntegrationTest {
+public class ReferenceFiltersTest extends CdmTransactionalSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao refDao;
 
     /**
-     * Test method for {@link eu.etaxonomy.cdm.api.filter.ReferenceFilters#isBeforeDatePublished(org.joda.time.DateTime)}.
+     * Test method for {@link eu.etaxonomy.cdm.api.filter.ReferenceFilters#isBeforeDatePublished(java.time.ZonedDateTime)}.
      */
     @Test
     public void testIsBeforeDatePublished() {
@@ -59,8 +59,7 @@ public class ReferenceFiltersTest extends CdmTransactionalIntegrationTest {
         //.. without year
         Reference ref3 = ReferenceFactory.newBook();
         ref3.setTitle(title);
-        ref3.getDatePublished().setStart(new Partial()
-                .with(DateTimeFieldType.monthOfYear(), 5));
+        ref3.getDatePublished().setStart(Partial.ofMonth(5));
         refDao.save(ref3);
         //.. without date
         Reference ref4 = ReferenceFactory.newBook();
@@ -72,17 +71,17 @@ public class ReferenceFiltersTest extends CdmTransactionalIntegrationTest {
         ZonedDateTime compareDate = ZonedDateTime.parse("2026-06-24", DateTimeUtil.FLEXIBLE_ISO);
         filters.add(ReferenceFilters.isBeforeDatePublished(compareDate));
         long result = refDao.countByTitle("abc", MatchMode.ANYWHERE, filters);
-        Assert.assertEquals("Only the earlier references 1972 should be returned", 1, result);
+        assertEquals(1, result, "Only the earlier references 1972 should be returned");
 
         List<Reference> resultList = refDao.findByTitle(Reference.class, title, MatchMode.ANYWHERE, filters, null, null, null, null);
-        Assert.assertEquals("1972", resultList.get(0).getDatePublishedString());
+        assertEquals("1972", resultList.get(0).getDatePublishedString());
 
         //validate against future date
         filters = new ArrayList<>();
         compareDate = ZonedDateTime.parse("3026-06-24", DateTimeUtil.FLEXIBLE_ISO);
         filters.add(ReferenceFilters.isBeforeDatePublished(compareDate));
         result = refDao.countByTitle("abc", MatchMode.ANYWHERE, filters);
-        Assert.assertEquals("All references with defined date before 3026 should be returned", 2, result);
+        assertEquals(2, result, "All references with defined date before 3026 should be returned");
     }
 
     @Override

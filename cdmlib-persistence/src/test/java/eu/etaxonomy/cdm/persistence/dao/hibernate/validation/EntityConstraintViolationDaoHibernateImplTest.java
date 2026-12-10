@@ -1,34 +1,45 @@
+/**
+* Copyright (C) 2014 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
 package eu.etaxonomy.cdm.persistence.dao.hibernate.validation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.List;
 
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.validation.EntityConstraintViolation;
 import eu.etaxonomy.cdm.model.validation.Severity;
 import eu.etaxonomy.cdm.persistence.dao.validation.IEntityConstraintViolationDao;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
-@DataSet(value="EntityValidationDaoHibernateImplTest.xml")
-public class EntityConstraintViolationDaoHibernateImplTest extends CdmIntegrationTest {
+/**
+ * @author a.holleman
+ * @since 13.05.2014
+ */
+@CdmDataSet("EntityValidationDaoHibernateImplTest.xml")
+public class EntityConstraintViolationDaoHibernateImplTest extends CdmTransactionalSpringIntegrationTest {
 
 	private static final String MEDIA = "eu.etaxonomy.cdm.model.media.Media";
 	private static final String SYNONYM = "eu.etaxonomy.cdm.model.taxon.Synonym";
 	private static final String GATHERING_EVENT = "eu.etaxonomy.cdm.model.occurrence.GatheringEvent";
 
-	@SpringBeanByType
+	@Autowired
 	IEntityConstraintViolationDao dao;
-
 
 	@Test
 	public void init(){
-		assertNotNull("Expecting an instance of IEntityConstraintViolationDao", dao);
+		assertNotNull(dao, "Expecting an instance of IEntityConstraintViolationDao");
 	}
 
 
@@ -37,16 +48,16 @@ public class EntityConstraintViolationDaoHibernateImplTest extends CdmIntegratio
 		List<EntityConstraintViolation> results;
 
 		results = dao.getConstraintViolations(MEDIA);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations(SYNONYM);
-		assertEquals("Unexpected number of validation results", 2, results.size());
+		assertEquals(2, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations(GATHERING_EVENT);
-		assertEquals("Unexpected number of validation results", 4, results.size());
+		assertEquals(4, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations("foo.bar");
-		assertEquals("Unexpected number of validation results", 0, results.size());
+		assertEquals(0, results.size(), "Unexpected number of validation results");
 	}
 
 
@@ -55,30 +66,29 @@ public class EntityConstraintViolationDaoHibernateImplTest extends CdmIntegratio
 		List<EntityConstraintViolation> results;
 
 		results = dao.getConstraintViolations(MEDIA, Severity.NOTICE);
-		assertEquals("Unexpected number of validation results", 0, results.size());
+		assertEquals(0, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(MEDIA, Severity.WARNING);
-		assertEquals("Unexpected number of validation results", 0, results.size());
+		assertEquals(0, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(MEDIA, Severity.ERROR);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations(SYNONYM, Severity.NOTICE);
-		assertEquals("Unexpected number of validation results", 0, results.size());
+		assertEquals(0, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(SYNONYM, Severity.WARNING);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(SYNONYM, Severity.ERROR);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations(GATHERING_EVENT, Severity.NOTICE);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(GATHERING_EVENT, Severity.WARNING);
-		assertEquals("Unexpected number of validation results", 1, results.size());
+		assertEquals(1, results.size(), "Unexpected number of validation results");
 		results = dao.getConstraintViolations(GATHERING_EVENT, Severity.ERROR);
-		assertEquals("Unexpected number of validation results", 2, results.size());
+		assertEquals(2, results.size(), "Unexpected number of validation results");
 
 		results = dao.getConstraintViolations("foo.bar", Severity.WARNING);
-		assertEquals("Unexpected number of validation results", 0, results.size());
+		assertEquals(0, results.size(), "Unexpected number of validation results");
 	}
-
 
 	@Override
 	public void createTestDataSet() throws FileNotFoundException {

@@ -8,11 +8,12 @@
 */
 package eu.etaxonomy.cdm.api.service.description;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -27,12 +28,9 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.application.ICdmApplication;
 import eu.etaxonomy.cdm.api.service.DeleteResult;
@@ -68,15 +66,15 @@ import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.kohlbecker
  * @author a.mueller
  * @since Feb 26, 2013
  */
-public class DistributionAggregationTest extends CdmTransactionalIntegrationTest {
+public class DistributionAggregationTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -92,25 +90,25 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
     private static final UUID CLASSIFICATION_UUID = UUID.fromString("4b266053-a841-4980-b548-3f21d8d7d712");
 
-    @SpringBeanByType
+    @Autowired
     private ICdmApplication repository;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionElementService descriptionElementService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionDao descriptionDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
     private DistributionAggregation engine;
@@ -141,7 +139,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
     private IProgressMonitor monitor;
 
-    @Before
+    @BeforeEach
     public void setUp() {
 
         superAreas = Arrays.asList(new UUID[]{
@@ -183,10 +181,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void test_ignore(){
         PresenceAbsenceTerm endemic = PresenceAbsenceTerm.ENDEMIC_FOR_THE_RELEVANT_AREA();
@@ -214,14 +212,14 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
         Taxon lapsana_communis_alpina  = (Taxon) taxonService.load(T_LAPSANA_COMMUNIS_ALPINA_UUID);
         assertEquals(2, lapsana_communis_alpina.getDescriptions().size());
-        assertEquals("LCA must have 1 computed description", 1, lapsana_communis_alpina.getDescriptions().stream()
-            .filter(td->td.isAggregatedDistribution()).count());
-        assertEquals("Endemic in yug is missing", 1, lapsana_communis_alpina.getDescriptions().stream()
+        assertEquals(1, lapsana_communis_alpina.getDescriptions().stream()
+            .filter(td->td.isAggregatedDistribution()).count(), "LCA must have 1 computed description");
+        assertEquals(1, lapsana_communis_alpina.getDescriptions().stream()
                 .filter(td->td.isAggregatedDistribution())
                 .flatMap(td->td.getElements().stream())
                 .filter(deb->deb.isInstanceOf(Distribution.class))
                 .map(deb->((Distribution)deb))
-                .filter(db->db.getStatus().equals(endemic)&&db.getArea().equals(yug)).count());
+                .filter(db->db.getStatus().equals(endemic)&&db.getArea().equals(yug)).count(), "Endemic in yug is missing");
 
         //TODO decide if absent status should aggregate along rank, originally they were not ignored
 //        Taxon lapsana_communis  = (Taxon) taxonService.load(T_LAPSANA_COMMUNIS_UUID);
@@ -233,17 +231,17 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 //            Distribution distribution = (Distribution)element;
 //            if(distribution.getArea().equals(yug_ko)){
 //                numExpectedFound++;
-//                assertEquals("aggregated status of area YUG-KO wrong", PresenceAbsenceTerm.INTRODUCED_FORMERLY_INTRODUCED(), distribution.getStatus());
+//                assertEquals(PresenceAbsenceTerm.INTRODUCED_FORMERLY_INTRODUCED(), distribution.getStatus(), "aggregated status of area YUG-KO wrong");
 //            }
 //        }
-//        assertEquals("YUG-KO should have been found before", numExpectedFound, 1);
+//        assertEquals(numExpectedFound, 1, "YUG-KO should have been found before");
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void testArea_area() {
 
@@ -274,15 +272,15 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
         Distribution accumulatedDistribution = null;
         for (TaxonDescription description : lapsana_communis_alpina.getDescriptions()) {
             if(description.isAggregatedDistribution()) {
-                assertNull("only one computed Distribution should exists", accumulatedDistribution);
-                assertEquals("the computed Decsription should have only one element", 1, description.getElements().size());
+                assertNull(accumulatedDistribution, "only one computed Distribution should exists");
+                assertEquals(1, description.getElements().size(), "the computed Decsription should have only one element");
                 accumulatedDistribution = (Distribution) description.getElements().iterator().next();
-                assertEquals("Expecting area to be YUG", yug, accumulatedDistribution.getArea());
-                assertEquals("Expecting status to be NATIVE", PresenceAbsenceTerm.NATIVE(), accumulatedDistribution.getStatus());
+                assertEquals(yug, accumulatedDistribution.getArea(), "Expecting area to be YUG");
+                assertEquals(PresenceAbsenceTerm.NATIVE(), accumulatedDistribution.getStatus(), "Expecting status to be NATIVE");
             }
         }
-        assertNotNull("The area YUG should have been found", accumulatedDistribution);
-        assertEquals("Expecting two source references", 2, accumulatedDistribution.getSources().size());
+        assertNotNull(accumulatedDistribution, "The area YUG should have been found");
+        assertEquals(2, accumulatedDistribution.getSources().size(), "Expecting two source references");
         Iterator<DescriptionElementSource> sourceIt = accumulatedDistribution.getSources().iterator();
         // should contain source_LCA_yug_ma and source_LCA_yug_ko, testing the microreference which is unique in the tests
         assertTrue(" 2  4 ".contains(" " + sourceIt.next().getCitationMicroReference() + " "));
@@ -290,10 +288,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void testArea_rank_and_area_1() {
 
@@ -322,12 +320,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
         //test
         Taxon lapsana_communis  = (Taxon) taxonService.load(T_LAPSANA_COMMUNIS_UUID);
-        assertEquals("Lapsana communis alpina must have 2 Descriptions, 1 with original data, 1 with aggregated data",
-                2, lapsana_communis.getDescriptions().size());
+        assertEquals(2, lapsana_communis.getDescriptions().size(), "Lapsana communis alpina must have 2 Descriptions, 1 with original data, 1 with aggregated data");
 
         Taxon lapsana = (Taxon) taxonService.load(T_LAPSANA_UUID);
-        assertEquals("Lapsana must have 1 Description with only aggregated data (original data does not exist)",
-                1, lapsana.getDescriptions().size());
+        assertEquals(1, lapsana.getDescriptions().size(), "Lapsana must have 1 Description with only aggregated data (original data does not exist)");
         TaxonDescription lapsanaAggregatedDescription = lapsana.getDescriptions().iterator().next();
         assertTrue(lapsanaAggregatedDescription.isAggregatedDistribution());
         assertEquals(3, lapsanaAggregatedDescription.getElements().size());
@@ -341,7 +337,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
             Distribution lapsanaDistribution = (Distribution)element;
             if(lapsanaDistribution.getArea().equals(yug)){
                 numExpectedFound++;
-                assertEquals("Aggregated status of area YUG is wrong", PresenceAbsenceTerm.NATIVE(), lapsanaDistribution.getStatus());
+                assertEquals(PresenceAbsenceTerm.NATIVE(), lapsanaDistribution.getStatus(), "Aggregated status of area YUG is wrong");
                 assertEquals(2, lapsanaDistribution.getSources().size());
                 // should contain source_LCA_yug_ma and source_LCA_yug_ko, testing the microreference which is unique in the tests
                 assertTrue(sourceExists(lapsanaDistribution.getSources(), book_a, "2"));
@@ -350,7 +346,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
             }
             if(lapsanaDistribution.getArea().equals(yug_mn)){
                 numExpectedFound++;
-                assertEquals("Aggregated status of area YUG-MN is wrong", PresenceAbsenceTerm.CULTIVATED(), lapsanaDistribution.getStatus());
+                assertEquals(PresenceAbsenceTerm.CULTIVATED(), lapsanaDistribution.getStatus(), "Aggregated status of area YUG-MN is wrong");
                 assertEquals(2, lapsanaDistribution.getSources().size());
                 // should contain source_LCA_yug_ma and source_LCA_yug_ko, testing the microreference which is unique in the tests
                 assertTrue(sourceExists(lapsanaDistribution.getSources(), book_a, "1"));
@@ -359,14 +355,14 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
             }
             if(lapsanaDistribution.getArea().equals(yug_ko)){
                 numExpectedFound++;
-                assertEquals("aggregated status of area YUG-KO wrong", PresenceAbsenceTerm.NATIVE(), lapsanaDistribution.getStatus());
+                assertEquals(PresenceAbsenceTerm.NATIVE(), lapsanaDistribution.getStatus(), "aggregated status of area YUG-KO wrong");
                 assertEquals(2, lapsanaDistribution.getSources().size());
                 // should contain source_LCA_yug_ma and source_LCA_yug_ko, testing the microreference which is unique in the tests
                 assertTrue(sourceExists(lapsanaDistribution.getSources(), book_a, "2"));
                 assertTrue(sourceExists(lapsanaDistribution.getSources(), book_a, "4"));
             }
         }
-        assertEquals("All three expected areas should have been found before", numExpectedFound, 3);
+        assertEquals(numExpectedFound, 3, "All three expected areas should have been found before");
 
         //RERUN aggregation, result should be same except for the little changes,
         //      descriptions, distributions and sources should be reused where possible
@@ -379,7 +375,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
         addDistributions(T_LAPSANA_COMMUNIS_ALPINA_UUID, mn_distr);
 
         Set<DescriptionElementSource> lca_yug_ko_sources = descriptionElementService.load(distributions_LCA.get(1).getUuid(), null).getSources();
-        Assert.assertEquals(1, lca_yug_ko_sources.size());
+        assertEquals(1, lca_yug_ko_sources.size());
         DescriptionElementSource lca_yug_ko_source = lca_yug_ko_sources.iterator().next();
         lca_yug_ko_source.setCitationMicroReference("2a");
 
@@ -395,21 +391,21 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
         //test
         lapsana_communis  = (Taxon) taxonService.load(T_LAPSANA_COMMUNIS_UUID);
-        assertEquals("Lapsana communis alpina must still have 2 Descriptions", 2, lapsana_communis.getDescriptions().size());
+        assertEquals(2, lapsana_communis.getDescriptions().size(), "Lapsana communis alpina must still have 2 Descriptions");
 
         lapsana = (Taxon) taxonService.load(T_LAPSANA_UUID);
-        assertEquals("Lapsana must only have 1 Description", 1, lapsana.getDescriptions().size());
+        assertEquals(1, lapsana.getDescriptions().size(), "Lapsana must only have 1 Description");
         lapsanaAggregatedDescription = lapsana.getDescriptions().iterator().next();
         assertEquals(lapsanaDescriptionUuid, lapsanaAggregatedDescription.getUuid());
         assertTrue(lapsanaAggregatedDescription.isAggregatedDistribution());
-        assertEquals("After reaggregation there should still be only 3 distributions", 3, lapsanaAggregatedDescription.getElements().size());
+        assertEquals(3, lapsanaAggregatedDescription.getElements().size(), "After reaggregation there should still be only 3 distributions");
         numExpectedFound = 0;
         for (DescriptionElementBase element : lapsanaAggregatedDescription.getElements()){
             Distribution lapsanaDistr = (Distribution)element;
             if(lapsanaDistr.getArea().equals(yug)){
                 numExpectedFound++;
                 assertEquals(yugDistributionUuid, lapsanaDistr.getUuid());
-                assertEquals("aggregated status of area YUG is wrong", PresenceAbsenceTerm.NATIVE(), lapsanaDistr.getStatus());
+                assertEquals(PresenceAbsenceTerm.NATIVE(), lapsanaDistr.getStatus(), "aggregated status of area YUG is wrong");
                 assertEquals(1, lapsanaDistr.getSources().size());
                 assertFalse(sourceExists(lapsanaDistr.getSources(), book_a, "2"));
                 assertFalse(sourceExists(lapsanaDistr.getSources(), book_a, "4"));
@@ -419,19 +415,19 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
                 //new status and source after reaggregation
                 numExpectedFound++;
                 //this may change in future
-                Assert.assertEquals("Distribution should be reused even if status changes", yug_mn_DistributionUuid, lapsanaDistr.getUuid());
-                assertEquals("aggregated status of area YUG-MN is wrong", PresenceAbsenceTerm.INTRODUCED(), lapsanaDistr.getStatus());
-                assertEquals("on higher status there should only 1 source left",1, lapsanaDistr.getSources().size());
+                assertEquals(yug_mn_DistributionUuid, lapsanaDistr.getUuid(), "Distribution should be reused even if status changes");
+                assertEquals(PresenceAbsenceTerm.INTRODUCED(), lapsanaDistr.getStatus(), "aggregated status of area YUG-MN is wrong");
+                assertEquals(1, lapsanaDistr.getSources().size(), "on higher status there should only 1 source left");
                 assertTrue(sourceExists(lapsanaDistr.getSources(), null, "5"));
             }
             if(lapsanaDistr.getArea().equals(yug_ko)){
                 numExpectedFound++;
-                assertEquals("aggregated status of area YUG-KO wrong", PresenceAbsenceTerm.NATIVE(), lapsanaDistr.getStatus());
+                assertEquals(PresenceAbsenceTerm.NATIVE(), lapsanaDistr.getStatus(), "aggregated status of area YUG-KO wrong");
                 assertEquals(1, lapsanaDistr.getSources().size());
                 assertTrue(sourceExists(lapsanaDistr.getSources(), book_a, "2a"));
             }
         }
-        assertEquals("All three expected areas should have been found before", numExpectedFound, 3);
+        assertEquals(numExpectedFound, 3, "All three expected areas should have been found before");
     }
 
     private boolean sourceExists(Set<DescriptionElementSource> sources, Reference ref, String microCitation) {
@@ -463,10 +459,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
      * @throws JvmLimitsException
      */
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void testArea_rank_and_area_2() throws JvmLimitsException {
 
@@ -505,7 +501,6 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
         assertEquals(1, computedDescriptionsCnt);
     }
 
-
     /**
      * Variant of {@link #testArea_rank_and_area_1()} with alternate source references to check the
      * suppression of duplicates.
@@ -514,10 +509,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
      * an makes assertions only on the alternative source references
      */
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void testArea_rank_and_area_3() {
 
@@ -571,10 +566,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
      * and makes assertions only on the alternative source references
      */
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void testArea_rank_and_area_4() {
 
@@ -605,14 +600,14 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
                 .map(el->(Distribution)el).filter(d->d.getArea().equals(yug_ko)).findFirst().get();
         assertEquals(1, dist_yu_ko.getSources().size());
         DescriptionElementSource source = dist_yu_ko.getSources().iterator().next();
-        assertNotNull("", source.getCdmSource());
+        assertNotNull(source.getCdmSource(), "");
         //TODO more checks
 
         Distribution dist_yu = lc_description.getElements().stream()
                 .map(el->(Distribution)el).filter(d->d.getArea().equals(yug)).findFirst().get();
         assertEquals(1, dist_yu.getSources().size());
         source = dist_yu.getSources().iterator().next();
-        assertNotNull("", source.getCdmSource());
+        assertNotNull(source.getCdmSource(), "");
         //TODO more checks
     }
 
@@ -620,10 +615,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
      * Test to check if {@link AggregationSourceMode#DESCRIPTION} works for toParentAggregation.
      */
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void test_rank_descriptionMode() throws JvmLimitsException {
 
@@ -661,10 +656,10 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
      * Test to check if {@link AggregationSourceMode#DESCRIPTION} works for toParentAggregation.
      */
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="DistributionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "DistributionAggregationTest.xml"
     })
     public void test_areaRank_sourceType() throws JvmLimitsException {
 
@@ -716,7 +711,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
                 testAll = testAll+4;
             }
         }
-        Assert.assertTrue(testAll == 7);
+        assertTrue(testAll == 7);
     }
 
     private Distribution newDistribution(Reference reference, NamedArea area, PresenceAbsenceTerm status,
@@ -775,7 +770,7 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
 
     private void testStatusOk(DeleteResult result) {
         if (result.getStatus() != DeleteResult.Status.OK){
-            Assert.fail("Aggregation should have status OK but was " + result.toString());
+            fail("Aggregation should have status OK but was " + result.toString());
             for (Exception ex : result.getExceptions()){
                 ex.printStackTrace();
             }
@@ -807,31 +802,31 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
         n_lapsana.setTitleCache("Lapsana", true);
         Taxon t_lapsana = Taxon.NewInstance(n_lapsana, sec);
         t_lapsana.setUuid(T_LAPSANA_UUID);
-        taxonService.saveOrUpdate(t_lapsana);
+        taxonService.save(t_lapsana);
 
         IBotanicalName n_lapsana_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         n_lapsana_communis.setTitleCache("L. communis", true);
         Taxon t_lapsana_communis = Taxon.NewInstance(n_lapsana_communis, sec);
         t_lapsana_communis.setUuid(T_LAPSANA_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis);
+        taxonService.save(t_lapsana_communis);
 
         IBotanicalName n_lapsana_communis_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_communis.setTitleCache("L. communis subsp. communis", true);
         Taxon t_lapsana_communis_communis = Taxon.NewInstance(n_lapsana_communis_communis, sec);
         t_lapsana_communis_communis.setUuid(T_LAPSANA_COMMUNIS_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_communis);
+        taxonService.save(t_lapsana_communis_communis);
 
         IBotanicalName n_lapsana_communis_adenophora = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_adenophora.setTitleCache("L. communis subsp. adenophora", true);
         Taxon t_lapsana_communis_adenophora = Taxon.NewInstance(n_lapsana_communis_adenophora, sec);
         t_lapsana_communis_adenophora.setUuid(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_adenophora);
+        taxonService.save(t_lapsana_communis_adenophora);
 
         IBotanicalName n_lapsana_communis_alpina = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_alpina.setTitleCache("L. communis subsp. alpina", true);
         Taxon t_lapsana_communis_alpina = Taxon.NewInstance(n_lapsana_communis_alpina, sec);
         t_lapsana_communis_alpina.setUuid(T_LAPSANA_COMMUNIS_ALPINA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_alpina);
+        taxonService.save(t_lapsana_communis_alpina);
 
         // --- Classification --- //
         Classification classification = Classification.NewInstance("TestClassification");
@@ -842,7 +837,6 @@ public class DistributionAggregationTest extends CdmTransactionalIntegrationTest
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_communis, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_adenophora, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_alpina, sec, null);
-        classificationService.saveOrUpdate(classification);
 
         // --- Distributions --- //
         // tdwg3 level YUG :  Yugoslavia

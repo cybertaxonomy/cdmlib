@@ -8,41 +8,36 @@
 */
 package eu.etaxonomy.cdm.persistence.hibernate;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Before;
-import org.junit.Test;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonBase;
-import eu.etaxonomy.cdm.persistence.dao.permission.IUserDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmExpectedDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
-public class Level2ValidationEventListenerTest extends CdmTransactionalIntegrationTest {
+public class Level2ValidationEventListenerTest extends CdmTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
 	private UUID uuid;
 	private TaxonBase cdmBase;
 
-	@SpringBeanByType
+	@Autowired
 	private ITaxonDao cdmEntityDaoBase;
 
-	@SpringBeanByType
-	private AuthenticationManager authenticationManager;
-
-	@SpringBeanByType
-	private IUserDao userDao;
-
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		logger.info("begin setUp()");
 		uuid = UUID.fromString("8d77c380-c76a-11dd-ad8b-0800200c9a66");
@@ -55,40 +50,43 @@ public class Level2ValidationEventListenerTest extends CdmTransactionalIntegrati
 
 	@Test
 	public void testCdmEntityDaoBase() throws Exception	{
-		assertNotNull("cdmEntityDaoBase should exist", cdmEntityDaoBase);
+		assertNotNull(cdmEntityDaoBase, "cdmEntityDaoBase should exist");
 	}
 
-	//@Test
-	//@DataSet
-	//@ExpectedDataSet
-	public void testSaveOrUpdate(){
+	@Test
+	@CdmDataSet
+	@CdmExpectedDataSet
+	@Disabled
+	public void testSave(){
 		TaxonBase cdmBase = cdmEntityDaoBase.findByUuid(uuid);
 		cdmBase.setDoubtful(true);
-		cdmEntityDaoBase.saveOrUpdate(cdmBase);
-		commit();
-	}
-
-	//@Test
-	//@DataSet
-	//@ExpectedDataSet
-	public void testSave() throws Exception{
 		cdmEntityDaoBase.save(cdmBase);
 		commit();
 	}
 
-	//@Test
-	//@DataSet
-	//@ExpectedDataSet
-	public void testUpdate(){
-		TaxonBase cdmBase = cdmEntityDaoBase.findByUuid(uuid);
-		cdmBase.setDoubtful(true);
-		cdmEntityDaoBase.update(cdmBase);
+    @Test
+    @CdmDataSet
+    @CdmExpectedDataSet
+    @Disabled
+	public void testSave2() throws Exception{
+		cdmEntityDaoBase.save(cdmBase);
 		commit();
 	}
 
-	//@Test
-	//@DataSet("CdmEntityDaoBaseTest.xml")
-	//@ExpectedDataSet
+    @Test
+    @CdmDataSet
+    @CdmExpectedDataSet
+    @Disabled
+	public void testUpdate(){
+		TaxonBase cdmBase = cdmEntityDaoBase.findByUuid(uuid);
+		cdmBase.setDoubtful(true);
+		commit();
+	}
+
+    @Test
+    @CdmDataSet("CdmEntityDaoBaseTest.xml")
+    @CdmExpectedDataSet
+    @Disabled
 	public void testDelete(){
 		TaxonBase cdmBase = cdmEntityDaoBase.findByUuid(uuid);
 		assertNotNull(cdmBase);

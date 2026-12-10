@@ -8,21 +8,21 @@
  */
 package eu.etaxonomy.cdm.api.service.search;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.ITaxonService;
 import eu.etaxonomy.cdm.api.service.pager.Pager;
 import eu.etaxonomy.cdm.common.monitor.DefaultProgressMonitor;
 import eu.etaxonomy.cdm.model.taxon.TaxonBase;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * Integration tests for {@link CdmMassIndexer} / {@link ICdmMassIndexer}.
@@ -32,17 +32,16 @@ import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
  * @author a.babadshanjan, a.kohlbecker
  * @author a.mueller (extracted from TaxonServiceSearchTest)
  */
-public class CdmMassIndexerTest extends CdmTransactionalIntegrationTest {
+public class CdmMassIndexerTest extends CdmServicesTransactionalSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private ICdmMassIndexer indexer;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
     @Test
-    @DataSet(value = "/eu/etaxonomy/cdm/api/service/TaxonServiceSearchTest.xml",
-            loadStrategy = CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/api/service/TaxonServiceSearchTest.xml")
     public final void testPurge() throws IOException, LuceneParseException {
 
         refreshLuceneIndex();
@@ -51,18 +50,17 @@ public class CdmMassIndexerTest extends CdmTransactionalIntegrationTest {
 
         Pager<SearchResult<TaxonBase>> pager = taxonService.findByFullText(null, "Abies", null, subtree,
                 includeUnpublished, null, true, null, null, null, null);
-        Assert.assertEquals("Expecting 8 entities after initial reindex", 8, pager.getCount().intValue());
+        assertEquals(8, pager.getCount().intValue(), "Expecting 8 entities after initial reindex");
 
         indexer.purge(null);
         commitAndStartNewTransaction(null);
 
         pager = taxonService.findByFullText(null, "Abies", null, subtree, includeUnpublished, null, true, null, null, null, null);
-        Assert.assertEquals("Expecting no entities since the index has been purged", 0, pager.getCount().intValue());
+        assertEquals(0, pager.getCount().intValue(), "Expecting no entities since the index has been purged");
     }
 
     @Test
-    @DataSet(value = "/eu/etaxonomy/cdm/api/service/TaxonServiceSearchTest.xml",
-            loadStrategy = CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/api/service/TaxonServiceSearchTest.xml")
     public final void testReindex() throws IOException, LuceneParseException {
 
         refreshLuceneIndex();
@@ -74,13 +72,13 @@ public class CdmMassIndexerTest extends CdmTransactionalIntegrationTest {
 
         Pager<SearchResult<TaxonBase>> pager = taxonService.findByFullText(null, "Abies", null, subtree,
                 includeUnpublished, null, true, null, null, null, null);
-        Assert.assertEquals("Expecting no entities since the index has been purged", 0, pager.getCount().intValue());
+        assertEquals(0, pager.getCount().intValue(), "Expecting no entities since the index has been purged");
 
         indexer.reindex(indexer.indexedClasses(), null);
         commitAndStartNewTransaction(null);
 
         pager = taxonService.findByFullText(null, "Abies", null, subtree, includeUnpublished, null, true, null, null, null, null);
-        Assert.assertEquals("Expecting 8 entities after reindex", 8, pager.getCount().intValue());
+        assertEquals(8, pager.getCount().intValue(), "Expecting 8 entities after reindex");
     }
 
     private void refreshLuceneIndex() {

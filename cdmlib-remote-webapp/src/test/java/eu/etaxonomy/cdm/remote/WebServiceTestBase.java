@@ -8,26 +8,30 @@
 */
 package eu.etaxonomy.cdm.remote;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.springframework.web.client.RestTemplate;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
 
 /**
  * @author a.kohlbecker
  * @since Feb 22, 2016
  */
-public class WebServiceTestBase extends Assert {
+public class WebServiceTestBase {
 
     private static final Logger logger = LogManager.getLogger();
 
     private int port = 9180;
     private String baseUri = "";
 
-    RestTemplate template = new RestTemplate();
+    RestClient client = RestClient.create();
 
-    @Before
+
+    @BeforeEach
     public void setUp() {
         if(System.getProperty("sun.java.command") != null && System.getProperty("sun.java.command").startsWith("org.eclipse.jdt.internal.junit.runner.RemoteTestRunner")){
             port = 8080;
@@ -53,6 +57,13 @@ public class WebServiceTestBase extends Assert {
             uri.append("?").append(query);
         }
         logger.debug("httpGetJson: " + uri.toString());
-        return template.getForObject(uri.toString(), String.class);
+        ResponseEntity<String> entity = client.get()
+                .uri(uri.toString())
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .toEntity(String.class);
+        assertNotNull(entity.getBody(), "HTTP response body is null for " + uri
+                + " (status=" + entity.getStatusCode() + ")");
+        return entity.getBody();
     }
 }

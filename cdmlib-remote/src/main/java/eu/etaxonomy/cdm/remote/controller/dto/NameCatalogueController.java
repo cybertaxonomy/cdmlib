@@ -24,9 +24,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -73,8 +70,9 @@ import eu.etaxonomy.cdm.remote.dto.namecatalogue.NameInformation;
 import eu.etaxonomy.cdm.remote.dto.namecatalogue.NameSearch;
 import eu.etaxonomy.cdm.remote.dto.namecatalogue.TaxonInformation;
 import eu.etaxonomy.cdm.remote.view.HtmlView;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * The controller class for the namespace 'name_catalogue'. This web service namespace
@@ -85,7 +83,7 @@ import io.swagger.annotations.Api;
  * @since 15-Apr-2012
  */
 @Controller
-@Api("name_catalogue")
+@Tag(name = "name_catalogue")
 @RequestMapping(value = { "/name_catalogue" })
 public class NameCatalogueController
         extends AbstractController<TaxonName, INameService>

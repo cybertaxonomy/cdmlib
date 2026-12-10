@@ -18,8 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.persistence.Transient;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -43,6 +41,7 @@ import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.location.Point;
 import eu.etaxonomy.cdm.model.location.ReferenceSystem;
 import eu.etaxonomy.cdm.model.media.Media;
+import eu.etaxonomy.cdm.model.molecular.DnaSample;
 import eu.etaxonomy.cdm.model.occurrence.Collection;
 import eu.etaxonomy.cdm.model.occurrence.DerivationEvent;
 import eu.etaxonomy.cdm.model.occurrence.DerivationEventType;
@@ -50,6 +49,7 @@ import eu.etaxonomy.cdm.model.occurrence.DerivedUnit;
 import eu.etaxonomy.cdm.model.occurrence.DeterminationEvent;
 import eu.etaxonomy.cdm.model.occurrence.FieldUnit;
 import eu.etaxonomy.cdm.model.occurrence.GatheringEvent;
+import eu.etaxonomy.cdm.model.occurrence.MediaSpecimen;
 import eu.etaxonomy.cdm.model.occurrence.PreservationMethod;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationBase;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationType;
@@ -59,6 +59,11 @@ import eu.etaxonomy.cdm.model.reference.Reference;
 import eu.etaxonomy.cdm.model.term.DefinedTerm;
 import eu.etaxonomy.cdm.ref.TypedEntityReference;
 import eu.etaxonomy.cdm.ref.TypedEntityReferenceFactory;
+import eu.etaxonomy.cdm.strategy.cache.occurrence.DerivedUnitDefaultCacheStrategy;
+import eu.etaxonomy.cdm.strategy.cache.occurrence.DnaSampleDefaultCacheStrategy;
+import eu.etaxonomy.cdm.strategy.cache.occurrence.MediaSpecimenDefaultCacheStrategy;
+import eu.etaxonomy.cdm.strategy.cache.occurrence.OccurrenceCacheStrategyBase;
+import jakarta.persistence.Transient;
 
 /**
  * This class is a facade to the eu.etaxonomy.cdm.model.occurrence package from
@@ -462,7 +467,13 @@ public class DerivedUnitFacade {
 			throw new NullPointerException(
 					"Facade's derviedUnit must not be null to set cache strategy");
 		}else{
-			derivedUnit.setCacheStrategy(DerivedUnitFacadeCacheStrategy.NewInstance(false));
+		    if (derivedUnit.isInstanceOf(MediaSpecimen.class)) {
+		        derivedUnit.setCacheStrategy(MediaSpecimenDefaultCacheStrategy.NewInstance());
+		    }else if (derivedUnit.isInstanceOf(DnaSample.class)) {
+                derivedUnit.setCacheStrategy(DnaSampleDefaultCacheStrategy.NewInstance());
+		    }else {
+		        derivedUnit.setCacheStrategy(DerivedUnitDefaultCacheStrategy.NewInstance());
+		    }
 			setFieldUnitCacheStrategy();
 		}
 	}
@@ -591,8 +602,7 @@ public class DerivedUnitFacade {
 		return textData;
 	}
 
-	// ************************** METHODS
-	// *****************************************
+	// ************************** METHODS *********************************
 
 	private TextData getDerivedUnitImageGalleryTextData(
 			boolean createIfNotExists)
@@ -692,7 +702,7 @@ public class DerivedUnitFacade {
 	 * @return
 	 * @throws DerivedUnitFacadeNotSupportedException
 	 */
-	private TextData getImageGalleryTextData(SpecimenOrObservationBase specimen, String specimenExceptionText)
+	private TextData getImageGalleryTextData(SpecimenOrObservationBase<?> specimen, String specimenExceptionText)
 			throws DerivedUnitFacadeNotSupportedException {
 		TextData result;
 		SpecimenDescription imageGallery = getImageGalleryWithSupportTest(
@@ -852,7 +862,7 @@ public class DerivedUnitFacade {
 			SpecimenOrObservationBase<?> specimen)
 			throws DerivedUnitFacadeNotSupportedException {
 		List<Media> mediaList = getMediaList(specimen, true);
-		return mediaList == null ? null : mediaList.remove(media);
+		return mediaList == null ? false : mediaList.remove(media);
 	}
 
 	private List<Media> getMediaList(SpecimenOrObservationBase<?> specimen, boolean createIfNotExists)
@@ -2141,10 +2151,13 @@ public class DerivedUnitFacade {
 	 */
 	public String getSpecimenLabel() {
 	    if(checkDerivedUnit()){
-	        if(derivedUnit.cacheStrategy() instanceof DerivedUnitFacadeCacheStrategy){
-	            return ((DerivedUnitFacadeCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this);
-	        }
-
+	        if(derivedUnit.cacheStrategy() instanceof OccurrenceCacheStrategyBase){
+	            return ((OccurrenceCacheStrategyBase<?>)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
+	        }else if (derivedUnit.cacheStrategy() instanceof DerivedUnitFacadeCacheStrategy){
+                return ((DerivedUnitFacadeCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this);
+            }else if (derivedUnit.cacheStrategy() instanceof MediaSpecimenDefaultCacheStrategy) {
+                return ((MediaSpecimenDefaultCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
+            }
 	    }
 	    return null;
 	}

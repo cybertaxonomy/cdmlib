@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.collection.internal.AbstractPersistentCollection;
+import org.hibernate.collection.spi.AbstractPersistentCollection;
 
 import eu.etaxonomy.cdm.common.CdmUtils;
 
@@ -52,12 +52,13 @@ public class BeanInitNode implements Comparable<BeanInitNode>{
 
 	public static BeanInitNode createInitTree(List<String> propertyPaths) {
 
-		//sort paths  //TODO needed?
-		Collections.sort(propertyPaths);
+		//sort paths on a mutable copy (callers may pass immutable lists, e.g. List.of)
+		List<String> sortedPaths = new ArrayList<>(propertyPaths);
+		Collections.sort(sortedPaths);
 
 	    BeanInitNode root = new BeanInitNode(null, "");
 
-	    for (String fullPath : propertyPaths){
+	    for (String fullPath : sortedPaths){
 	    	String[] parts = fullPath.split("\\.");
 	    	BeanInitNode lastNode = root;
 	    	for (String part : parts){
@@ -179,7 +180,7 @@ public class BeanInitNode implements Comparable<BeanInitNode>{
 		if (Character.isLowerCase(parentParameter.charAt(0))){
 		    parameter = parentParameter + "." + parameter;
 		}
-		putLazyCollection(ownerClass, parameter, collection.getKey());
+		putLazyCollection(ownerClass, parameter, (Serializable) collection.getKey());
 		this.uninitializedCollections.add(collection);
 	}
 

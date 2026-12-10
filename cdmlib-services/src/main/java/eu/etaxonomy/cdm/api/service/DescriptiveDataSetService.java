@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -319,6 +319,7 @@ public class DescriptiveDataSetService
     @Override
     @Transactional(readOnly=false)
     public UpdateResult addRowWrapperToDataset(Collection<SpecimenRowWrapperDTO> wrappers, UUID datasetUuid, boolean addDatasetSource){
+
         UpdateResult result = new UpdateResult();
         DescriptiveDataSet dataSet = load(datasetUuid);
         result.setCdmEntity(dataSet);
@@ -358,7 +359,6 @@ public class DescriptiveDataSetService
                 association = IndividualsAssociation.NewInstance(specimen);
                 taxonDescription.addElement(association);
                 descriptionService.save(taxonDescription);
-                //taxonService.saveOrUpdate(taxon);
                 result.addUpdatedObject(taxonDescription);
             }
 
@@ -368,6 +368,7 @@ public class DescriptiveDataSetService
             //if description already exist use the loaded one and add changed data otherwise create a new one and add to specimen
             if (specimenDescription == null){
                 specimenDescription = SpecimenDescription.NewInstance(specimen);
+                descriptionService.save(specimenDescription);
                 specimenDescription.setUuid(specimenDescriptionUuid);
                 List<DescriptionElementDto> elementDtos = descriptionDto.getElements();
 
@@ -448,17 +449,10 @@ public class DescriptiveDataSetService
             specimenDescription.addDescriptiveDataSet(dataSet);
             //add taxon description with IndividualsAssociation to the specimen to data set
             taxonDescription.addDescriptiveDataSet(dataSet);
-            descriptionService.saveOrUpdate(taxonDescription);
-            descriptionService.saveOrUpdate(specimenDescription);
             result.addUpdatedObject(specimen);
             result.addUpdatedObject(specimenDescription);
             result.addUpdatedObject(taxonDescription);
-
-
         }
-
-
-        saveOrUpdate(dataSet);
 
         return result;
     }
@@ -584,8 +578,8 @@ public class DescriptiveDataSetService
         Session session = getSession();
         String queryString = "SELECT d.uuid FROM DescriptiveDataSet a JOIN a.descriptions as d JOIN d.taxon t WHERE t.uuid = :taxonuuid AND a.uuid = :dataSetUuid ";  // and :descriptionType IN d.types
 
-        Query<UUID> query;
-        query = session.createQuery(queryString, UUID.class);
+        SelectionQuery<UUID> query;
+        query = session.createSelectionQuery(queryString, UUID.class);
         query.setParameter("taxonuuid", taxonUuid);
         query.setParameter("dataSetUuid", dataSet.getUuid());
 //        query.setParameter("descriptionType", descriptionType.getKey());
@@ -631,7 +625,7 @@ public class DescriptiveDataSetService
         Taxon taxon = (Taxon) taxonService.load(taxonUuid);
         key.addTaxonomicScope(taxon);
 
-        polytomousKeyService.saveOrUpdate(key);
+        polytomousKeyService.save(key);
 
         result.setCdmEntity(key);
         result.addUpdatedObject(taxon);
@@ -767,9 +761,9 @@ public class DescriptiveDataSetService
         newTaxonDescription.setTitleCache(dataSet.getLabel()+": "+newTaxonDescription.generateTitle(), true); //$NON-NLS-2$
         newTaxonDescription.getTypes().add(descriptionType);
         dataSet.addDescription(newTaxonDescription);
-        descriptionService.saveOrUpdate(newTaxonDescription);
-        taxonService.saveOrUpdate(taxonNode.getTaxon());
-        saveOrUpdate(dataSet);
+        descriptionService.save(newTaxonDescription);
+        taxonService.save(taxonNode.getTaxon());
+        save(dataSet);
         return createTaxonRowWrapper(newTaxonDescription.getUuid(), dataSet.getUuid(), lang);
     }
 

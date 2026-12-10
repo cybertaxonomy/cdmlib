@@ -8,34 +8,34 @@
 */
 package eu.etaxonomy.cdm.io.sdd.out;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.INameService;
 import eu.etaxonomy.cdm.database.ICdmDataSource;
 import eu.etaxonomy.cdm.io.common.IExportConfigurator;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 02.02.2009
  */
-public class SDDCdmExporterTest extends CdmTransactionalIntegrationTest {
+public class SDDCdmExporterTest extends CdmIoTransactionalSpringIntegrationTest {
 
-	@SpringBeanByType
-	SDDCdmExporter sddCdmExporter;
+	@Autowired
+	private SDDCdmExporter sddCdmExporter;
 
-	@SpringBeanByType
-	INameService nameService;
+	@Autowired
+	private INameService nameService;
 
 	private IExportConfigurator exportConfigurator;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		String url = "";
 		//FIXME
@@ -45,14 +45,14 @@ public class SDDCdmExporterTest extends CdmTransactionalIntegrationTest {
 
 	@Test
 	public void testInit() {
-		assertNotNull("sddCdmExporter should not be null", sddCdmExporter);
-		assertNotNull("nameService should not be null", nameService);
+		assertNotNull(sddCdmExporter, "sddCdmExporter should not be null");
+		assertNotNull(nameService, "nameService should not be null");
 	}
 
 	@Test
 	public void testDoInvoke() {
 		//sddCdmExporter.doInvoke(exportConfigurator, null);
-		//assertEquals("Number of TaxonNames should be 1", 1, nameService.count());
+		//assertEquals(1, nameService.count(), "Number of TaxonNames should be 1");
 	}
 
     @Override

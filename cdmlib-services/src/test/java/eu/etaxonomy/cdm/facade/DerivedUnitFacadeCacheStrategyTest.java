@@ -8,9 +8,10 @@
 */
 package eu.etaxonomy.cdm.facade;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.model.agent.Team;
@@ -48,7 +49,6 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
 	private FieldUnit fieldUnit;
 	private GatheringEvent gatheringEvent;
 	private Integer absoluteElevation = 40;
-	private Integer absoluteElevationError = 2;
 	private Team collector = Team.NewInstance();
 	private String collectingMethod = "Collection Method";
 	private Double distanceToGround = 22.0;
@@ -74,7 +74,6 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
 	private String accessionNumber = "B 8909756";
 	private String catalogNumber = "UU879873590";
 	private String barcode = "B12345678";
-	private String collectorsNumber = "234589913A34";
 	private Collection collection = Collection.NewInstance();
 
 	private PreservationMethod preservationMethod = PreservationMethod.NewInstance(null, "my prservation");
@@ -90,7 +89,7 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
 //****************************** SET UP *****************************************/
 
 	@Deprecated
-    @Before
+    @BeforeEach
 	public void setUp() throws Exception {
 		specimen = DerivedUnit.NewPreservedSpecimenInstance();
 
@@ -101,7 +100,6 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
 		gatheringEvent = GatheringEvent.NewInstance();
 		fieldUnit.setGatheringEvent(gatheringEvent);
 		gatheringEvent.setAbsoluteElevation(absoluteElevation);
-//		gatheringEvent.setAbsoluteElevationError(absoluteElevationError);
 		gatheringEvent.setActor(collector);
 		gatheringEvent.setCollectingMethod(collectingMethod);
 		gatheringEvent.setDistanceToGround(distanceToGround);
@@ -163,10 +161,10 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
 		specimenFacade.setEcology(ecology);
 		specimenFacade.setPlantDescription(plantDescription);
 		collection.setCode("B");
-		Assert.assertEquals(correctCache, specimenFacade.getTitleCache());
+		assertEquals(correctCache, specimenFacade.getTitleCache());
         collection.setCode(null);
         collection.setName("Herbarium Berolinense");
-        Assert.assertEquals(correctCache.replace("B: B 8909756", "Herbarium Berolinense: B 8909756"), specimenFacade.getTitleCache());
+        assertEquals(correctCache.replace("B: B 8909756", "Herbarium Berolinense: B 8909756"), specimenFacade.getTitleCache());
 	}
 
     @Deprecated
@@ -177,7 +175,7 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
         specimenFacade.setEcology(ecology);
         specimenFacade.setPlantDescription(plantDescription);
         collection.setCode("B");
-        Assert.assertEquals(correctCache, specimenFacade.getTitleCache());
+        assertEquals(correctCache, specimenFacade.getTitleCache());
     }
 
     //#6381
@@ -188,12 +186,12 @@ public class DerivedUnitFacadeCacheStrategyTest extends TermTestBase {
         specimenFacade.setPlantDescription(plantDescription);
         collection.setCode("B");
         String correctCache = "Germany, Berlin-Dahlem, E side of Englerallee, alt. 40 m, 10\u00B034'1.2\"N, 12\u00B018'E (WGS84), 3 May 2005, Kilian 5678, A. Muller & Kohlbecker; Greuter, Pl. Dahlem. 456 (B: B 8909756); flowers blue";
-        Assert.assertEquals(correctCache, specimenFacade.getTitleCache());
+        assertEquals(correctCache, specimenFacade.getTitleCache());
         specimenFacade.setAccessionNumber(null);
         correctCache = "Germany, Berlin-Dahlem, E side of Englerallee, alt. 40 m, 10\u00B034'1.2\"N, 12\u00B018'E (WGS84), 3 May 2005, Kilian 5678, A. Muller & Kohlbecker; Greuter, Pl. Dahlem. 456 (B: B12345678); flowers blue";
-        Assert.assertEquals(correctCache, specimenFacade.getTitleCache());
+        assertEquals(correctCache, specimenFacade.getTitleCache());
         specimenFacade.setBarcode(null);
         correctCache = "Germany, Berlin-Dahlem, E side of Englerallee, alt. 40 m, 10\u00B034'1.2\"N, 12\u00B018'E (WGS84), 3 May 2005, Kilian 5678, A. Muller & Kohlbecker; Greuter, Pl. Dahlem. 456 (B: UU879873590); flowers blue";
-        Assert.assertEquals(correctCache, specimenFacade.getTitleCache());
+        assertEquals(correctCache, specimenFacade.getTitleCache());
     }
 }

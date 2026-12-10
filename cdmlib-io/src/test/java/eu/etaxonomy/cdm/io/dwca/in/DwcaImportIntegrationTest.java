@@ -8,7 +8,9 @@
 */
 package eu.etaxonomy.cdm.io.dwca.in;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
 import java.net.URISyntaxException;
@@ -16,67 +18,64 @@ import java.net.URL;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.database.annotations.Transactional;
-import org.unitils.database.util.TransactionMode;
-import org.unitils.spring.annotation.SpringBeanByName;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import eu.etaxonomy.cdm.common.URI;
 import eu.etaxonomy.cdm.io.common.CdmApplicationAwareDefaultImport;
 import eu.etaxonomy.cdm.io.common.events.LoggingIoObserver;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 23.11.2011
  */
-@Transactional(TransactionMode.ROLLBACK)
-public class DwcaImportIntegrationTest extends CdmTransactionalIntegrationTest{
+public class DwcaImportIntegrationTest extends CdmIoTransactionalSpringIntegrationTest{
 
 	@SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
 
-	@SpringBeanByName
-	private CdmApplicationAwareDefaultImport<?> defaultImport;
+	@Autowired
+    @Qualifier("defaultImport")
+    private CdmApplicationAwareDefaultImport<?> defaultImport;
 
 	private URI uri;
 	private DwcaImportConfigurator configurator;
 
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		String inputFile = "/eu/etaxonomy/cdm/io/dwca/in/DwcaZipToStreamConverterTest-input.zip";
 		URL url = this.getClass().getResource(inputFile);
 		uri = URI.fromUrl(url);
-		assertNotNull("URI for the test file '" + inputFile + "' does not exist", uri);
+		assertNotNull(uri, "URI for the test file '" + inputFile + "' does not exist");
 		try {
 			configurator = DwcaImportConfigurator.NewInstance(URI.fromUrl(url), null);
 			configurator.addObserver(new LoggingIoObserver());
 		} catch (URISyntaxException e) {
 			e.printStackTrace();
-			Assert.fail();
+			fail();
 		}
-		assertNotNull("Configurator could not be created", configurator);
+		assertNotNull(configurator, "Configurator could not be created");
 	}
 
 	@Test
 	public void testInit() {
-		assertNotNull("import instance should not be null", defaultImport);
-		assertNotNull("configurator instance should not be null", configurator);
+		assertNotNull(defaultImport, "import instance should not be null");
+		assertNotNull(configurator, "configurator instance should not be null");
 	}
 
 	@Test
 	public void testInvoke() {
 		configurator.setDefaultPartitionSize(3);
 		boolean result = defaultImport.invoke(configurator).isSuccess();
-		Assert.assertTrue("Invoke should return true", result);
+		assertTrue(result, "Invoke should return true");
 		//to be continued
 //		final String[]tableNames = {"TaxonBase","TaxonName","Classification",
 //                "TaxonNode","HomotypicalGroup"};
 //		commitAndStartNewTransaction(tableNames);
 	}
-
 
     @Override
     public void createTestDataSet() throws FileNotFoundException {}

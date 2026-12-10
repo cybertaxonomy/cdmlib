@@ -8,9 +8,9 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.initializer;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.Arrays;
@@ -23,16 +23,14 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.FlushMode;
 import org.hibernate.Hibernate;
 import org.hibernate.HibernateException;
 import org.hibernate.SessionFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.model.agent.Person;
@@ -49,14 +47,17 @@ import eu.etaxonomy.cdm.persistence.dao.agent.IAgentDao;
 import eu.etaxonomy.cdm.persistence.dao.name.ITaxonNameDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.persistence.dao.term.ITermVocabularyDao;
+import eu.etaxonomy.cdm.persistence.hibernate.CdmSessionUtils;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 16.11.2015
  */
 public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the test in exclipse remove generics as with generics it is not recognized as UnitTest by eclipse
-        extends CdmTransactionalIntegrationTest {
+        extends CdmTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -70,25 +71,28 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
 
     private static final UUID taxonUuid = UUID.fromString("07171a4c-f9f0-4459-a7e4-9f75981f7027");
 
-    @SpringBeanByType
+    @Autowired
     private IAgentDao agentDao;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNameDao nameDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonDao taxonDao;
 
-    @SpringBeanByType
+    @Autowired
+    private ITermVocabularyDao vocabularyDao;
+
+    @Autowired
     private AdvancedBeanInitializer<CDM> initializer;
 
-    @SpringBeanByType
+    @Autowired
     private AdvancedBeanInitializer<CDM> defaultBeanInitializer;
 
-    @SpringBeanByType
+    @Autowired
     private SessionFactory factory;
 
     private Map<Class<CDM>, AutoPropertyInitializer<CDM>> deacivatedAutoIntitializers;
@@ -97,7 +101,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
      * Checks that the AdvancedBeanInitializer is available and that the expected set of beanAutoInitializers is configured
      * in the persitence.xml.
      */
-    @Before
+    @BeforeEach
     public void assertAutoinitializers(){
 
         assert defaultBeanInitializer != null;
@@ -122,7 +126,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assert checkSet.size() == 0;
     }
 
-    @After
+    @AfterEach
     public void restoreAutoinitializers() {
         if(deacivatedAutoIntitializers != null){
             defaultBeanInitializer.getBeanAutoInitializers().putAll(deacivatedAutoIntitializers);
@@ -130,7 +134,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         }
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testContact() {
         Person person = (Person)agentDao.findByUuid(personUuid);
@@ -147,19 +151,19 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
     /**
      * Attempt to reproduce #7331 without success (DO NOT REMOVE THIS COMMENT!)
      */
-    @DataSet
+    @CdmDataSet
     @Test
     public void testFullNameGraphWithPreloadedReference() {
 
         // find the reference by iD (not load!)
         referenceDao.findById(5000);
         TaxonName name = nameDao.findById(5000);
-        assertFalse("for this test to be significant the authorship must be uninitialized", Hibernate.isInitialized(name.getNomenclaturalReference().getAuthorship()));
+        assertFalse(Hibernate.isInitialized(name.getNomenclaturalReference().getAuthorship()), "for this test to be significant the authorship must be uninitialized");
         initializer.initialize(name, Arrays.asList(new String[]{"nomenclaturalSource.citation.authorship.$"}));
         assertTrue(Hibernate.isInitialized(name.getNomenclaturalReference().getAuthorship()));
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testToOneWildcard() {
 
@@ -176,9 +180,9 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assertFalse(Hibernate.isInitialized(name.getNomenclaturalReference().getAnnotations()));
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
-    @Ignore // TODO fix #7375
+    @Disabled // TODO fix #7375
     public void testComplexPath() {
 
         deacivatedAutoIntitializers = clearAutoinitializers();
@@ -187,15 +191,15 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         TaxonName name = nameDao.load(nameUuid, Arrays.asList("nomenclaturalSource.citation.$.*.contact"));
         assertTrue(Hibernate.isInitialized(name.getNomenclaturalReference())); // nomenclaturalReference
         assertTrue(Hibernate.isInitialized(name.getNomenclaturalReference().getAuthorship())); // $
-        assertFalse("must not be initialized by 'nomenclaturalSource.citation.$'", Hibernate.isInitialized(name.getNomenclaturalReference().getExtensions()));
+        assertFalse(Hibernate.isInitialized(name.getNomenclaturalReference().getExtensions()), "must not be initialized by 'nomenclaturalSource.citation.$'");
         Team team = HibernateProxyHelper.deproxy(name.getNomenclaturalReference().getAuthorship(), Team.class);
         assertTrue(Hibernate.isInitialized(team.getTeamMembers())); // *
         Person person1 = HibernateProxyHelper.deproxy(team.getTeamMembers().get(0), Person.class);
         assertEquals(personUuid, person1.getUuid());
-        assertFalse("must not be initialized by 'nomenclaturalSource.citation.$.*.contact'", Hibernate.isInitialized(person1.getAnnotations()));
+        assertFalse(Hibernate.isInitialized(person1.getAnnotations()), "must not be initialized by 'nomenclaturalSource.citation.$.*.contact'");
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testToOneWildcardDepth1() {
 
@@ -208,7 +212,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assertFalse(Hibernate.isInitialized(name.getNomenclaturalReference().getAnnotations()));
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testToManyWildcard() {
 
@@ -220,7 +224,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assertTrue(Hibernate.isInitialized(name.getAnnotations()));
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testToManyWildcardDepth1() {
 
@@ -237,7 +241,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
      * Test for the {@link TitleAndNameCacheAutoInitializer}
      * <p>
      */
-    @DataSet
+    @CdmDataSet
     @Test
     public void testTitleAndNameCacheAutoInitializer() {
 
@@ -258,7 +262,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assertFalse(Hibernate.isInitialized(name.getNomenclaturalReference()));
     }
 
-    @DataSet
+    @CdmDataSet
     @Test
     public void testTeamAutoInitializer() {
 
@@ -268,7 +272,6 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
 
         deacivatedAutoIntitializers = clearAutoinitializers();
         // load bean with autoinitializers deactivated
-        factory.getCurrentSession().setHibernateFlushMode(FlushMode.MANUAL); // TODO this is only needed due to #7377 and should be removed otherwise
         Taxon taxon = (Taxon)taxonDao.load(taxonUuid, Arrays.asList("name.nomenclaturalSource.citation.authorship"));
         assertTrue(Hibernate.isInitialized(taxon.getName())); // name
         TaxonName name = taxon.getName();
@@ -276,13 +279,8 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         assertTrue(Hibernate.isInitialized(name.getNomenclaturalReference().getAuthorship())); // authorship
         Team team = HibernateProxyHelper.deproxy(name.getNomenclaturalReference().getAuthorship(), Team.class);
 
-        // FIXME : the below assertion fail due to #7377 if the session flushmode is AUTO, this is not critical but an inconsistency.
-        //    In AdvancedBeanInitializer.bulkLoadLazyBeans(BeanInitNode node) the query.list()
-        //    with "QueryImpl( SELECT c FROM TeamOrPersonBase as c  WHERE c.id IN (:idSet) )" triggers an autoFlush.
-        //    In turn of the autoflush the team.titleCache is generated which causes the teamMembers to be initialized
-        //
         // members should not initialized since they where not included in the property path
-        assertFalse("members should not be intitialized since they where not included in the property path", Hibernate.isInitialized(team.getTeamMembers()));
+        assertFalse(Hibernate.isInitialized(team.getTeamMembers()), "members should not be intitialized since they where not included in the property path");
 
         // activate the teamAutoInitializer again
         AutoPropertyInitializer<CDM> teamAutoInitializer = deacivatedAutoIntitializers.get(TeamOrPersonBase.class);
@@ -292,7 +290,7 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
         taxon = (Taxon)taxonDao.load(taxonUuid, Arrays.asList("name.nomenclaturalSource.citation.authorship"));
 
         team = HibernateProxyHelper.deproxy(name.getNomenclaturalReference().getAuthorship(), Team.class);
-        assertTrue("members should have been intitialized by the ", Hibernate.isInitialized(team.getTeamMembers()));
+        assertTrue(Hibernate.isInitialized(team.getTeamMembers()), "members should have been intitialized by the ");
 
     }
 
@@ -306,14 +304,13 @@ public class AdvancedBeanInitializerTest<CDM extends CdmBase> //Note: to run the
 
     protected void assureSessionClear() {
         try {
-            factory.getCurrentSession().clear();
+            CdmSessionUtils.getTransactionalEntityManager(factory).clear();
             logger.debug("session cleared");
         } catch (HibernateException e){
             logger.debug("no session");
             // IGNORE no session
         }
     }
-
 
     @Override
     // @Test

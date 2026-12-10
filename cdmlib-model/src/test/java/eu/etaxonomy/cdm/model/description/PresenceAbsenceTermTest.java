@@ -8,14 +8,15 @@
 */
 package eu.etaxonomy.cdm.model.description;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.util.Iterator;
+import java.util.TreeSet;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.test.unit.EntityTestBase;
 
@@ -32,9 +33,9 @@ public class PresenceAbsenceTermTest extends EntityTestBase {
 	public void testGetPresenceTermByAbbreviation() {
 		String abbrev = "p";
 		PresenceAbsenceTerm paTerm = PresenceAbsenceTerm.getPresenceAbsenceTermByAbbreviation(abbrev);
-		Assert.assertEquals(PresenceAbsenceTerm.PRESENT(), paTerm);
+		assertEquals(PresenceAbsenceTerm.PRESENT(), paTerm);
 		PresenceAbsenceTerm paTermNotExist = PresenceAbsenceTerm.getPresenceAbsenceTermByAbbreviation("slkjlsl�");
-		Assert.assertNull(paTermNotExist);
+		assertNull(paTermNotExist);
 	}
 
 	@Test
@@ -44,15 +45,16 @@ public class PresenceAbsenceTermTest extends EntityTestBase {
         PresenceAbsenceTerm term3 = PresenceAbsenceTerm.ABSENT();
         PresenceAbsenceTerm term4 = PresenceAbsenceTerm.NATIVE_REPORTED_IN_ERROR();
 
-        List<PresenceAbsenceTerm> list = new ArrayList<>();
-        list.add(term4);
-        list.add(term2);
-        list.add(term3);
+        TreeSet<PresenceAbsenceTerm> list = new TreeSet<>();
         list.add(term1);
+        list.add(term3);
+        list.add(term2);
+        list.add(term4);
 
-        Collections.sort(list);
-        for (PresenceAbsenceTerm t: list){
-            System.out.println(t.getTitleCache());
-        }
+        Iterator<PresenceAbsenceTerm> it = list.iterator();
+        assertEquals(term4, it.next());
+        assertEquals(term3, it.next());
+        assertEquals(term1, it.next());
+        assertEquals(term2, it.next());
     }
 }

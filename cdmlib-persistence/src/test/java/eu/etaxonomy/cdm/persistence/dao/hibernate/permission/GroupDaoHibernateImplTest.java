@@ -8,35 +8,35 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.permission;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.List;
 
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.filter.EntityFilter;
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.model.permission.Group;
 import eu.etaxonomy.cdm.persistence.dao.permission.IGroupDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
-@DataSet
-public class GroupDaoHibernateImplTest extends CdmTransactionalIntegrationTest {
+@CdmDataSet
+public class GroupDaoHibernateImplTest extends CdmTransactionalSpringIntegrationTest {
 
-	@SpringBeanByType
-	IGroupDao groupDao;
+	@Autowired
+	private IGroupDao groupDao;
 
 	@Test
 	public void testFindGroupByUsername() {
 		Group group = groupDao.findGroupByName("Admins");
 
-		assertNotNull("findGroupByName should return a group", group);
-//		assertEquals("the user should have had their authorities loaded",2,group.getAuthorities().size());
+		assertNotNull(group, "findGroupByName should return a group");
+//		assertEquals(2, group.getAuthorities().size(), "the user should have had their authorities loaded");
 	}
 
 	@Test
@@ -50,9 +50,8 @@ public class GroupDaoHibernateImplTest extends CdmTransactionalIntegrationTest {
 		List<String> propertyPaths = null;
 		List<Group> list = groupDao.findByName(queryString, matchmode, filter, pageSize, pageNumber, orderHints, propertyPaths);
 
-		assertNotNull("A list should be returned", list);
-		assertEquals("2 groups should be returned", 2, list.size());
-
+		assertNotNull(list, "A list should be returned");
+		assertEquals(2, list.size(), "2 groups should be returned");
 	}
 
     @Override

@@ -8,23 +8,22 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.config.IdentifiableServiceConfiguratorImpl;
 import eu.etaxonomy.cdm.api.service.config.IncludedTaxonConfiguration;
@@ -84,54 +83,50 @@ import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionDao;
 import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionElementDao;
 import eu.etaxonomy.cdm.persistence.dao.name.ITypeDesignationDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
-import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonNodeDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  */
-public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
+public class TaxonServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService service;
 
-    @SpringBeanByType
+    @Autowired
     private INameService nameService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private IAgentService agentService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
-    private ITaxonNodeDao taxonNodeDao;
-
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService nodeService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionDao descriptionDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITypeDesignationDao typeDesignationDao;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionElementDao descriptionElementDao;
 
-    @SpringBeanByType
+    @Autowired
     private IMarkerService markerService;
 
-    @SpringBeanByType
+    @Autowired
     private IOccurrenceService occurenceService;
 
     private Synonym synonym;
@@ -144,10 +139,6 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     private UUID uuidTaxWithoutSyn;
     private UUID uuidSyn2;
     private UUID uuidTaxWithSyn;
-
-    private static String[] genera = {"Carex", "Abies", "Belladonna", "Dracula", "Maria", "Calendula", "Polygala", "Vincia"};
-    private static String[] epitheta = {"vulgaris", "magdalena", "officinalis", "alba", "negra", "communa", "alpina", "rotundifolia", "greutheriana", "helventica", "allemania", "franca"};
-    private static String[] ranks = {"subsp", "var", "f"};
 
     public static UUID GENUS_NAME_UUID = UUID.fromString("8d761fc4-b509-42f4-9568-244161934336");
     public static UUID GENUS_UUID = UUID.fromString("bf4298a8-1735-4353-a210-244442e1bd62");
@@ -162,7 +153,6 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     public static UUID SPECIES5_NAME_UUID = UUID.fromString("0c6ecaac-804d-49e5-a33f-1b7ee77439e3");
 
 /****************** TESTS *****************************/
-
 
     /**
      * Test method for {@link eu.etaxonomy.cdm.api.service.TaxonServiceImpl#getTaxonByUuid(java.util.UUID)}.
@@ -180,25 +170,24 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
      */
     @Test
     public final void testGetTaxonByTitle() {
+
         TaxonName name = TaxonName.NewInstance(NomenclaturalCode.ICNAFP, Rank.SPECIES(), "Abies", null, "alba", null, null, null, null, null);
         Taxon expectedTaxon = Taxon.NewInstance(name, null);
         expectedTaxon.setDoubtful(true);
         service.save(expectedTaxon);
-        @SuppressWarnings("rawtypes")
-        IdentifiableServiceConfiguratorImpl<TaxonBase> config = new IdentifiableServiceConfiguratorImpl<TaxonBase>();
+
+        IdentifiableServiceConfiguratorImpl<TaxonBase> config = new IdentifiableServiceConfiguratorImpl<>();
         config.setTitleSearchString("Abies alba*");
         //doubtful taxa should be found
-        @SuppressWarnings("rawtypes")
-        Pager<TaxonBase> actualTaxa = service.findByTitle(config);
-        assertEquals(expectedTaxon, actualTaxa.getRecords().get(0));
+        Pager<TaxonBase> matchingTaxa = service.findByTitle(config);
+        assertEquals(expectedTaxon, matchingTaxa.getRecords().get(0));
 
         //and other taxa as well
         expectedTaxon.setDoubtful(false);
-        service.saveOrUpdate(expectedTaxon);
-        actualTaxa = service.findByTitle(config);
-        assertEquals(expectedTaxon, actualTaxa.getRecords().get(0));
+        service.merge(expectedTaxon);   //to test, if merge listener works correctly for titleCache
+        matchingTaxa = service.findByTitle(config);
+        assertEquals(expectedTaxon, matchingTaxa.getRecords().get(0));
     }
-
 
     /**
      * Test method for {@link eu.etaxonomy.cdm.api.service.TaxonServiceImpl#saveTaxon(eu.etaxonomy.cdm.model.taxon.TaxonBase)}.
@@ -212,22 +201,25 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    public final void testSaveOrUpdateTaxon() {
+    public final void testUpdateTaxon() {
         Taxon expectedTaxon = Taxon.NewInstance(null, null);
         UUID uuid = service.save(expectedTaxon).getUuid();
         TaxonBase actualTaxon = service.find(uuid);
         assertEquals(expectedTaxon, actualTaxon);
 
-        actualTaxon.setName(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()));
+        TaxonName newName = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        actualTaxon.setName(newName);
         try{
-            service.saveOrUpdate(actualTaxon);
+            commitAndStartNewTransaction();
+            TaxonName persistedName = nameService.find(newName.getUuid());
+            assertNotNull(persistedName, "Name should be perstisted with taxon update");
         }catch(Exception e){
-            Assert.fail();
+            fail();
         }
     }
 
     @Test
-    public final void testSaveOrUpdateTaxonWithMisappliedName() {
+    public final void testUpdateTaxonWithMisappliedName() {
 
         Taxon expectedTaxon = Taxon.NewInstance(null, null);
         TaxonName misappliedNameName = TaxonName.NewInstance(NomenclaturalCode.ICNAFP, Rank.SPECIES(), "Abies", null, "alba", null, null, null, null, null);
@@ -252,21 +244,21 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         misappliedName.setSec(save(ReferenceFactory.newArticle()));
 
         try{
-            service.saveOrUpdate(actualTaxon);
+            commitAndStartNewTransaction();
             misappliedName = (Taxon)service.find(misappliedNameUuid);
-            Assert.assertNotNull(misappliedName.getSec());
+            assertNotNull(misappliedName.getSec());
         }catch(Exception e){
-            Assert.fail();
+            fail();
         }
         commitAndStartNewTransaction(null);
         actualTaxon = service.find(uuid);
         ((Taxon)actualTaxon).getTaxonRelations(misappliedName).iterator().next().getFromTaxon().setSec(null);
         try{
-            service.saveOrUpdate(actualTaxon);
+            commitAndStartNewTransaction();
             misappliedName = (Taxon)service.find(misappliedNameUuid);
-            Assert.assertNull(misappliedName.getSec());
+            assertNull(misappliedName.getSec());
         }catch(Exception e){
-            Assert.fail();
+            fail();
         }
     }
 
@@ -275,21 +267,20 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
         createTestDataSet();
         synonym.setSec(ReferenceFactory.newArticle());
-        service.saveOrUpdate(synonym);
+
         UpdateResult result = service.swapSynonymAndAcceptedTaxon(synonym, taxWithSyn, true, false, SecReferenceHandlingSwapEnum.AlwaysDelete, null, null);
 
         // find forces flush
         Taxon tax = (Taxon)service.find(result.getCdmEntity().getUuid());
         MatchingTaxonConfigurator configurator = MatchingTaxonConfigurator.NewInstance();
         configurator.setTaxonNameTitle("Test3");
-        @SuppressWarnings("rawtypes")
         List<TaxonBase> synList = service.findTaxaByName(configurator);
 
         if (synList.size() > 0){
             TaxonBase syn = synList.get(0);
             assertTrue(tax.getSynonyms().contains(syn));
         }else{
-            Assert.fail("There should be a synonym with name Test3");
+            fail("There should be a synonym with name Test3");
         }
         assertTrue(tax.getName().getTitleCache().equals("Test2"));
     }
@@ -299,7 +290,6 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
         createTestDataSet();
         synonym.setSec(save(ReferenceFactory.newArticle()));
-        service.saveOrUpdate(synonym);
 
         UpdateResult result = service.swapSynonymAndAcceptedTaxon(synonym,
                 taxWithSyn, true, true, SecReferenceHandlingSwapEnum.AlwaysDelete, null, null);
@@ -308,14 +298,13 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         Taxon tax = (Taxon)service.find(result.getCdmEntity().getUuid());
         MatchingTaxonConfigurator configurator = MatchingTaxonConfigurator.NewInstance();
         configurator.setTaxonNameTitle("Test3");
-        @SuppressWarnings("rawtypes")
         List<TaxonBase> synList = service.findTaxaByName(configurator);
 
         if (synList.size() > 0){
             TaxonBase syn = synList.get(0);
             assertTrue(tax.getSynonyms().contains(syn));
         }else{
-            Assert.fail("There should be a synonym with name Test3");
+            fail("There should be a synonym with name Test3");
         }
         assertTrue(tax.getName().getTitleCache().equals("Test2"));
     }
@@ -329,7 +318,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         try {
             result = service.changeSynonymToAcceptedTaxon(synonym, taxWithSyn, null, null, null, true);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Invocation of change method should not throw an exception");
+            fail("Invocation of change method should not throw an exception");
         }
         taxWithSyn = null;
         //test flush (resave deleted object)
@@ -340,21 +329,21 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         assertNotNull(taxWithSyn);
         assertNotNull(taxNew);
 
-        Assert.assertEquals("New taxon should have 1 synonym relationship (the old homotypic synonym)", 1, ((Taxon)result.getCdmEntity()).getSynonyms().size());
+        assertEquals(1, ((Taxon)result.getCdmEntity()).getSynonyms().size(), "New taxon should have 1 synonym relationship (the old homotypic synonym)");
     }
 
     @Test
     public final void testChangeSynonymToAcceptedTaxonWithSecHandlingAlwaysDelete(){
-        Taxon genus = getTestTaxon();
-        TaxonNode node = genus.getTaxonNodes().iterator().next();
+
+        TaxonNode genusNode = getTestTaxon().getTaxonNodes().iterator().next();
 
         UpdateResult result = new UpdateResult();
         try {
-            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, node.getUuid(), null, null, SecReferenceHandlingEnum.AlwaysDelete, true);
+            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, genusNode.getUuid(), null, null, SecReferenceHandlingEnum.AlwaysDelete, true);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Invocation of change method should not throw an exception");
+            fail("Invocation of change method should not throw an exception");
         }
-        taxWithSyn = null;
+
         //test flush (resave deleted object)
         TaxonBase syn = service.find(SYNONYM2_UUID);
         taxWithSyn = (Taxon)service.find(SPECIES2_UUID);
@@ -367,63 +356,62 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testChangeSynonymToAcceptedTaxonWithSecHandlingUseNewParentSec(){
 
-        Taxon genus = getTestTaxon();
-        TaxonNode node = genus.getTaxonNodes().iterator().next();
-        UpdateResult result = new UpdateResult();
-        TaxonBase syn = service.find(SYNONYM2_UUID);
+        //create test data
+        TaxonNode genusNode = getTestTaxon().getTaxonNodes().iterator().next();
         Reference sec = save(ReferenceFactory.newBook());
         sec.setTitleCache("Flora Cuba", true);
+        TaxonBase syn = service.find(SYNONYM2_UUID);
         syn.setSec(sec);
-        service.saveOrUpdate(syn);
+
+        UpdateResult result = new UpdateResult();
         try {
-            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, node.getUuid(), null, null, SecReferenceHandlingEnum.UseNewParentSec, true);
+            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, genusNode.getUuid(), null, null, SecReferenceHandlingEnum.UseNewParentSec, true);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Invocation of change method should not throw an exception");
+            fail("Invocation of change method should not throw an exception");
         }
-        taxWithSyn = null;
+
         //test flush (resave deleted object)
         syn = service.find(SYNONYM2_UUID);
         taxWithSyn = (Taxon)service.find(SPECIES2_UUID);
-        TaxonNode taxNodeNew = nodeService.find(result.getCdmEntity().getUuid());
-        Taxon taxNew = taxNodeNew.getTaxon();
+        Taxon taxNew = nodeService.find(result.getCdmEntity().getUuid()).getTaxon();
         assertNull(syn);
         assertNotNull(taxWithSyn);
         assertNotNull(taxNew);
         assertNotNull(taxNew.getSec());
         assertEquals(taxWithSyn.getSec(), taxNew.getSec());
-
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testMoveSynonymToAnotherTaxon.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testMoveSynonymToAnotherTaxon.xml")
     public final void testChangeSynonymToAcceptedTaxonWithSecHandlingWarningSelect(){
-        Taxon genus = getTestTaxon();
-        TaxonNode node = genus.getTaxonNodes().iterator().next();
 
-        UpdateResult result = new UpdateResult();
-        TaxonBase syn = service.find(SYNONYM2_UUID);
+        //create test data
+        TaxonNode genusNode = getTestTaxon().getTaxonNodes().iterator().next();
         Reference sec = save(ReferenceFactory.newBook());
         sec.setTitleCache("Flora Cuba", true);
-        Reference newSec = ReferenceFactory.newBook();
+        Reference newSec = save(ReferenceFactory.newBook());
         newSec.setTitleCache("Flora Hawaii", true);
-        UUID newSecUuid = referenceDao.saveOrUpdate(newSec);
+        TaxonBase syn = service.find(SYNONYM2_UUID);
         syn.setSec(sec);
-        service.saveOrUpdate(syn);
+
+        //run command
+        UpdateResult result = new UpdateResult();
         try {
-            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, node.getUuid(), newSecUuid, "23", SecReferenceHandlingEnum.KeepOrSelect, true);
+            result = service.changeSynonymToAcceptedTaxon(SYNONYM2_UUID, SPECIES2_UUID, genusNode.getUuid(),
+                    newSec.getUuid(), "23", SecReferenceHandlingEnum.KeepOrSelect, true);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Invocation of change method should not throw an exception");
+            fail("Invocation of change method should not throw an exception");
         }
-        taxWithSyn = null;
+
         //test flush (resave deleted object)
         syn = service.find(SYNONYM2_UUID);
-        taxWithSyn = (Taxon)service.find(SPECIES2_UUID);
-        TaxonNode taxNodeNew = nodeService.find(result.getCdmEntity().getUuid());
-        Taxon taxNew = taxNodeNew.getTaxon();
         assertNull(syn);
+        taxWithSyn = (Taxon)service.find(SPECIES2_UUID);
         assertNotNull(taxWithSyn);
+        Taxon taxNew = nodeService.find(result.getCdmEntity().getUuid()).getTaxon();
         assertNotNull(taxNew);
         assertNotNull(taxNew.getSec());
         assertEquals(newSec, taxNew.getSec());
@@ -440,7 +428,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
             result = service.changeSynonymToAcceptedTaxon(synonym, taxWithSyn, null, null, null, true);
             service.save(taxon);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Invocation of change method should not throw an exception");
+            fail("Invocation of change method should not throw an exception");
         }
         taxWithSyn = null;
         tax2WithSyn = null;
@@ -453,7 +441,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         assertNotNull(taxWithSyn);
         assertNotNull(taxNew);
 
-       // Assert.assertEquals("New taxon should have 1 synonym relationship (the old homotypic synonym)", 1, taxon.getSynonymRelations().size());
+       // assertEquals(1, taxon.getSynonymRelations().size(), "New taxon should have 1 synonym relationship (the old homotypic synonym)");
     }
 
     /**
@@ -470,36 +458,37 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         Taxon t1 = Taxon.NewInstance(t1n, reference);
         INonViralName t2n = TaxonNameFactory.NewNonViralInstance(null);
         Taxon t2 = Taxon.NewInstance(t2n, reference);
+        service.save(t2);
         INonViralName s1n = TaxonNameFactory.NewNonViralInstance(null);
         Synonym s1 = save(Synonym.NewInstance(s1n, reference));
         t1.addSynonym(s1, heteroTypicSynonymType);
-        service.saveOrUpdate(t1);
+        service.save(t1);
 
         Synonym synonym = t1.getSynonyms().iterator().next();
 
         boolean keepReference = false;
         boolean moveHomotypicGroup = false;
         try {
-            service.moveSynonymToAnotherTaxon(synonym, t2, moveHomotypicGroup, heteroTypicSynonymType, reference.getUuid(), referenceDetail, keepReference);
+            service.moveSynonymToAnotherTaxon(synonym, t2.getUuid(), moveHomotypicGroup, heteroTypicSynonymType, reference.getUuid(), referenceDetail, keepReference);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Method call should not throw exception");
+            fail("Method call should not throw exception");
         }
 
-        Assert.assertTrue("t1 should have no synonyms", t1.getSynonyms().isEmpty());
+        assertTrue(t1.getSynonyms().isEmpty(), "t1 should have no synonyms");
 
         Set<Synonym> synonyms = t2.getSynonyms();
-        Assert.assertTrue("t2 should have exactly one synonym", synonyms.size() == 1);
+        assertTrue(synonyms.size() == 1, "t2 should have exactly one synonym");
 
         synonym = synonyms.iterator().next();
 
-        Assert.assertEquals(t2, synonym.getAcceptedTaxon());
-        Assert.assertEquals(heteroTypicSynonymType, synonym.getType());
-        Assert.assertEquals(reference, synonym.getSec());
-        Assert.assertEquals(referenceDetail, synonym.getSecMicroReference());
+        assertEquals(t2, synonym.getAcceptedTaxon());
+        assertEquals(heteroTypicSynonymType, synonym.getType());
+        assertEquals(reference, synonym.getSec());
+        assertEquals(referenceDetail, synonym.getSecMicroReference());
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testMoveSynonymToAnotherTaxon.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testMoveSynonymToAnotherTaxon.xml")
     public final void testMoveSynonymToAnotherTaxon() throws Exception {
         final String[] tableNames = new String[]{};
 
@@ -516,143 +505,137 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         UUID uuidRef1 = UUID.fromString("336f9b38-698c-45d7-be7b-993ed3355bdc");
         UUID uuidRef2 = UUID.fromString("c8f49d1a-69e1-48a3-98bb-45d61f3da3e7");
 
-
         boolean moveHomotypicGroup = true;
         SynonymType newSynonymType = null;
         boolean keepReference = true;
         Reference newReference = null;
         String newReferenceDetail = null;
 
-        Taxon newTaxon = (Taxon)service.load(uuidNewTaxon);
         Synonym homotypicSynonym = (Synonym)service.load(uuidSyn1);
-        Assert.assertNotNull("Synonym should exist", homotypicSynonym);
-        Assert.assertNotNull("Synonym should have 1 relation", homotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", uuidOldTaxon, homotypicSynonym.getAcceptedTaxon().getUuid());
+        assertNotNull(homotypicSynonym, "Synonym should exist");
+        assertNotNull(homotypicSynonym.getAcceptedTaxon(), "Synonym should have 1 relation");
+        assertEquals(uuidOldTaxon, homotypicSynonym.getAcceptedTaxon().getUuid(), "Accepted taxon of single relation should be the old taxon");
         Taxon oldTaxon = homotypicSynonym.getAcceptedTaxon();
 
         try {
-            service.moveSynonymToAnotherTaxon(homotypicSynonym, newTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
-            Assert.fail("Homotypic synonym move to other taxon should throw an exception");
+            service.moveSynonymToAnotherTaxon(homotypicSynonym, uuidNewTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
+            fail("Homotypic synonym move to other taxon should throw an exception");
         } catch (HomotypicalGroupChangeException e) {
             if (e.getMessage().contains("Synonym is in homotypic group with accepted taxon and other synonym(s). First remove synonym from homotypic group of accepted taxon before moving to other taxon")){
                 //OK
                 commitAndStartNewTransaction(tableNames);
             }else{
-                Assert.fail("Unexpected exception occurred: " + e.getMessage());
+                fail("Unexpected exception occurred: " + e.getMessage());
             }
         }
         //Asserts
         homotypicSynonym = (Synonym)service.load(uuidSyn1);
-        Assert.assertNotNull("Synonym should still exist", homotypicSynonym);
-        Assert.assertNotNull("Synonym should still have 1 relation", homotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", oldTaxon, homotypicSynonym.getAcceptedTaxon());
+        assertNotNull(homotypicSynonym, "Synonym should still exist");
+        assertNotNull(homotypicSynonym.getAcceptedTaxon(), "Synonym should still have 1 relation");
+        assertEquals(oldTaxon, homotypicSynonym.getAcceptedTaxon(), "Accepted taxon of single relation should be the old taxon");
 
         //test heterotypic synonym with other synonym in homotypic group
-        newTaxon = (Taxon)service.load(uuidNewTaxon);
         Synonym heterotypicSynonym = (Synonym)service.load(uuidSyn3);
-        Assert.assertNotNull("Synonym should exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have 1 relation", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid());
+        assertNotNull(heterotypicSynonym, "Synonym should exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have 1 relation");
+        assertEquals(uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid(), "Accepted taxon of single relation should be the old taxon");
         oldTaxon = heterotypicSynonym.getAcceptedTaxon();
         moveHomotypicGroup = false;
 
         try {
-            service.moveSynonymToAnotherTaxon(heterotypicSynonym, newTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
-            Assert.fail("Heterotypic synonym move to other taxon should throw an exception");
+            service.moveSynonymToAnotherTaxon(heterotypicSynonym, uuidNewTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
+            fail("Heterotypic synonym move to other taxon should throw an exception");
         } catch (HomotypicalGroupChangeException e) {
             if (e.getMessage().contains("Synonym is in homotypic group with other synonym(s). Either move complete homotypic group or remove synonym from homotypic group prior to moving to other taxon")){
                 //OK
                 commitAndStartNewTransaction(tableNames);
             }else{
-                Assert.fail("Unexpected exception occurred: " + e.getMessage());
+                fail("Unexpected exception occurred: " + e.getMessage());
             }
         }
         //Asserts
         heterotypicSynonym = (Synonym)service.load(uuidSyn3);
-        Assert.assertNotNull("Synonym should still exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should still be the old taxon", oldTaxon, heterotypicSynonym.getAcceptedTaxon());
-
+        assertNotNull(heterotypicSynonym, "Synonym should still exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have accepted taxon");
+        assertEquals(oldTaxon, heterotypicSynonym.getAcceptedTaxon(), "Accepted taxon of single relation should still be the old taxon");
 
         //test heterotypic synonym with no other synonym in homotypic group
         //+ keep reference
 
-        newTaxon = (Taxon)service.load(uuidNewTaxon);
         heterotypicSynonym = (Synonym)service.load(uuidSyn5);
-        Assert.assertNotNull("Synonym should exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid());
+        assertNotNull(heterotypicSynonym, "Synonym should exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have accepted taxon");
+        assertEquals(uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid(), "Accepted taxon of single relation should be the old taxon");
         oldTaxon = heterotypicSynonym.getAcceptedTaxon();
         moveHomotypicGroup = false;
 
         try {
-            service.moveSynonymToAnotherTaxon(heterotypicSynonym, newTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
+            service.moveSynonymToAnotherTaxon(heterotypicSynonym, uuidNewTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Move of single heterotypic synonym should not throw exception: " + e.getMessage());
+            fail("Move of single heterotypic synonym should not throw exception: " + e.getMessage());
         }
         //Asserts
         commitAndStartNewTransaction(tableNames);
 
+        Taxon newTaxon = (Taxon)service.load(uuidNewTaxon);
         heterotypicSynonym = (Synonym)service.load(uuidSyn5);
-        Assert.assertNotNull("Synonym should still exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be new taxon", newTaxon, heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Old detail should be kept", "rel5", heterotypicSynonym.getSecMicroReference());
+        assertNotNull(heterotypicSynonym, "Synonym should still exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have accepted taxon");
+        assertEquals(newTaxon, heterotypicSynonym.getAcceptedTaxon(), "Accepted taxon of single relation should be new taxon");
+        assertEquals("rel5", heterotypicSynonym.getSecMicroReference(), "Old detail should be kept");
 
         //test heterotypic synonym with other synonym in homotypic group and moveHomotypicGroup="true"
         //+ new detail
-        newTaxon = (Taxon)service.load(uuidNewTaxon);
         heterotypicSynonym = (Synonym)service.load(uuidSyn3);
         Reference ref1 = referenceDao.load(uuidRef1);
-        Assert.assertNotNull("Synonym should exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have 1 relation", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid());
+        assertNotNull(heterotypicSynonym, "Synonym should exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have 1 relation");
+        assertEquals(uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid(), "Accepted taxon of single relation should be the old taxon");
         oldTaxon = heterotypicSynonym.getAcceptedTaxon();
-        Assert.assertEquals("Detail should be ref1", ref1, heterotypicSynonym.getSec());
-        Assert.assertEquals("Detail should be 'rel3'", "rel3", heterotypicSynonym.getSecMicroReference());
+        assertEquals(ref1, heterotypicSynonym.getSec(), "Detail should be ref1");
+        assertEquals("rel3", heterotypicSynonym.getSecMicroReference(), "Detail should be 'rel3'");
         TaxonName oldSynName3 = heterotypicSynonym.getName();
 
         Synonym heterotypicSynonym4 = (Synonym)service.load(uuidSyn4);
-        Assert.assertNotNull("Synonym should exist", heterotypicSynonym4);
-        Assert.assertNotNull("Synonym should have accepted taxon", heterotypicSynonym4.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of other synonym in group should be the old taxon", uuidOldTaxon, heterotypicSynonym4.getAcceptedTaxon().getUuid());
-        Assert.assertSame("Homotypic group of both synonyms should be same", oldSynName3.getHomotypicalGroup() , heterotypicSynonym4.getName().getHomotypicalGroup() );
+        assertNotNull(heterotypicSynonym4, "Synonym should exist");
+        assertNotNull(heterotypicSynonym4.getAcceptedTaxon(), "Synonym should have accepted taxon");
+        assertEquals(uuidOldTaxon, heterotypicSynonym4.getAcceptedTaxon().getUuid(), "Accepted taxon of other synonym in group should be the old taxon");
+        assertSame(oldSynName3.getHomotypicalGroup(), heterotypicSynonym4.getName().getHomotypicalGroup(), "Homotypic group of both synonyms should be same");
 
         moveHomotypicGroup = true;
         keepReference = false;
 
         try {
-            service.moveSynonymToAnotherTaxon(heterotypicSynonym4, newTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
+            service.moveSynonymToAnotherTaxon(heterotypicSynonym4, uuidNewTaxon, moveHomotypicGroup, newSynonymType, null, newReferenceDetail, keepReference);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Move with 'moveHomotypicGroup = true' should not throw exception: " + e.getMessage());
+            fail("Move with 'moveHomotypicGroup = true' should not throw exception: " + e.getMessage());
         }
         //Asserts
         commitAndStartNewTransaction(tableNames);
         heterotypicSynonym = (Synonym)service.load(uuidSyn3);
-        Assert.assertNotNull("Synonym should still exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should still have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of relation should be new taxon now", newTaxon, heterotypicSynonym.getAcceptedTaxon());
+        assertNotNull(heterotypicSynonym, "Synonym should still exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should still have accepted taxon");
+        assertEquals(newTaxon, heterotypicSynonym.getAcceptedTaxon(), "Accepted taxon of relation should be new taxon now");
         TaxonName synName3 = heterotypicSynonym.getName();
 
         heterotypicSynonym = (Synonym)service.load(uuidSyn4);
-        Assert.assertNotNull("Synonym should still exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should still have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of relation should be new taxon now", newTaxon, heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertNull("Old citation should be removed", heterotypicSynonym.getSec());
-        Assert.assertNull("Old detail should be removed", heterotypicSynonym.getSecMicroReference());
+        assertNotNull(heterotypicSynonym, "Synonym should still exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should still have accepted taxon");
+        assertEquals(newTaxon, heterotypicSynonym.getAcceptedTaxon(), "Accepted taxon of relation should be new taxon now");
+        assertNull(heterotypicSynonym.getSec(), "Old citation should be removed");
+        assertNull(heterotypicSynonym.getSecMicroReference(), "Old detail should be removed");
         TaxonName synName4 = heterotypicSynonym.getName();
-        Assert.assertEquals("Homotypic group of both synonyms should be equal", synName3.getHomotypicalGroup() , synName4.getHomotypicalGroup() );
-        Assert.assertSame("Homotypic group of both synonyms should be same", synName3.getHomotypicalGroup() , synName4.getHomotypicalGroup() );
-        Assert.assertEquals("Homotypic group of both synonyms should be equal to old homotypic group", oldSynName3.getHomotypicalGroup() , synName3.getHomotypicalGroup() );
+        assertEquals(synName3.getHomotypicalGroup(), synName4.getHomotypicalGroup(), "Homotypic group of both synonyms should be equal");
+        assertSame(synName3.getHomotypicalGroup(), synName4.getHomotypicalGroup(), "Homotypic group of both synonyms should be same");
+        assertEquals(oldSynName3.getHomotypicalGroup(), synName3.getHomotypicalGroup(), "Homotypic group of both synonyms should be equal to old homotypic group");
 
         //test single heterotypic synonym to homotypic synonym of new taxon
         //+ new reference
-        newTaxon = (Taxon)service.load(uuidNewTaxon);
         Reference ref2 = referenceDao.load(uuidRef2);
         heterotypicSynonym = (Synonym)service.load(uuidSyn6);
-        Assert.assertNotNull("Synonym should exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Accepted taxon of single relation should be the old taxon", uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid());
+        assertNotNull(heterotypicSynonym, "Synonym should exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should have accepted taxon");
+        assertEquals(uuidOldTaxon, heterotypicSynonym.getAcceptedTaxon().getUuid(), "Accepted taxon of single relation should be the old taxon");
         oldTaxon = heterotypicSynonym.getAcceptedTaxon();
         moveHomotypicGroup = false;
         keepReference = false;
@@ -661,22 +644,22 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         newSynonymType = SynonymType.HOMOTYPIC_SYNONYM_OF;
 
         try {
-            service.moveSynonymToAnotherTaxon(heterotypicSynonym, newTaxon, moveHomotypicGroup, newSynonymType, newReference.getUuid(), newReferenceDetail, keepReference);
+            service.moveSynonymToAnotherTaxon(heterotypicSynonym, uuidNewTaxon, moveHomotypicGroup, newSynonymType, newReference.getUuid(), newReferenceDetail, keepReference);
         } catch (HomotypicalGroupChangeException e) {
-            Assert.fail("Move of single heterotypic synonym should not throw exception: " + e.getMessage());
+            fail("Move of single heterotypic synonym should not throw exception: " + e.getMessage());
         }
         //Asserts
         commitAndStartNewTransaction(tableNames);
         heterotypicSynonym = (Synonym)service.load(uuidSyn6);
-        Assert.assertNotNull("Synonym should still exist", heterotypicSynonym);
-        Assert.assertNotNull("Synonym should still have accepted taxon", heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("Relationship type should be 'homotypic synonym'", newSynonymType, heterotypicSynonym.getType());
-        Assert.assertEquals("Accepted taxon of single relation should be new taxon", newTaxon, heterotypicSynonym.getAcceptedTaxon());
-        Assert.assertEquals("New citation should be ref2", ref2 ,heterotypicSynonym.getSec());
-        Assert.assertEquals("New detail should be kept", "newRefDetail", heterotypicSynonym.getSecMicroReference());
+        assertNotNull(heterotypicSynonym, "Synonym should still exist");
+        assertNotNull(heterotypicSynonym.getAcceptedTaxon(), "Synonym should still have accepted taxon");
+        assertEquals(newSynonymType, heterotypicSynonym.getType(), "Relationship type should be 'homotypic synonym'");
+        assertEquals(newTaxon, heterotypicSynonym.getAcceptedTaxon(), "Accepted taxon of single relation should be new taxon");
+        assertEquals(ref2, heterotypicSynonym.getSec(), "New citation should be ref2");
+        assertEquals("newRefDetail", heterotypicSynonym.getSecMicroReference(), "New detail should be kept");
 
-        Assert.assertEquals("New taxon and new synonym should have equal homotypical group", heterotypicSynonym.getHomotypicGroup(), heterotypicSynonym.getAcceptedTaxon().getHomotypicGroup());
-        Assert.assertSame("New taxon and new synonym should have same homotypical group", heterotypicSynonym.getHomotypicGroup(), heterotypicSynonym.getAcceptedTaxon().getHomotypicGroup());
+        assertEquals(heterotypicSynonym.getHomotypicGroup(), heterotypicSynonym.getAcceptedTaxon().getHomotypicGroup(), "New taxon and new synonym should have equal homotypical group");
+        assertSame(heterotypicSynonym.getHomotypicGroup(), heterotypicSynonym.getAcceptedTaxon().getHomotypicGroup(), "New taxon and new synonym should have same homotypical group");
     }
 
     @Test
@@ -700,16 +683,16 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         service.save(taxon1);
 
         List<List<Synonym>> heteroSyns = service.getHeterotypicSynonymyGroups(taxon1, null);
-        Assert.assertEquals("There should be 1 heterotypic group", 1, heteroSyns.size());
+        assertEquals(1, heteroSyns.size(), "There should be 1 heterotypic group");
         List<Synonym> synList = heteroSyns.get(0);
-        Assert.assertEquals("There should be 2 heterotypic syns in group 1", 2, synList.size());
+        assertEquals(2, synList.size(), "There should be 2 heterotypic syns in group 1");
 
         //test sec
         synonym2.setSec(ref1);
         heteroSyns = service.getHeterotypicSynonymyGroups(taxon1, null);
-        Assert.assertEquals("There should be 1 heterotypic group", 1, heteroSyns.size());
+        assertEquals(1, heteroSyns.size(), "There should be 1 heterotypic group");
         synList = heteroSyns.get(0);
-        Assert.assertEquals("getHeterotypicSynonymyGroups should be independent of sec reference", 2, synList.size());
+        assertEquals(2, synList.size(), "getHeterotypicSynonymyGroups should be independent of sec reference");
     }
 
     @Test
@@ -734,17 +717,17 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         service.save(taxon1);
 
         List<Synonym> homoSyns = service.getHomotypicSynonymsByHomotypicGroup(taxon1, null);
-        Assert.assertEquals("There should be 1 heterotypic group", 1, homoSyns.size());
-        Assert.assertSame("The homotypic synonym should be synonym0", synonym0, homoSyns.get(0));
+        assertEquals(1, homoSyns.size(), "There should be 1 heterotypic group");
+        assertSame(synonym0, homoSyns.get(0), "The homotypic synonym should be synonym0");
 
         //test sec
         synonym0.setSec(ref1);
         homoSyns = service.getHomotypicSynonymsByHomotypicGroup(taxon1, null);
-        Assert.assertEquals("getHeterotypicSynonymyGroups should be independent of sec reference", 1, homoSyns.size());
+        assertEquals(1, homoSyns.size(), "getHeterotypicSynonymyGroups should be independent of sec reference");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     //test delete synonym, but the name will not be deleted
     public final void testDeleteSynonymSynonymTaxonDontDeleteName(){
         final String[]tableNames = {
@@ -753,11 +736,11 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         };
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
         long nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be two relationship left in the database", 2, nRelations);
+        assertEquals(2, nRelations, "There should be two relationship left in the database");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
 
@@ -770,26 +753,26 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.commitAndStartNewTransaction(tableNames);
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 1 synonym left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should be 1 synonym left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 4 names left in the database", 4, nNames);
+        assertEquals(4, nNames, "There should be 4 names left in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be no relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be no relationship left in the database");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     //test delete synonym and his name
     public final void testDeleteSynonymSynonymTaxonDeleteName(){
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
         long nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be 2 relationship left in the database", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationship left in the database");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         Synonym synonym1 = (Synonym)service.load(uuidSynonym1);
@@ -798,25 +781,26 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.commitAndStartNewTransaction(tableNames);
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 1 synonym left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should be 1 synonym left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 3 names left in the database", 3, nNames);
+        assertEquals(3, nNames, "There should be 3 names left in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be 1 relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 relationship left in the database");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     //test remove synonym from taxon -> synonym and name still in the db and the synonymrelationship to the other taxon
     //test delete synonym -> all relationships are deleted, the name is deleted and the synonym itself
     public final void testDeleteSynonymSynonymTaxonBooleanRelToOneTaxon(){
+
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
 
         UUID uuidTaxon1=UUID.fromString("c47fdb72-f32c-452e-8305-4b44f01179d0");
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
@@ -827,50 +811,49 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         initStrat.add("markers");
         Synonym synonym1 = (Synonym)service.load(uuidSynonym1, initStrat);
         long nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be 2 relationship left in the database", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationship left in the database");
 
         taxon2.removeSynonym(synonym1, false);
-        service.saveOrUpdate(taxon2);
 
         commitAndStartNewTransaction(null);
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be 1 relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 relationship left in the database");
         Marker marker1 = Marker.NewInstance(MarkerType.IMPORTED(), true);
         Marker marker2 = Marker.NewInstance(MarkerType.COMPUTED(), true);
+        synonym1 =(Synonym) service.load(uuidSynonym1);
         synonym1.addMarker(marker1);
         synonym1.addMarker(marker2);
-        service.update(synonym1);
-        synonym1 =(Synonym) service.load(uuidSynonym1);
 
         Set<Marker> markers = synonym1.getMarkers();
         Marker marker = markers.iterator().next();
         UUID markerUUID = marker.getUuid();
-       // taxon2 = (Taxon)service.load(uuidTaxon2);
         synonym1 = (Synonym)service.load(uuidSynonym1);
         //the marker should not prevent the deletion
         DeleteResult result = service.deleteSynonym(synonym1, new SynonymDeletionConfigurator());
         if (!result.isOk()){
-        	Assert.fail();
+        	fail("deleteSynonym not ok: status=" + result.getStatus()
+        	        + ", exceptions=" + result.getExceptions()
+        	        + ", related=" + result.getRelatedObjects());
         }
 
         commitAndStartNewTransaction(tableNames);
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 1 synonym left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should be 1 synonym left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 3 names left in the database", 3, nNames);
+        assertEquals(3, nNames, "There should be 3 names left in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be no relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be no relationship left in the database");
         marker = markerService.load(markerUUID);
         assertNull(marker);
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     //this test is more or less obsolete since we have no synonym relationships anymore
     //test delete synonym, only for a special taxon, but because of other relationships it will not be deleted at all
     public final void testDeleteSynonymSynonymTaxonBooleanDeleteOneTaxon(){
@@ -880,9 +863,9 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 //                "HomotypicalGroup","HomotypicalGroup_AUD"
         };
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
 
         UUID uuidTaxon2=UUID.fromString("2d9a642d-5a82-442d-8fec-95efa978e8f8");
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
@@ -892,22 +875,21 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         synonym1.setSec(save(ReferenceFactory.newArticle()));
 
         taxon2.addSynonym(synonym1, SynonymType.HETEROTYPIC_SYNONYM_OF);
-        service.saveOrUpdate(synonym1);
         long nRelations = service.countSynonyms(true);
         //this was "3" when we still had synonym relationships
-        Assert.assertEquals("There should be 2 relationship left in the database", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationship left in the database");
         service.deleteSynonym(synonym1, new SynonymDeletionConfigurator());
 
         this.commitAndStartNewTransaction(tableNames);
 
         nSynonyms = service.count(Synonym.class);
         //this was "2" when we still had synonym relationships
-        Assert.assertEquals("There should still be 1 synonym left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should still be 1 synonym left in the database");
         nNames = nameService.count(TaxonName.class);
         //was 3
-        Assert.assertEquals("There should be 3 names left in the database", 3, nNames);
+        assertEquals(3, nNames, "There should be 3 names left in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be 1 related synonym left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 related synonym left in the database");
     }
 
     private Reference save(Reference ref) {
@@ -931,7 +913,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
 
     public final void testDeleteSynonymWithAnnotations(){
         final String[]tableNames = {
@@ -948,26 +930,25 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
         Annotation annotation = Annotation.NewDefaultLanguageInstance("test");
         synonym1.addAnnotation(annotation);
-        service.saveOrUpdate(synonym1);
 
         DeleteResult result = service.deleteSynonym(synonym1, new SynonymDeletionConfigurator());
         if (result.isError()){
-            Assert.fail();
+            fail();
         }
         this.commitAndStartNewTransaction(tableNames);
     }
 
     @Test
-    @DataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
 
     public final void testDeleteSynonymSynonymTaxonBooleanWithRelatedName(){
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         UUID uuidSynonymName2=UUID.fromString("613f3c93-013e-4ffc-aadc-1c98d71c335e");
@@ -978,11 +959,9 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName name3 = nameService.load(name3Uuid);
         name3.addRelationshipFromName(name2, NameRelationshipType.LATER_HOMONYM(), null, null);
 
-        service.saveOrUpdate(synonym1);
-
         long nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be 1 name relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 name relationship left in the database");
         SynonymDeletionConfigurator config = new SynonymDeletionConfigurator();
 
         service.deleteSynonym(synonym1, config);
@@ -990,14 +969,14 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.commitAndStartNewTransaction(tableNames);
         //synonym is deleted, but the name can not be deleted because of a name relationship
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should still be 1 synonyms left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should still be 1 synonyms left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 4 names left in the database (name is related to synonymName2)", 4, nNames);
+        assertEquals(4, nNames, "There should be 4 names left in the database (name is related to synonymName2)");
         nRelations = service.countSynonyms(true);
         //may change with better implementation of countAllRelationships (see #2653)
         nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be 1 name relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 name relationship left in the database");
 
         //clean up database
         name2 = nameService.load(uuidSynonymName2);
@@ -1009,15 +988,16 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     public final void testDeleteSynonymSynonymTaxonBooleanWithRelatedNameDeleteAllNameRelations(){
+
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         UUID uuidSynonymName2=UUID.fromString("613f3c93-013e-4ffc-aadc-1c98d71c335e");
@@ -1028,11 +1008,9 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName name3 = nameService.load(name3Uuid);
         name3.addRelationshipFromName(name2, NameRelationshipType.LATER_HOMONYM(), null, null);
 
-        service.saveOrUpdate(synonym1);
-
         long nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be 1 name relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 name relationship left in the database");
         SynonymDeletionConfigurator config = new SynonymDeletionConfigurator();
         NameDeletionConfigurator nameDeletionConfig = new NameDeletionConfigurator();
         nameDeletionConfig.setRemoveAllNameRelationships(true);
@@ -1043,26 +1021,26 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.commitAndStartNewTransaction(tableNames);
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should still be 1 synonyms left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should still be 1 synonyms left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 3 names left in the database ", 3, nNames);
+        assertEquals(3, nNames, "There should be 3 names left in the database ");
         nRelations = service.countSynonyms(true);
         //may change with better implementation of countAllRelationships (see #2653)
         nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be no name relationship left in the database", 0, nRelations);
+        assertEquals(0, nRelations, "There should be no name relationship left in the database");
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet(cleanSweep = true, value = "TaxonServiceImplTest.testDeleteSynonym.xml")
     public final void testDeleteSynonymSynonymTaxonBooleanWithRelatedNameIgnoreIsBasionym(){
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         UUID uuidSynonymName2=UUID.fromString("613f3c93-013e-4ffc-aadc-1c98d71c335e");
@@ -1073,11 +1051,9 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName synName1 = nameService.load(name3Uuid);
         synName1.addRelationshipFromName(synName2, NameRelationshipType.BASIONYM(), null, null);
 
-        service.saveOrUpdate(synonym1);
-
         long nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be 1 name relationship left in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be 1 name relationship left in the database");
         SynonymDeletionConfigurator config = new SynonymDeletionConfigurator();
         NameDeletionConfigurator nameDeletionConfig = new NameDeletionConfigurator();
         nameDeletionConfig.setIgnoreIsBasionymFor(true);
@@ -1085,39 +1061,39 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
         DeleteResult result =service.deleteSynonym(synonym1, config);
         if (!result.isOk()){
-        	Assert.fail();
+        	fail();
         }
 
         logger.debug(result);
         this.commitAndStartNewTransaction(tableNames);
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should still be 1 synonyms left in the database", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should still be 1 synonyms left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 3 names left in the database ", 3, nNames);
+        assertEquals(3, nNames, "There should be 3 names left in the database ");
         nRelations = service.countSynonyms(true);
         //may change with better implementation of countAllRelationships (see #2653)
         nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
         logger.info("number of name relations: " + nRelations);
-        Assert.assertEquals("There should be no name relationship left in the database", 0, nRelations);
+        assertEquals(0, nRelations, "There should be no name relationship left in the database");
     }
 
     @Test
-    @DataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
     public final void testDeleteSynonymSynonymTaxonBooleanWithRollback(){
 //        final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
 //                "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
         long nRelations = service.countSynonyms(true);
 
         //may change with better implementation of countAllRelationships (see #2653)
 
         logger.debug("");
-        Assert.assertEquals("There should be 2 relationships in the database (the 2 synonym relationship) but no name relationship", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationships in the database (the 2 synonym relationship) but no name relationship");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         UUID uuidSynonymName2=UUID.fromString("613f3c93-013e-4ffc-aadc-1c98d71c335e");
@@ -1133,28 +1109,28 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.startNewTransaction();
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should still be 2 synonyms left in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should still be 2 synonyms left in the database");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 4 names left in the database", 4, nNames);
+        assertEquals(4, nNames, "There should be 4 names left in the database");
         nRelations = service.countSynonyms(true);
         //may change with better implementation of countAllRelationships (see #2653)
-        Assert.assertEquals("There should be 2 relationship in the database (the 2 synonym relationship) but no name relationship", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationship in the database (the 2 synonym relationship) but no name relationship");
     }
 
     @Test
-    @DataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
+    @CdmDataSet("TaxonServiceImplTest.testDeleteSynonym.xml")
     public final void testDeleteSynonymSynonymTaxonBooleanWithoutTransaction(){
         @SuppressWarnings("unused")
         final String[]tableNames = {"TaxonBase","TaxonBase_AUD", "TaxonName","TaxonName_AUD",
                 "HomotypicalGroup","HomotypicalGroup_AUD"};
 
         int nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should be 2 synonyms in the database", 2, nSynonyms);
+        assertEquals(2, nSynonyms, "There should be 2 synonyms in the database");
         int nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should  be 4 names in the database", 4, nNames);
+        assertEquals(4, nNames, "There should  be 4 names in the database");
         long nRelations = service.countSynonyms(true);
         //may change with better implementation of countAllRelationships (see #2653)
-        Assert.assertEquals("There should be 2 relationship in the database (the 2 synonym relationships) but no name relationship", 2, nRelations);
+        assertEquals(2, nRelations, "There should be 2 relationship in the database (the 2 synonym relationships) but no name relationship");
 
         UUID uuidSynonym1=UUID.fromString("7da85381-ad9d-4886-9d4d-0eeef40e3d88");
         UUID uuidSynonymName2=UUID.fromString("613f3c93-013e-4ffc-aadc-1c98d71c335e");
@@ -1163,9 +1139,8 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         TaxonName name2 = nameService.load(uuidSynonymName2);
         synonym1.getName().addRelationshipFromName(name2, NameRelationshipType.LATER_HOMONYM(), null, null);
 
-        service.saveOrUpdate(synonym1);
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be two relationships in the database", 2, nRelations);
+        assertEquals(2, nRelations, "There should be two relationships in the database");
         this.setComplete();
         this.endTransaction();
 
@@ -1177,622 +1152,515 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         this.startNewTransaction();
 
         nSynonyms = service.count(Synonym.class);
-        Assert.assertEquals("There should still be 1 synonyms left in the database. The rollback on name delete should not lead to rollback in synonym delete.", 1, nSynonyms);
+        assertEquals(1, nSynonyms, "There should still be 1 synonyms left in the database. The rollback on name delete should not lead to rollback in synonym delete.");
         nNames = nameService.count(TaxonName.class);
-        Assert.assertEquals("There should be 4 names left in the database", 4, nNames);
+        assertEquals(4, nNames, "There should be 4 names left in the database");
         nRelations = service.countSynonyms(true);
-        Assert.assertEquals("There should be no taxon or synonym relationship in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be no taxon or synonym relationship in the database");
         nRelations = nameService.listNameRelationships(null, 1000, 0, null, null).size();
-        Assert.assertEquals("There should be one name relationship in the database", 1, nRelations);
+        assertEquals(1, nRelations, "There should be one name relationship in the database");
     }
 
     @Test
-    @DataSet("../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testTaxonDeletionConfig(){
-        final String[]tableNames = {}
-//                "Classification", "Classification_AUD",
-//                "TaxonBase","TaxonBase_AUD",
-//                "TaxonNode","TaxonNode_AUD",
-//                "TaxonName","TaxonName_AUD",
-//                "TaxonRelationship", "TaxonRelationship_AUD",
-//                "TaxonDescription", "TaxonDescription_AUD",
-//                "HomotypicalGroup","HomotypicalGroup_AUD",
-//                "PolytomousKey","PolytomousKey_AUD",
-//                "PolytomousKeyNode","PolytomousKeyNode_AUD",
-//                "Media","Media_AUD",
-//                "DescriptiveDataSet","DescriptiveDataSet_AUD",
-//                "DescriptionElementBase","DescriptionElementBase_AUD",
-//        		"DeterminationEvent","DeterminationEvent_AUD",
-//        		"SpecimenOrObservationBase","SpecimenOrObservationBase_AUD"}
-        ;
 
-        commitAndStartNewTransaction(tableNames);
         getTestTaxon();
-        commitAndStartNewTransaction(tableNames);
-        int nTaxa = service.count(Taxon.class);
+        commitAndStartNewTransaction();
 
-        Assert.assertEquals("There should be 4 taxa in the database", 4, nTaxa);
+        //assert state
+        int nTaxa = service.count(Taxon.class);
+        assertEquals(4, nTaxa, "There should be 4 taxa in the database");
         Taxon parent = (Taxon)service.find(GENUS_UUID);
-        Assert.assertNotNull("Parent taxon should exist", parent);
+        assertNotNull(parent, "Parent taxon should exist");
         Taxon child1 = (Taxon)service.find(SPECIES1_UUID);
-        Assert.assertNotNull("Child taxon should exist", child1);
+        assertNotNull(child1, "Child taxon should exist");
+
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteTaxonNodes(false);
         config.setDeleteMisappliedNames(false);
-        //try {
-            //commitAndStartNewTransaction(tableNames);
-
         DeleteResult result = service.deleteTaxon(child1.getUuid(), config, null);
         if (result.isOk()){
-            Assert.fail("Delete should throw an error as long as name is used in classification.");
+            fail("Delete should throw an error as long as name is used in classification.");
         }
 
+        //assert state is still the same
         nTaxa = service.count(Taxon.class);
-        Assert.assertEquals("There should be 4 taxa in the database", 4, nTaxa);
+        assertEquals(4, nTaxa, "There should be 4 taxa in the database");
         child1 = (Taxon)service.find(SPECIES1_UUID);
-        Assert.assertNotNull("Child taxon should exist", child1);
-        Assert.assertEquals("Child should belong to 1 node", 1, child1.getTaxonNodes().size());
+        assertNotNull(child1, "Child taxon should exist");
+        assertEquals(1, child1.getTaxonNodes().size(), "Child should belong to 1 node");
 
-        TaxonNode node = child1.getTaxonNodes().iterator().next();
-        child1.addSource(IdentifiableSource.NewInstance(OriginalSourceType.Import));
-
+        //remove from classification
+        TaxonNode child1Node = child1.getTaxonNodes().iterator().next();
+        TaxonNode parentNode = child1Node.getParent();
+        parentNode.deleteChildNode(child1Node);
+        //... but add derivation event
         SpecimenOrObservationBase<?> identifiedUnit = DerivedUnit.NewInstance(SpecimenOrObservationType.DerivedUnit);
         DeterminationEvent.NewInstance(child1, identifiedUnit);
         //UUID eventUUID = eventService.save(determinationEvent);
         UUID identifiedUnitUUID = occurenceService.save(identifiedUnit).getUuid();
+        //... and source
+        child1.addSource(IdentifiableSource.NewInstance(OriginalSourceType.Import));
 
-        TaxonNode parentNode = node.getParent();
-        parentNode =CdmBase.deproxy(parentNode, TaxonNode.class);
-        parentNode.deleteChildNode(node);
-        nodeService.save(parentNode);
-        //commitAndStartNewTransaction(tableNames);
-
-       // try {
-
-       result = service.deleteTaxon(child1
-    		   .getUuid(), config, null);
-       if (result.isOk()){
-           	Assert.fail("Delete should throw an exception because of the determination event");
-       }
-
-        //determinationEvent = (DeterminationEvent)eventService.load(eventUUID);
-        commitAndStartNewTransaction(tableNames);
-        identifiedUnit = occurenceService.load(identifiedUnitUUID);
-
-        occurenceService.delete(identifiedUnit);
-
-        commitAndStartNewTransaction(tableNames);
+        //run operation
+        result = service.deleteTaxon(child1.getUuid(), config, null);
+        if (result.isOk()){
+            fail("Delete should throw an exception because of the determination event");
+        }
         child1 = (Taxon)service.find(SPECIES1_UUID);
-
         assertEquals(0, child1.getTaxonNodes().size());
-       // try {
 
-         result = service.deleteTaxon(child1.getUuid(), config, null);
+        commitAndStartNewTransaction();
 
-         if (!result.isOk()){
-            Assert.fail("Delete should not throw an exception anymore");
-         }
+        //remove determination event (via identified unit)
+        identifiedUnit = occurenceService.load(identifiedUnitUUID);
+        occurenceService.delete(identifiedUnit);
+        commitAndStartNewTransaction();
 
-        nTaxa = service.count(Taxon.class);
-        Assert.assertEquals("There should be 3 taxa in the database", 3, nTaxa);
-
-        config.setDeleteTaxonNodes(true);
-        Taxon child2 =(Taxon) service.find(SPECIES2_UUID);
-
-       // try {
-        result = service.deleteTaxon(child2.getUuid(), config, child2.getTaxonNodes().iterator().next().getClassification().getUuid());
+        //run operation again
+        result = service.deleteTaxon(child1.getUuid(), config, null);
         if (!result.isOk()){
-            Assert.fail("Delete should not throw an exception");
+            fail("Delete should not throw an exception anymore");
         }
 
-        //service.find(uuid);
-
+        //test
         nTaxa = service.count(Taxon.class);
-        Assert.assertEquals("There should be 2 taxa in the database",2, nTaxa);
+        assertEquals(3, nTaxa, "There should be 3 taxa in the database");
+
+        //run operation with 'deleteTaxonNodes'
+        Taxon child2 =(Taxon) service.find(SPECIES2_UUID);
+        config.setDeleteTaxonNodes(true);
+        result = service.deleteTaxon(child2.getUuid(), config, child2.getTaxonNodes().iterator().next().getClassification().getUuid());
+        if (!result.isOk()){
+            fail("Delete should not throw an exception");
+        }
+
+        //test
+        nTaxa = service.count(Taxon.class);
+        assertEquals(2, nTaxa, "There should be 2 taxa in the database");
 //		nNames = nameService.count(TaxonName.class);
-//		Assert.assertEquals("There should be 3 names left in the database", 3, nNames);
+//		assertEquals(3, nNames, "There should be 3 names left in the database");
 //		int nRelations = service.countAllRelationships();
-//		Assert.assertEquals("There should be no relationship left in the database", 0, nRelations);
+//		assertEquals(0, nRelations, "There should be no relationship left in the database");
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxon(){
 
         //create a small classification
-        Taxon testTaxon = getTestTaxon();
-        service.save(testTaxon).getUuid();
+        getTestTaxon();
 
-
-        //test
+        //create test data and assert correct test data exists
         Taxon speciesTaxon = (Taxon)service.find(SPECIES1_UUID);
-        Iterator<TaxonDescription> descriptionIterator = speciesTaxon.getDescriptions().iterator();
-        UUID descrUUID = null;
-        UUID descrElementUUID = null;
-        if (descriptionIterator.hasNext()){
-            TaxonDescription descr = descriptionIterator.next();
-            descrUUID = descr.getUuid();
-            descrElementUUID = descr.getElements().iterator().next().getUuid();
-        }
-        IBotanicalName taxonName = nameService.find(SPECIES1_NAME_UUID);
-        assertNotNull(taxonName);
+        TaxonDescription descr = speciesTaxon.getDescriptions().iterator().next();
+        UUID descrUUID = descr.getUuid();
+        UUID descrElementUUID = descr.getElements().iterator().next().getUuid();
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteNameIfPossible(false);
-
         DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
         if (!result.isOk()){
-        	Assert.fail();
+        	fail("Delete should not fail");
         }
         commitAndStartNewTransaction(null);
 
-        taxonName = nameService.find(SPECIES1_NAME_UUID);
-        Taxon taxon = (Taxon)service.find(SPECIES1_UUID);
-
-        //descriptionService.find(descrUUID);
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
+        assertNull(service.find(SPECIES1_UUID));
         assertNull(descriptionService.find(descrUUID));
         assertNull(descriptionElementDao.load(descrElementUUID));
         //assertNull(synName);
-        assertNotNull(taxonName);
-        assertNull(taxon);
+
+        //run operation with 'deleteNameIfPossible'
         config.setDeleteNameIfPossible(true);
         Taxon newTaxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()), null);
         service.save(newTaxon);
         result = service.deleteTaxon(newTaxon.getUuid()
         		, config, null);
         if (!result.isOk()){
-        	Assert.fail();
+        	fail("Delete with delete name if possible should not fail");
         }
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonWithAnnotations(){
 
-        //create a small classification
-        Taxon testTaxon = getTestTaxon();
-        service.save(testTaxon).getUuid();
-
+        //create a small classification and specific test data with assert
+        getTestTaxon();
         Taxon speciesTaxon = (Taxon)service.find(SPECIES1_UUID);
-        Iterator<TaxonDescription> descriptionIterator = speciesTaxon.getDescriptions().iterator();
-        UUID descrUUID = null;
-        UUID descrElementUUID = null;
-        if (descriptionIterator.hasNext()){
-            TaxonDescription descr = descriptionIterator.next();
-            descrUUID = descr.getUuid();
-            descrElementUUID = descr.getElements().iterator().next().getUuid();
-        }
-        IBotanicalName taxonName = nameService.find(SPECIES1_NAME_UUID);
-        assertNotNull(taxonName);
+        TaxonDescription descr = speciesTaxon.getDescriptions().iterator().next();
+        UUID descrUUID = descr.getUuid();
+        UUID descrElementUUID = descr.getElements().iterator().next().getUuid();
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteNameIfPossible(false);
         Annotation annotation = Annotation.NewDefaultLanguageInstance("test");
         speciesTaxon.addAnnotation(annotation);
-
-
         DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
         if (!result.isOk()){
-            Assert.fail();
+            fail("Delete should not fail");
         }
         commitAndStartNewTransaction(null);
 
-        taxonName = nameService.find(SPECIES1_NAME_UUID);
-        Taxon taxon = (Taxon)service.find(SPECIES1_UUID);
-
-        //descriptionService.find(descrUUID);
+        //test
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
+        assertNull(service.find(SPECIES1_UUID));
         assertNull(descriptionService.find(descrUUID));
         assertNull(descriptionElementDao.load(descrElementUUID));
         //assertNull(synName);
-        assertNotNull(taxonName);
-        assertNull(taxon);
+
+        //run operation with 'deleteNameIfPossible'
         config.setDeleteNameIfPossible(true);
         Taxon newTaxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()), null);
         service.save(newTaxon);
         result = service.deleteTaxon(newTaxon.getUuid()
                 , config, null);
         if (!result.isOk()){
-            Assert.fail();
+            fail("Delete should not fail");
         }
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonUsedInTaxonRelation(){
 
-        //create a small classification
-        Taxon testTaxon = getTestTaxon();
-        service.save(testTaxon).getUuid();
-
+        //create a small classification, taxon relationship and assert existing data
+        getTestTaxon();
         Taxon speciesTaxon = (Taxon)service.find(SPECIES1_UUID);
         Taxon speciesTaxon2 = (Taxon)service.find(SPECIES2_UUID);
         speciesTaxon.addTaxonRelation(speciesTaxon2, TaxonRelationshipType.MISAPPLIED_NAME_FOR(), null, null);
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
 
-        IBotanicalName taxonName = nameService.find(SPECIES1_NAME_UUID);
-        assertNotNull(taxonName);
-
+        //run operation (without deleteNameIfPossible and without deleteTaxonRelationship)
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteNameIfPossible(false);
         config.setDeleteTaxonRelationships(false);
-
-
         DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
         if (result.isOk()){
-            Assert.fail();
+            fail("Delete without deleteTaxonRelationship should fail");
         }
         commitAndStartNewTransaction(null);
 
-        taxonName = nameService.find(SPECIES1_NAME_UUID);
-        Taxon taxon = (Taxon)service.find(SPECIES1_UUID);
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID));
+        assertNotNull(service.find(SPECIES1_UUID));
 
-        assertNotNull(taxonName);
-        assertNotNull(taxon);
-
+        //run operation without 'deleteNameIfPossible'
+        // ... and with 'deleteTaxonRelationship'
         config.setDeleteNameIfPossible(false);
         config.setDeleteTaxonRelationships(true);
-
-
         result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
         if (!result.isOk()){
-            Assert.fail();
+            fail("Delete should not fail");
         }
         commitAndStartNewTransaction(null);
 
+        //run operation with 'deleteNameIfPossible'
         config.setDeleteNameIfPossible(true);
         Taxon newTaxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES()), null);
         service.save(newTaxon);
         result = service.deleteTaxon(newTaxon.getUuid()
                 , config, null);
         if (!result.isOk()){
-            Assert.fail();
+            fail("Delete should not fail");
         }
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonDeleteSynonymRelations(){
 
-    	final String[]tableNames = {
-                 "Classification", "Classification_AUD",
-                 "TaxonBase","TaxonBase_AUD",
-                 "TaxonNode","TaxonNode_AUD",
-                 "TaxonName","TaxonName_AUD"};
-    	commitAndStartNewTransaction(tableNames);
-
     	//create a small classification
-        Taxon testTaxon = getTestTaxon();
-        service.save(testTaxon).getUuid();
+        getTestTaxon();
+
         Taxon speciesTaxon = (Taxon)service.find(SPECIES2_UUID);
 
-        Synonym synonym = speciesTaxon.getSynonyms().iterator().next();
-        UUID synonymUuid = synonym.getUuid();
+        UUID synonymUuid = speciesTaxon.getSynonyms().iterator().next().getUuid();
+        UUID classificationUuid = speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid();
         service.countSynonyms(true);
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteSynonymsIfPossible(false);
-
-
-        DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
+        DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, classificationUuid);
         if (!result.isOk()){
-        	Assert.fail();
+        	fail("deleteTaxon not ok: status=" + result.getStatus()
+        	        + ", exceptions=" + result.getExceptions()
+        	        + ", related=" + result.getRelatedObjects());
         }
         commitAndStartNewTransaction(null);
 
-        Taxon taxon = (Taxon)service.find(SPECIES2_UUID);
-        assertNull("The deleted taxon should no longer exist", taxon);
-
+        //test
+        assertNull(service.find(SPECIES2_UUID), "The deleted taxon should no longer exist");
         Synonym syn = (Synonym)service.find(synonymUuid);
-        assertNotNull("The synonym should still exist since DeleteSynonymsIfPossible was false", service.find(synonymUuid));
-        assertNull("The synonym should not be attached to an accepted taxon anymore", syn.getAcceptedTaxon());
+        assertNotNull(syn, "The synonym should still exist since DeleteSynonymsIfPossible was false");
+        assertNull(syn.getAcceptedTaxon(), "The synonym should not be attached to an accepted taxon anymore");
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonNameUsedInOtherContext(){
 
         //create a small classification
-        Taxon testTaxon = getTestTaxon();
-        service.save(testTaxon).getUuid();
+        getTestTaxon();
         Taxon speciesTaxon = (Taxon)service.find(SPECIES1_UUID);
-
+        UUID classificationUuid = speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid();
         IBotanicalName taxonName = nameService.find(SPECIES1_NAME_UUID);
         assertNotNull(taxonName);
         TaxonName fromName = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         taxonName.addRelationshipFromName(fromName, NameRelationshipType.VALIDATED_BY_NAME(), null, null);
         nameService.save(fromName);
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteNameIfPossible(true);
-        DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, speciesTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
+        DeleteResult result = service.deleteTaxon(speciesTaxon.getUuid(), config, classificationUuid);
         if (!result.isOk()){
-        	Assert.fail();
+        	fail("Delete should not fail");
         }
         commitAndStartNewTransaction(null);
 
-        taxonName = nameService.find(SPECIES1_NAME_UUID);
-        Taxon taxon = (Taxon)service.find(SPECIES1_UUID);
-        //because of the namerelationship the name cannot be deleted
-        assertNotNull(taxonName);
-        assertNull(taxon);
+        //test
+        assertNotNull(nameService.find(SPECIES1_NAME_UUID), "Name should not be deleted due to name relationship");
+        assertNull(service.find(SPECIES1_UUID));
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonNameUsedInTwoClassificationsDeleteAllNodes(){
-        commitAndStartNewTransaction(null);
-        TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
+
         //create a small classification
         Taxon testTaxon = getTestTaxon();
-
-        UUID uuid = service.save(testTaxon).getUuid();
-        //BotanicalName name = nameService.find(uuid);
-        Set<TaxonNode> nodes = testTaxon.getTaxonNodes();
-        TaxonNode node = nodes.iterator().next();
-        List<TaxonNode> childNodes = node.getChildNodes();
-        TaxonNode childNode = childNodes.iterator().next();
-        UUID childUUID = childNode.getTaxon().getUuid();
-        Classification secondClassification = getTestClassification("secondClassification");
-
+        UUID childTaxonUuid = testTaxon.getTaxonNodes().iterator().next().getChildNodes().iterator().next().getTaxon().getUuid();
+        Classification secondClassification = getTestClassification("Second Classification");
         secondClassification.addChildTaxon(testTaxon, null, null);
-        //delete the taxon in all classifications
+
+        //run operation (delete the taxon in all classifications)
+        TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteInAllClassifications(true);
         DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, null);
         if (!result.isOk()){
-            Assert.fail();
+            fail("deleteTaxon not ok: status=" + result.getStatus()
+                    + ", exceptions=" + result.getExceptions()
+                    + ", related=" + result.getRelatedObjects());
         }
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
-        Taxon childTaxon = (Taxon)service.find(childUUID);
-        assertNull(childTaxon);
-        commitAndStartNewTransaction(null);
+
+        assertNull(service.find(testTaxon.getUuid()));
+        assertNull(service.find(childTaxonUuid));
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testDeleteTaxonNameUsedInTwoClassificationsDoNotDeleteAllNodes(){
 
         // delete the taxon only in second classification, this should delete only the nodes, not the taxa
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
         Classification secondClassification = getTestClassification("secondClassification");
-        Set<TaxonNode> nodes = testTaxon.getTaxonNodes();
-        TaxonNode node = nodes.iterator().next();
-        List<TaxonNode> childNodes = node.getChildNodes();
-        TaxonNode childNode = childNodes.iterator().next();
-        UUID childUUID = childNode.getTaxon().getUuid();
-        childNode = secondClassification.addChildTaxon(testTaxon, null, null);
-        UUID childNodeUUID = childNode.getUuid();
+        UUID childTaxonUuid = testTaxon.getTaxonNodes().iterator().next()
+                .getChildNodes().iterator().next().getTaxon().getUuid();
+        TaxonNode newChildNode = secondClassification.addChildTaxon(testTaxon, null, null);
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.setDeleteInAllClassifications(false);
-        //     try {
         DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, secondClassification.getUuid());
-/*                Assert.fail("The taxon should not be deletable because it is used in a second classification and the configuration is set to deleteInAllClassifications = false");
-            } catch (DataChangeNoRollbackException e) {
-                logger.debug(e.getMessage());
-            }
-  */
-
         if (result.isOk()){
-           	Assert.fail("The taxon should not be deletable because it is used in a second classification and the configuration is set to deleteInAllClassifications = false");
+           	fail("The taxon should not be deletable because it is used in a second classification and the configuration is set to deleteInAllClassifications = false");
         }
 
-        //commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNotNull(tax);
-        Taxon childTaxon = (Taxon)service.find(childUUID);
-        assertNotNull(childTaxon);
-        //when calling delete taxon and the taxon can not be deleted the children should not be deleted as well. If children should be deleted call delete taxonnode
-        node = nodeService.find(childNodeUUID);
-        assertNotNull(node);
+        //test
+        assertNotNull(service.find(testTaxon.getUuid()));
+        assertNotNull(service.find(childTaxonUuid));
+        assertNotNull(nodeService.find(newChildNode.getUuid()),
+                "When calling delete taxon and the taxon can not be deleted the children "
+                + "should not be deleted as well. If children should be deleted call delete taxonnode.");
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    //test childHandling MOVE_TO_PARENT:
     public final void testTaxonNodeDeletionConfiguratorMoveToParent(){
-        //test childHandling MOVE_TO_PARENT:
+
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
+        Classification classification = testTaxon.getTaxonNodes().iterator().next().getClassification();
         Taxon topMost = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.FAMILY()), null);
-
-        Iterator<TaxonNode> nodes = testTaxon.getTaxonNodes().iterator();
-        TaxonNode node =nodes.next();
-        Classification classification = node.getClassification();
         classification.addParentChild(topMost, testTaxon, null, null);
         UUID topMostUUID = service.save(topMost).getUuid();
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.getTaxonNodeConfig().setChildHandling(ChildHandling.MOVE_TO_PARENT);
-
-
         DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, classification.getUuid());
         if(!result.isOk()){
-         	Assert.fail();
+         	fail("Delete should not fail");
        	}
-
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
-        tax = (Taxon)service.find(topMostUUID);
-        Set<TaxonNode> topMostNodes = tax.getTaxonNodes();
-        assertNotNull(topMostNodes);
-        assertEquals("there should be one taxon node", 1, topMostNodes.size());
-        nodes = topMostNodes.iterator();
-        TaxonNode topMostNode = nodes.next();
-        int size = topMostNode.getChildNodes().size();
 
-        assertEquals(2, size);
+        //test
+        assertNull(service.find(testTaxon.getUuid()));
+        Set<TaxonNode> topMostNodes = ((Taxon)service.find(topMostUUID)).getTaxonNodes();
+        assertEquals(1, topMostNodes.size(), "there should be one taxon node");
+        int topMostNodeChildrenSize = topMostNodes.iterator().next().getChildNodes().size();
+        assertEquals(2, topMostNodeChildrenSize, "Topmost taxon should have the 2 children of its former child");
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    //test childHandling DELETE:
     public final void testTaxonNodeDeletionConfiguratorDeleteChildren(){
-        //test childHandling DELETE:
+
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
-        Taxon topMost = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.FAMILY()), null);
-
-        Iterator<TaxonNode> nodes = testTaxon.getTaxonNodes().iterator();
-        TaxonNode node =nodes.next();
+        TaxonNode node = testTaxon.getTaxonNodes().iterator().next();
         UUID taxonNodeUUID = node.getUuid();
         Classification classification = node.getClassification();
+        //... and adapt
+        Taxon topMost = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.FAMILY()), null);
         classification.addParentChild(topMost, testTaxon, null, null);
         UUID topMostUUID = service.save(topMost).getUuid();
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.getTaxonNodeConfig().setChildHandling(ChildHandling.DELETE);
-
-       // try {
         DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, testTaxon.getTaxonNodes().iterator().next().getClassification().getUuid());
         if(!result.isOk()){
-         	Assert.fail();
+         	fail("Delete should not fail");
        	}
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
-        tax = (Taxon)service.find(topMostUUID);
-        Set<TaxonNode> topMostNodes = tax.getTaxonNodes();
-        assertNotNull(topMostNodes);
-        assertEquals("there should be one taxon node", 1, topMostNodes.size());
-        nodes = topMostNodes.iterator();
-        TaxonNode topMostNode = nodes.next();
-        int size = topMostNode.getChildNodes().size();
-        node = nodeService.find(taxonNodeUUID);
-        assertNull(node);
-        assertEquals(0, size);
+
+        //test
+        assertNull(service.find(testTaxon.getUuid()));
+        Set<TaxonNode> topMostNodes = ((Taxon)service.find(topMostUUID)).getTaxonNodes();
+        assertEquals(1, topMostNodes.size(), "There should be one taxon node");
+        TaxonNode topMostNode = topMostNodes.iterator().next();
+        int topMostChildrenSize = topMostNode.getChildNodes().size();
+        assertEquals(0, topMostChildrenSize, "Top most should not have any children");
+        assertNull(nodeService.find(taxonNodeUUID), "Child node should be deleted");
     }
 
-
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
-    public final void testTaxonDeletionConfiguratorDeleteMarker(){
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    //test childHandling DELETE:
+    public final void testTaxonDeletionConfiguratorDelete(){
 
-        //test childHandling DELETE:
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
+        Classification classification = testTaxon.getTaxonNodes().iterator().next().getClassification();
+        //... new top most taxon, with test taxon as child
         Taxon topMost = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.FAMILY()), null);
-
-        Iterator<TaxonNode> nodes = testTaxon.getTaxonNodes().iterator();
-        TaxonNode node =nodes.next();
-        Classification classification = node.getClassification();
         classification.addParentChild(topMost, testTaxon, null, null);
         UUID topMostUUID = service.save(topMost).getUuid();
-        Marker marker = Marker.NewInstance(testTaxon, true, MarkerType.IS_DOUBTFUL());
-        testTaxon.addMarker(marker);
+
+        //run delete operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.getTaxonNodeConfig().setChildHandling(ChildHandling.DELETE);
-
-        DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, node.getClassification().getUuid());
-
+        DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, classification.getUuid());
         if(!result.isOk()){
-         	Assert.fail();
+         	fail("Delete should not fail");
        	}
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
+
+        //test correct delete
+        Taxon tax = (Taxon)service.find(testTaxon.getUuid());
+        assertNull(tax, "Child taxon should not exist anymore");
+
         tax = (Taxon)service.find(topMostUUID);
         Set<TaxonNode> topMostNodes = tax.getTaxonNodes();
         assertNotNull(topMostNodes);
-        assertEquals("there should be one taxon node", 1, topMostNodes.size());
-        nodes = topMostNodes.iterator();
-        TaxonNode topMostNode = nodes.next();
-        int size = topMostNode.getChildNodes().size();
+        assertEquals(1, topMostNodes.size(), "there should be one taxon node for top most taxon");
 
-        assertEquals(0, size);
+        int topMostChildrenSize = topMostNodes.iterator().next().getChildNodes().size();
+        assertEquals(0, topMostChildrenSize, "Topmost node should have not children");
     }
 
-
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testTaxonDeletionConfiguratorTaxonWithMisappliedName(){
 
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
+        UUID classificationUuid = testTaxon.getTaxonNodes().iterator().next().getClassification().getUuid();
         Taxon misappliedName = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()), null);
-
-        Iterator<TaxonNode> nodes = testTaxon.getTaxonNodes().iterator();
-        TaxonNode node =nodes.next();
         testTaxon.addMisappliedName(misappliedName, null, null);
         UUID misappliedNameUUID = service.save(misappliedName).getUuid();
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.setDeleteMisappliedNames(true);
-
-        DeleteResult result  = service.deleteTaxon(testTaxon.getUuid(), config, node.getClassification().getUuid());
+        DeleteResult result  = service.deleteTaxon(testTaxon.getUuid(), config, classificationUuid);
         if(!result.isOk()){
-         	Assert.fail();
+         	fail();
        	}
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
-        tax = (Taxon)service.find(misappliedNameUUID);
-        //TODO: is that correct or should it be deleted because there is no relation to anything
-        assertNull(tax);
 
+        //test
+        assertNull(service.find(testTaxon.getUuid()));
+        //TODO: is that correct or should it be deleted because there is no relation to anything
+        assertNull(service.find(misappliedNameUUID));
     }
+
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testTaxonDeletionConfiguratorTaxonWithMisappliedNameDoNotDelete(){
 
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
         Taxon misappliedName = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()), null);
-
-        Iterator<TaxonNode> nodes = testTaxon.getTaxonNodes().iterator();
-        TaxonNode node =nodes.next();
+        UUID classificationUuid = testTaxon.getTaxonNodes().iterator().next().getClassification().getUuid();
         testTaxon.addMisappliedName(misappliedName, null, null);
         UUID misappliedNameUUID = service.save(misappliedName).getUuid();
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
         config.setDeleteMisappliedNames(false);
-
-        DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, node.getClassification().getUuid());
+        DeleteResult result = service.deleteTaxon(testTaxon.getUuid(), config, classificationUuid);
         if(!result.isOk()){
-         	Assert.fail();
+         	fail();
        	}
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNull(tax);
-        tax = (Taxon)service.find(misappliedNameUUID);
+
+        //test
+        assertNull(service.find(testTaxon.getUuid()));
         //TODO: is that correct or should it be deleted because there is no relation to anything
-        assertNotNull(tax);
+        assertNotNull(service.find(misappliedNameUUID));
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testTaxonDeletionConfiguratorTaxonMisappliedName(){
 
+        //create test data
         Taxon testTaxon = getTestTaxon();
-        UUID uuid = service.save(testTaxon).getUuid();
-
         Taxon misappliedNameTaxon = Taxon.NewInstance(TaxonNameFactory.NewBotanicalInstance(Rank.GENUS()), null);
         testTaxon.addMisappliedName(misappliedNameTaxon, null, null);
         UUID misappliedNameUUID = service.save(misappliedNameTaxon).getUuid();
         misappliedNameTaxon = (Taxon)service.find(misappliedNameUUID);
         UUID misNameUUID = misappliedNameTaxon.getName().getUuid();
 
+        //run operation
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator() ;
-
-        service.deleteTaxon(misappliedNameTaxon.getUuid(), config,null);
-
+        DeleteResult result = service.deleteTaxon(misappliedNameTaxon.getUuid(), config,null);
+        if (!result.isOk()) {
+            fail("Delete should not fail");
+        }
         commitAndStartNewTransaction(null);
-        Taxon tax = (Taxon)service.find(uuid);
-        assertNotNull(tax);
-        tax = (Taxon)service.find(misappliedNameUUID);
-        IBotanicalName name = nameService.find(misNameUUID);
 
-        assertNull(tax);
-        assertNull(name);
+        //test
+        assertNotNull(service.find(testTaxon.getUuid()));
+        assertNull(service.find(misappliedNameUUID));
+        assertNull(nameService.find(misNameUUID));
     }
 
     @Test
-    @DataSet(value="../../database/ClearDBDataSet.xml")
+    @CdmDataSet("/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void testListIncludedTaxa(){
 
     	Reference citation = null;
@@ -1812,36 +1680,36 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     	Taxon c1SubSpecies1 = Taxon.NewInstance(null, null);c1SubSpecies1.setUuid(UUID.fromString("96ae2fad-76df-429f-b179-42e00838fea4"));
     	Taxon c1SubSpecies2 = Taxon.NewInstance(null, null);c1SubSpecies2.setUuid(UUID.fromString("5d3f6147-ca72-40e0-be8a-6c835a09a579"));
     	TaxonNode c1childNodeSpecies1 = cl1.addParentChild(c1Genus, c1Species, null, null);
-    	nodeService.saveOrUpdate(c1childNodeSpecies1.getParent());
-    	nodeService.saveOrUpdate(c1childNodeSpecies1);
+    	nodeService.save(c1childNodeSpecies1.getParent());
+    	nodeService.save(c1childNodeSpecies1);
     	TaxonNode c1childNodeSubSpecies1 =cl1.addParentChild(c1Species, c1SubSpecies1, null, null);
-    	nodeService.saveOrUpdate(c1childNodeSubSpecies1);
+    	nodeService.save(c1childNodeSubSpecies1);
     	TaxonNode c1childNodeSubSpecies2 =cl1.addParentChild(c1Species, c1SubSpecies2, null, null);
-    	nodeService.saveOrUpdate(c1childNodeSubSpecies2);
+    	nodeService.save(c1childNodeSubSpecies2);
 
     	Taxon c2Genus = Taxon.NewInstance(null, null);c2Genus.setUuid(UUID.fromString("ed0ec006-3ac8-4a12-ae13-fdf2a13dedbe"));
     	Taxon c2Species = Taxon.NewInstance(null, null);c2Species.setUuid(UUID.fromString("1027eb18-1c26-450e-a299-981b775ebc3c"));
     	Taxon c2SubSpecies1 = Taxon.NewInstance(null, null);c2SubSpecies1.setUuid(UUID.fromString("61f039c8-01f3-4f5d-8e16-1602139774e7"));
     	Taxon c2SubSpecies2 = Taxon.NewInstance(null, null);c2SubSpecies2.setUuid(UUID.fromString("2ed6b6f8-05f9-459a-a075-2bca57e3013e"));
     	TaxonNode c2childNodeSpecies1 = cl2.addParentChild(c2Genus, c2Species, null, null);
-    	nodeService.saveOrUpdate(c2childNodeSpecies1.getParent());
-        nodeService.saveOrUpdate(c2childNodeSpecies1);
+    	nodeService.save(c2childNodeSpecies1.getParent());
+        nodeService.save(c2childNodeSpecies1);
     	TaxonNode c2childNodeSubSpecies1 = cl2.addParentChild(c2Species, c2SubSpecies1, null, null);
-    	nodeService.saveOrUpdate(c2childNodeSubSpecies1);
+    	nodeService.save(c2childNodeSubSpecies1);
     	TaxonNode c2childNodeSubSpecies2 = cl2.addParentChild(c2Species, c2SubSpecies2, null, null);
-    	nodeService.saveOrUpdate(c2childNodeSubSpecies2);
+    	nodeService.save(c2childNodeSubSpecies2);
 
     	Taxon c3Genus = Taxon.NewInstance(null, null);c3Genus.setUuid(UUID.fromString("407dfc8d-7a4f-4370-ada4-76c1a8279d1f"));
     	Taxon c3Species = Taxon.NewInstance(null, null);c3Species.setUuid(UUID.fromString("b6d34fc7-4aa7-41e5-b633-86f474edbbd5"));
     	Taxon c3SubSpecies1 = Taxon.NewInstance(null, null);c3SubSpecies1.setUuid(UUID.fromString("01c07585-a422-40cd-9339-a74c56901d9f"));
     	Taxon c3SubSpecies2 = Taxon.NewInstance(null, null);c3SubSpecies2.setUuid(UUID.fromString("390c8e23-e05f-4f89-b417-50cf080f4c91"));
     	TaxonNode c3childNodeSpecies1 = cl3.addParentChild(c3Genus, c3Species, null, null);
-    	nodeService.saveOrUpdate(c3childNodeSpecies1.getParent());
-        nodeService.saveOrUpdate(c3childNodeSpecies1);
+    	nodeService.save(c3childNodeSpecies1.getParent());
+        nodeService.save(c3childNodeSpecies1);
     	TaxonNode c3childNodeSubSpecies1 = cl3.addParentChild(c3Species, c3SubSpecies1, null, null);
-    	nodeService.saveOrUpdate(c3childNodeSubSpecies1);
+    	nodeService.save(c3childNodeSubSpecies1);
     	TaxonNode c3childNodeSubSpecies2 = cl3.addParentChild(c3Species, c3SubSpecies2, null, null);
-    	nodeService.saveOrUpdate(c3childNodeSubSpecies2);
+    	nodeService.save(c3childNodeSubSpecies2);
 
       	Taxon c4Genus = Taxon.NewInstance(null, null);c4Genus.setUuid(UUID.fromString("bfd6bbdd-0116-4ab2-a781-9316224aad78"));
     	Taxon c4Species = Taxon.NewInstance(null, null);c4Species.setUuid(UUID.fromString("9347a3d9-5ece-4d64-9035-e8aaf5d3ee02"));
@@ -1852,35 +1720,35 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     	c1Species.addTaxonRelation(c4Species, TaxonRelationshipType.INCLUDES(), citation, microcitation);
     	c2Species.addTaxonRelation(c1SubSpecies2, TaxonRelationshipType.INCLUDES(), citation, microcitation);
 
-    	service.saveOrUpdate(c1Species);
-       	service.saveOrUpdate(c2Species);
+    	service.save(c1Species);
+       	service.save(c2Species);
        	service.save(c4Species);
        	commitAndStartNewTransaction();
 
     	//Tests
        	//default starting at species 1
        	IncludedTaxaDTO dto = service.listIncludedTaxa(c1Species.getUuid(), new IncludedTaxonConfiguration(null, true, false));
-    	Assert.assertNotNull("IncludedTaxaDTO", dto);
-    	Assert.assertEquals("Result should contain 7 taxa: c1Species", 7, dto.getIncludedTaxa().size());
-    	Assert.assertNotNull("date should not be null", dto.getDate());
-//    	Assert.assertTrue(dto.contains(taxonUuid));
+    	assertNotNull(dto, "IncludedTaxaDTO");
+    	assertEquals(7, dto.getIncludedTaxa().size(), "Result should contain 7 taxa: c1Species");
+    	assertNotNull(dto.getDate(), "date should not be null");
+//    	assertTrue(dto.contains(taxonUuid));
         //same without doubtful
     	dto = service.listIncludedTaxa(c1Species.getUuid(), new IncludedTaxonConfiguration(null, false, false));
-    	Assert.assertEquals(4, dto.getIncludedTaxa().size());
+    	assertEquals(4, dto.getIncludedTaxa().size());
 
     	//other example starting at Genus2
     	dto = service.listIncludedTaxa(c2Genus.getUuid(), new IncludedTaxonConfiguration(null, true, false));
-    	Assert.assertEquals(8, dto.getIncludedTaxa().size());
+    	assertEquals(8, dto.getIncludedTaxa().size());
     	//same without doubtful
     	dto = service.listIncludedTaxa(c2Genus.getUuid(), new IncludedTaxonConfiguration(null, false, false));
-    	Assert.assertEquals(5, dto.getIncludedTaxa().size());
+    	assertEquals(5, dto.getIncludedTaxa().size());
 
     	//only congruent
     	dto = service.listIncludedTaxa(c1Species.getUuid(), new IncludedTaxonConfiguration(null, true, true));
-    	Assert.assertEquals(2, dto.getIncludedTaxa().size());
+    	assertEquals(2, dto.getIncludedTaxa().size());
     	//same without doubtful
     	dto = service.listIncludedTaxa(c1Species.getUuid(), new IncludedTaxonConfiguration(null, false, true));
-    	Assert.assertEquals(1, dto.getIncludedTaxa().size());
+    	assertEquals(1, dto.getIncludedTaxa().size());
     }
 
     @Test
@@ -1890,11 +1758,9 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
     	TaxonDescription description = save(TaxonDescription.NewInstance(taxWithoutSyn));
     	FieldUnit specimen = FieldUnit.NewInstance();
-    	UUID uuid = occurenceService.saveOrUpdate(specimen);
+    	UUID uuid = occurenceService.save(specimen).getUuid();
     	DescriptionElementBase element = IndividualsAssociation.NewInstance(specimen);
     	description.addElement(element);
-    	service.saveOrUpdate(taxWithoutSyn);
-
 
     	Taxon tax = (Taxon)service.find(uuidTaxWithoutSyn);
     	Set<TaxonDescription> descr =  tax.getDescriptions();
@@ -1903,14 +1769,12 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     	UUID uuidDescr = description.getUuid();
 
     	descriptionService.deleteDescription(description);
-    	service.saveOrUpdate(tax);
 
     	description = (TaxonDescription) descriptionService.find(uuidDescr);
     	SpecimenOrObservationBase<?> specimen2 = occurenceService.find(uuid);
     	assertNull(description);
     	DeleteResult result = occurenceService.delete(specimen2);
     	assertTrue(result.isOk());
-
     }
 
     @Test
@@ -1920,11 +1784,10 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
 
         TaxonDescription description = TaxonDescription.NewInstance(taxWithoutSyn);
         FieldUnit specimen = FieldUnit.NewInstance();
-        UUID uuid = occurenceService.saveOrUpdate(specimen);
+        UUID uuid = occurenceService.save(specimen).getUuid();
         DescriptionElementBase element = IndividualsAssociation.NewInstance(specimen);
         description.addElement(element);
         descriptionDao.save(description);
-        service.saveOrUpdate(taxWithoutSyn);
 
         Taxon tax = (Taxon)service.find(uuidTaxWithoutSyn);
         Set<TaxonDescription> descriptions =  tax.getDescriptions();
@@ -1933,7 +1796,6 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         UUID uuidDescr = description.getUuid();
 
         tax.removeDescription(description, true);
-        service.saveOrUpdate(tax);
 
         description = (TaxonDescription) descriptionService.find(uuidDescr);
         SpecimenOrObservationBase<?> specimen2 = occurenceService.find(uuid);
@@ -1967,6 +1829,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         Taxon genusTaxon = Taxon.NewInstance(botName, sec);
         genusTaxon.setUuid(GENUS_UUID);
         service.save(genusTaxon);
+
         //a name that is the basionym of genusTaxon's name
         TaxonName basionym = TaxonNameFactory.NewBotanicalInstance(Rank.GENUS());
         basionym.setTitleCache("Hieracilla DC.", true);
@@ -1974,7 +1837,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         basionym.setCombinationAuthorship(deCandolle);
         basionym.setUuid(BASIONYM_UUID);
         botName.addBasionym(basionym, null, null,"216", null);
-        nameService.saveOrUpdate(basionym);
+        nameService.save(basionym);
         //species taxon that is the child of genus taxon
         IBotanicalName botSpecies = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         botSpecies.setTitleCache("Hieracium asturianum Pau", true);
@@ -1987,7 +1850,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         childTaxon.setUuid(SPECIES1_UUID);
         TaxonDescription taxDesc = getTestDescription(descrIndex++);
         childTaxon.addDescription(taxDesc);
-        service.saveOrUpdate(childTaxon);
+        service.save(childTaxon);
 
         Classification classification = getTestClassification("TestClassification");
         classification.addParentChild(genusTaxon, childTaxon, citationRef, "456");
@@ -2001,7 +1864,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         botSpecies4.setUuid(SYNONYM_NAME_UUID);
         Synonym homoSynonym = save(Synonym.NewInstance(botSpecies4, sec));
         childTaxon.addSynonym(homoSynonym, SynonymType.HOMOTYPIC_SYNONYM_OF);
-        service.saveOrUpdate(childTaxon);
+
         //2nd child species taxon that is the child of genus taxon
         IBotanicalName botSpecies2= TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         botSpecies2.setTitleCache("Hieracium wolffii Zahn", true);
@@ -2013,7 +1876,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         Taxon childTaxon2 = Taxon.NewInstance(botSpecies2, sec);
         childTaxon2.setUuid(SPECIES2_UUID);
         classification.addParentChild(genusTaxon, childTaxon2, citationRef, "499");
-        service.saveOrUpdate(childTaxon2);
+        service.save(childTaxon2);
         //heterotypic synonym of childTaxon2
         IBotanicalName botSpecies3= TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         botSpecies3.setTitleCache("Hieracium lupium DC.", true);
@@ -2025,7 +1888,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         heteroSynonym.setUuid(SYNONYM2_UUID);
         save(heteroSynonym);
         childTaxon2.addSynonym(heteroSynonym, SynonymType.HETEROTYPIC_SYNONYM_OF);
-        service.saveOrUpdate(childTaxon2);
+
         //missaplied Name for childTaxon2
         IBotanicalName missName= TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         missName.setTitleCache("Hieracium lupium DC.", true);
@@ -2037,7 +1900,6 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
         childTaxon2.addMisappliedName(misappliedNameTaxon, citationRef, "125");
         taxDesc = getTestDescription(descrIndex++);
         genusTaxon.addDescription(taxDesc);
-        service.saveOrUpdate(genusTaxon);
         service.save(misappliedNameTaxon);
 
         return genusTaxon;
@@ -2076,7 +1938,7 @@ public class TaxonServiceImplTest extends CdmTransactionalIntegrationTest {
     }
 
     @Override
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "ClearDBDataSet.xml")
     public void createTestDataSet() {
 
         Rank rank = Rank.SPECIES();

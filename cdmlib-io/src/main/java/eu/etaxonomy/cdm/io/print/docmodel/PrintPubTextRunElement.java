@@ -37,7 +37,13 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         BOLD_ITALIC,
         CDM_REFERENCE,
         REFERENCE_MARK,
-        PAGE_REFERENCE
+        PAGE_REFERENCE,
+        /**
+         * Dot leader between a left-aligned label (e.g. scientific name) and
+         * right-aligned page numbers. Interpreters emit {@code name  ......  pages}
+         * with at least two spaces on each side of the dots.
+         */
+        DOT_LEADER
     }
 
     public enum PrintPubTextRole {
@@ -46,12 +52,16 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         TAXON_NAME_INTERMEDIATE,
         TAXON_NAME_LOWER,
         SYNONYM,
-        SYNONYM_INDENT,
         FACT_GROUP,
         FACT_GROUP_INDENT,
         TYPE_DESIGNATION,
+        /**
+         * Indented type designation: flat left indent at synonym wrap depth
+         * (all lines, including wraps).
+         */
         TYPE_DESIGNATION_INDENT,
-        BIBLIOGRAPHY
+        BIBLIOGRAPHY,
+        SCIENTIFIC_NAME_INDEX
     }
 
     public static class Run {
@@ -71,6 +81,18 @@ public class PrintPubTextRunElement implements IPrintPubDocumentElement {
         public Run(RunType type, UUID uuid) {
             this.type = type;
             this.uuid = uuid;
+            this.text = null;
+            this.rawMarkup = null;
+            this.attributes = null;
+            this.tagName = null;
+        }
+
+        /**
+         * Structural run without text (for example {@link RunType#DOT_LEADER}).
+         */
+        public Run(RunType type) {
+            this.type = Objects.requireNonNull(type, "RunType must not be null");
+            this.uuid = null;
             this.text = null;
             this.rawMarkup = null;
             this.attributes = null;

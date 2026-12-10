@@ -8,7 +8,8 @@
 */
 package eu.etaxonomy.cdm.api.service.geo;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.io.FileNotFoundException;
@@ -30,13 +31,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.ClientProtocolException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.opencsv.exceptions.CsvException;
 
@@ -62,44 +60,42 @@ import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 08.10.2008
  */
-public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest {
+public class DistributionServiceImplTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
     private static final String EDIT_MAPSERVICE_URI_STRING = "https://edit.africamuseum.be/edit_wp5/v1.2/rest_gen.php";
     private static URI editMapServiceUri;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private IVocabularyService vocabService;
 
-    @SpringBeanByType
+    @Autowired
     private GeoServiceAreaAnnotatedMapping mapping;
 
-    @SpringBeanByType
+    @Autowired
     private IDistributionService distributionService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService ;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         System.setProperty("ONLY-A-TEST", "TRUE"); // allows EditGeoServiceUtilities to skip some line of code
         editMapServiceUri = new URI(EDIT_MAPSERVICE_URI_STRING);
     }
 
 //******************************************** TESTS************************************
-
-
 
     private void subTestWithEditMapService(String queryString)throws MalformedURLException, IOException {
         if(UriUtils.isServiceAvailable(editMapServiceUri)){
@@ -125,9 +121,7 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
     public static final UUID uuidCyprusDivisionsVocabulary = UUID.fromString("2119f610-1f93-4d87-af28-40aeefaca100");
     private final Map<String, NamedArea> divisions = new HashMap<>();
 
-
     //TODO move to AreaMapServiceParameterBuilder and simplify dependencies
-    /*
     @Test
     public void testGetWebServiceUrlCyprus() throws ClientProtocolException, IOException, CsvException {
         makeCyprusAreas();
@@ -162,7 +156,7 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
         // request map image from webservice
         subTestWithEditMapService(result);
     }
-    */
+
 
     private void makeCyprusAreas() throws IOException, CsvException {
 
@@ -170,7 +164,7 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
         NamedAreaType areaType = NamedAreaType.NATURAL_AREA();
         NamedAreaLevel areaLevel = NamedAreaLevel.NewInstance("Cyprus Division", "Cyprus Division", null);
 
-        termService.saveOrUpdate(areaLevel);
+        termService.save(areaLevel);
 
         TermVocabulary<NamedArea> areaVocabulary = TermVocabulary.NewInstance(TermType.NamedArea,
                 NamedArea.class, "Cyprus devisions", "Cyprus divisions", null, null);
@@ -189,7 +183,7 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
             divisions.put(String.valueOf(i), division);
         }
 
-        vocabService.saveOrUpdate(areaVocabulary);
+        vocabService.save(areaVocabulary);
         commitAndStartNewTransaction(null);
 
         // import and map shapefile attributes from csv
@@ -251,12 +245,11 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
 
     //TODO move to AreaMapServiceParameterBuilder and simplify dependencies
     @Test
-    @Ignore
-    @DataSet( value="EditGeoServiceTest.getDistributionServiceRequestParameterString.xml")
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet("/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet( value="EditGeoServiceTest.getDistributionServiceRequestParameterString.xml")
+    @Disabled
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "EditGeoServiceTest.getDistributionServiceRequestParameterString.xml"
     })
     public void getDistributionServiceRequestParameterString(){
 
@@ -293,8 +286,8 @@ public class DistributionServiceImplTest extends CdmTransactionalIntegrationTest
         String distributions = distributionService.getDistributionServiceRequestParameterString(distributionSet,
                 subAreaPreference, statusOrderPreference, hideMarkedAreas, presenceAbsenceTermColors, langs);
 
-        Assert.assertTrue("Distribution string should contain the non-persisted distribution Germany", distributions.contains("DEU"));
-        Assert.assertFalse("Distribution string should contain France as it has a non-distribution feature", distributions.contains("FRA"));
+        assertTrue(distributions.contains("DEU"), "Distribution string should contain the non-persisted distribution Germany");
+        assertFalse(distributions.contains("FRA"), "Distribution string should contain France as it has a non-distribution feature");
     }
 
     @Override

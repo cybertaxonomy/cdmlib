@@ -8,53 +8,53 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.model.permission.GrantedAuthorityImpl;
 import eu.etaxonomy.cdm.model.permission.Group;
 import eu.etaxonomy.cdm.model.permission.User;
 import eu.etaxonomy.cdm.persistence.permission.PermissionDeniedException;
 import eu.etaxonomy.cdm.persistence.permission.Role;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
 
 /**
  * @author a.kohlbecker
  * @since Feb 4, 2014
  */
-@DataSet(value="SecurityTest.xml")
+@CdmDataSet("SecurityTest.xml")
 public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private AuthenticationManager authenticationManager;
 
-    @SpringBeanByType
+    @Autowired
     private IUserService userService;
 
-    @SpringBeanByType
+    @Autowired
     private IGroupService groupService;
 
-    @SpringBeanByType
+    @Autowired
     private IGrantedAuthorityService grantedAuthorityService;
-
-    @SpringBeanByType
-    private ITaxonService taxonService;
 
     private Authentication authentication;
 
@@ -68,7 +68,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         try{
             userService.createUser(User.NewInstance("new_user_1", "00000"));
         }catch(Exception e){
-            Assert.fail();
+            fail();
         }
 
         authentication = authenticationManager.authenticate(tokenForTaxonEditor);
@@ -77,9 +77,9 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
 
         try{
             userService.createUser(User.NewInstance("new_user_2", "00000"));
-            Assert.fail();
+            fail();
         }catch(Exception e){
-            Assert.assertEquals("Access is denied", e.getMessage());
+            assertEquals("Access is denied", e.getMessage());
         }
     }
 
@@ -98,7 +98,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         try{
             userService.updateUser(user);
         }catch (Exception e){
-            Assert.fail("the user TaxonEditor should be able to change its own email address");
+            fail("the user TaxonEditor should be able to change its own email address");
         }
         */
 
@@ -111,7 +111,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         try{
             userService.updateUser(user);
         }catch (Exception e){
-            Assert.fail("the user UserManager should be able to change others email addresses");
+            fail("the user UserManager should be able to change others email addresses");
         }
 
         authentication = authenticationManager.authenticate(tokenForPartEditor);
@@ -120,9 +120,9 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
 
         try{
             userService.updateUser(user);
-            Assert.fail("the user PartEditor should NOT be able to change others email addresses");
+            fail("the user PartEditor should NOT be able to change others email addresses");
         }catch (Exception e){
-            Assert.assertEquals("Access is denied", e.getMessage());
+            assertEquals("Access is denied", e.getMessage());
         }
     }
 
@@ -148,12 +148,12 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
             exception = findThrowableOfTypeIn(PermissionDeniedException.class, e);
             logger.debug("Expected failure of evaluation.", exception);
         } finally {
-            // needed in case saveOrUpdate was interrupted by the RuntimeException
+            // needed in case save was interrupted by the RuntimeException
             // commitAndStartNewTransaction() would raise an UnexpectedRollbackException
             endTransaction();
             startNewTransaction();
         }
-        Assert.assertNotNull("must fail here!", exception);
+        assertNotNull(exception, "must fail here!");
 
         // the user User manager should be able to change others passwords
         authentication = authenticationManager.authenticate(tokenForUserManager);
@@ -182,7 +182,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
 
         List<GrantedAuthority> groupAuthorities = groupService.findGroupAuthorities(remotingGroupName);
 
-        Assert.assertEquals(Role.ROLE_REMOTING.toString(), groupAuthorities.get(0).getAuthority());
+        assertEquals(Role.ROLE_REMOTING.toString(), groupAuthorities.get(0).getAuthority());
     }
 
     @Test
@@ -201,12 +201,12 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         // check that everything is clean
         for(GrantedAuthority authority : user.getAuthorities()){
             if(authority.equals(Role.ROLE_PUBLISH)){
-                Assert.fail("an authority '" + Role.ROLE_PUBLISH + "' must not yet exists");
+                fail("an authority '" + Role.ROLE_PUBLISH + "' must not yet exists");
             }
         }
         for(Group group : user.getGroups()){
             if(group.getName().equals(newGroupName)){
-                Assert.fail("the group '" + newGroupName + "' must not yet exists");
+                fail("the group '" + newGroupName + "' must not yet exists");
             }
         }
 
@@ -223,11 +223,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         user = userService.load(TAXON_EDITOR_UUID);
 
         // 1. add to the users GrantedAuthorities
-        // TODO is there any other way to do this?
-        Set<GrantedAuthority> grantedAuthorities = user.getGrantedAuthorities();
-        grantedAuthorities.add(rolePublish);
-        user.setGrantedAuthorities(grantedAuthorities);
-        userService.saveOrUpdate(user);
+        user.addGrantedAuthority(rolePublish);
 
         commitAndStartNewTransaction(null);
 
@@ -236,7 +232,6 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         String groupSpecialEditor_Name = group_special_editor.getName();
         rolePublish = grantedAuthorityService.load(Role.ROLE_PUBLISH.getUuid());
         group_special_editor.addGrantedAuthority(rolePublish);
-        groupService.saveOrUpdate(group_special_editor);
 
         commitAndStartNewTransaction(null);
 
@@ -244,7 +239,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
         Group groupNewPublishers = Group.NewInstance(newGroupName);
         rolePublish = grantedAuthorityService.load(Role.ROLE_PUBLISH.getUuid());
         groupNewPublishers.addGrantedAuthority(rolePublish);
-        groupService.saveOrUpdate(groupNewPublishers);
+        groupService.save(groupNewPublishers);
         groupService.addUserToGroup(user.getUsername(), newGroupName);
 
         commitAndStartNewTransaction(null);
@@ -266,7 +261,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
                 break;
             }
         }
-        Assert.assertTrue("the new authority '" + Role.ROLE_PUBLISH + "' is missing", newAuthorityFound);
+        assertTrue(newAuthorityFound, "the new authority '" + Role.ROLE_PUBLISH + "' is missing");
 
         // 2. check for role in existing group
         boolean newAuthorityFoundInExistingGroup = false;
@@ -283,7 +278,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
                 }
             }
         }
-        Assert.assertTrue("the new authority '" + Role.ROLE_PUBLISH + "' is missing in existing group", newAuthorityFoundInExistingGroup);
+        assertTrue(newAuthorityFoundInExistingGroup, "the new authority '" + Role.ROLE_PUBLISH + "' is missing in existing group");
 
         // 3. check new group
         boolean newGroupFound = false;
@@ -293,7 +288,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
                 break;
             }
         }
-        Assert.assertTrue("the new group '" + newGroupName + "' is missing", newGroupFound);
+        assertTrue(newGroupFound, "the new group '" + newGroupName + "' is missing");
 
         // ==================================================================
         // again authenticate as UserManager to be able to add the role ROLE_PUBLISH in various ways
@@ -316,7 +311,7 @@ public class UserAndGroupServiceImplTest extends AbstractSecurityTestBase {
 
         for(Group group: user.getGroups()){
             if(group.getName().equals(groupSpecialEditor_Name)){
-                Assert.fail("The user TaxonEditor should no longer be member of this group");
+                fail("The user TaxonEditor should no longer be member of this group");
             }
         }
     }

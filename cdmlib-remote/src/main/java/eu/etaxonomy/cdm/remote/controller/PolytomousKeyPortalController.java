@@ -13,9 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,9 +24,10 @@ import org.springframework.web.servlet.ModelAndView;
 
 import eu.etaxonomy.cdm.api.service.IPolytomousKeyService;
 import eu.etaxonomy.cdm.model.description.PolytomousKey;
-
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author a.kohlbecker
@@ -38,12 +36,13 @@ import io.swagger.annotations.ApiOperation;
  */
 @Deprecated
 @Controller
-@Api(value="portal_polytomousKeyNode", description="Deprecated !")
+@Tag(name = "portal_polytomousKeyNode", description = "Deprecated !")
 @RequestMapping(value = {"/portal/polytomousKey/{uuid}"})
 public class PolytomousKeyPortalController extends BaseController<PolytomousKey, IPolytomousKeyService> {
 
     private static final Logger logger = LogManager.getLogger();
 
+    @Deprecated
     @Override
     @Autowired
     public void setService(IPolytomousKeyService service) {
@@ -54,7 +53,7 @@ public class PolytomousKeyPortalController extends BaseController<PolytomousKey,
      * @Deprecated ONLY FOR TESTING PURPOSES
      */
     @Deprecated
-    @ApiOperation(notes="ONLY FOR TESTING PURPOSES", value = "/portal/polytomousKey/{uuid}/loadWithNodes")
+    @Operation(summary = "/portal/polytomousKey/{uuid}/loadWithNodes", description = "ONLY FOR TESTING PURPOSES")
     @RequestMapping(value = {"loadWithNodes"}, method = RequestMethod.GET)
     public ModelAndView doLoadWithNodes(
             @PathVariable("uuid") UUID uuid,

@@ -15,12 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.Entity;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlRootElement;
-import javax.xml.bind.annotation.XmlType;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.envers.Audited;
@@ -29,6 +23,11 @@ import eu.etaxonomy.cdm.model.common.RelationshipTermBase;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
+import jakarta.persistence.Entity;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * The class representing categories of {@link TaxonRelationship taxon relationships}
@@ -290,9 +289,11 @@ public class TaxonRelationshipType
 	 * except if the concept reference follows the taxonomical opinion of
 	 * another reference.<BR>
 	 * This type is neither symmetric nor transitive.
-	 * @deprecated will be removed in version 3.0
+	 *
+     * NOTE: This relationship should be used with care. In most cases using
+     *       {@link Classification} and {@link TaxonNode} is the appropriate
+     *       choice to handle a parent child relationship.
 	 */
-	@Deprecated
 	public static final TaxonRelationshipType TAXONOMICALLY_INCLUDED_IN(){
 		return getTermByUuid(uuidTaxonomicallyIncludedIn);
 	}

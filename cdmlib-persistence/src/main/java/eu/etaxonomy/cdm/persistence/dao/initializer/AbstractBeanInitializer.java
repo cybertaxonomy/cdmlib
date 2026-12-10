@@ -13,14 +13,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import javax.persistence.Transient;
 
 import org.apache.commons.beanutils.PropertyUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -30,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.persistence.dao.IMethodCache;
+import jakarta.persistence.Transient;
 
 /**
  * @author a.kohlbecker
@@ -124,12 +124,13 @@ public abstract class AbstractBeanInitializer<CDM extends CdmBase> implements IB
             return;
         }
 
-        Collections.sort(propertyPaths);
+        List<String> sortedPaths = new ArrayList<>(propertyPaths);
+        Collections.sort(sortedPaths);
         //long startTime1 = System.nanoTime();
         if(logger.isDebugEnabled()){
             logger.debug(">> starting to initialize " + bean + " ;class:" + bean.getClass().getSimpleName());
         }
-        for(String propPath : propertyPaths){
+        for(String propPath : sortedPaths){
             initializePropertyPath(bean, propPath);
         }
         //long estimatedTime1 = System.nanoTime() - startTime1;
@@ -396,7 +397,7 @@ public abstract class AbstractBeanInitializer<CDM extends CdmBase> implements IB
             if( prop.getReadMethod() != null ){
                   try{
                      @SuppressWarnings("unchecked")
-                    Class<Transient> transientClass = (Class<Transient>)Class.forName( "javax.persistence.Transient" );
+                    Class<Transient> transientClass = (Class<Transient>)Class.forName( "jakarta.persistence.Transient" );
                      if( prop.getReadMethod().getAnnotation( transientClass ) != null ){
                         continue;
                      }

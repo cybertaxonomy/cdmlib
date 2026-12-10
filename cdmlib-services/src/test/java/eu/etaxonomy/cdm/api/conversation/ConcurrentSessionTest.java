@@ -8,11 +8,11 @@
  */
 package eu.etaxonomy.cdm.api.conversation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.io.FileNotFoundException;
 import java.util.Set;
@@ -25,20 +25,16 @@ import org.apache.logging.log4j.Logger;
 import org.hibernate.LockMode;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
-import org.springframework.orm.hibernate5.HibernateSystemException;
-import org.springframework.orm.hibernate5.SessionHolder;
+import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.unitils.database.annotations.Transactional;
-import org.unitils.database.util.TransactionMode;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
 
 import eu.etaxonomy.cdm.api.service.ICommonService;
 import eu.etaxonomy.cdm.api.service.ITaxonService;
@@ -54,8 +50,10 @@ import eu.etaxonomy.cdm.model.term.DefinedTerm;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
+import eu.etaxonomy.cdm.persistence.hibernate.CdmSessionUtils;
 import eu.etaxonomy.cdm.test.function.TestConversationEnabled;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesSpringIntegrationTest;
 
 /**
  * This test class is an exhaustive testing ground for conversations (a.k.a long running sessions)
@@ -63,33 +61,32 @@ import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
  *
  * @author n.hoffmann
  */
-@Transactional(TransactionMode.DISABLED)
-public class ConcurrentSessionTest extends CdmIntegrationTest {
+public class ConcurrentSessionTest extends CdmServicesSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private SessionFactory sessionFactory;
 
-    @SpringBeanByType
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonDao taxonDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
-    @SpringBeanByType
+    @Autowired
     private ICommonService commonService;
 
-    @SpringBeanByType
+    @Autowired
     private DataSource dataSource;
 
     private ConversationHolder conversationHolder1 = null;
@@ -104,14 +101,19 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
     private final UUID referenceUuid1 = UUID.fromString("596b1325-be50-4b0a-9aa2-3ecd610215f2");
     private final UUID referenceUuid2 = UUID.fromString("ad4322b7-4b05-48af-be70-f113e46c545e");
 
-    @Before
+    @BeforeEach
     public void setup(){
         targetDataSource = dataSource instanceof TransactionAwareDataSourceProxy ?
                 ((TransactionAwareDataSourceProxy)dataSource).getTargetDataSource():
                 dataSource;
     }
 
-    @After
+    /** Session visible to DAOs under Variant C (EntityManagerHolder), not SpringSessionContext. */
+    private Session currentBoundSession() {
+        return CdmSessionUtils.getTransactionalSession(sessionFactory);
+    }
+
+    @AfterEach
     public void tearDown(){
         if(conversationHolder1 != null) {
             conversationHolder1.close();
@@ -128,7 +130,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * We want to know if the data really gets persisted.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testProofOfDataPersistency(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -141,7 +143,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         // get a reference
         Reference reference = referenceDao.findByUuid(referenceUuid2);
         // make sure
-        assertNotSame("this reference should not be the taxons sec.", taxonBase.getSec(), reference);
+        assertNotSame(taxonBase.getSec(), reference, "this reference should not be the taxons sec.");
         // set the reference as the taxons new sec
         taxonBase.setSec(reference);
         // save and commit
@@ -156,15 +158,15 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         // load the reference
         Reference referenceInSecondTransaction = referenceDao.findByUuid(referenceUuid2);
         // we assume that
-        assertSame("The reference should be the sec now.", taxonBaseInSecondTransaction.getSec(), referenceInSecondTransaction);
-        assertNotSame("The reference should not be the same object as in first transaction.", reference, referenceInSecondTransaction);
+        assertSame(taxonBaseInSecondTransaction.getSec(), referenceInSecondTransaction, "The reference should be the sec now.");
+        assertNotSame(reference, referenceInSecondTransaction, "The reference should not be the same object as in first transaction.");
     }
 
     /**
      * Test the general possibility to open two sessions at the same time
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testTwoSessions(){
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
         conversationHolder2 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -175,8 +177,8 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder2.bind();
         long context2Count = taxonDao.count();
 
-        assertEquals("Both contexts should yield the same results(at least if " +
-                "there where no write operations in between)", context1Count, context2Count);
+        assertEquals(context1Count, context2Count, "Both contexts should yield the same results(at least if " +
+                "there where no write operations in between)");
     }
 
     /**
@@ -184,7 +186,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * However, the resulting objects should be equal but not be the same.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testTwoSessionsEqualTaxon(){
         conversationHolder1 = new ConversationHolder(dataSource, sessionFactory, transactionManager);
         conversationHolder2 = new ConversationHolder(dataSource, sessionFactory, transactionManager);
@@ -195,8 +197,8 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder2.bind();
         TaxonBase taxonBase2 = taxonDao.findByUuid(taxonUuid1);
 
-        assertEquals("The objects should be equal.", taxonBase1, taxonBase2);
-        assertNotSame("The objects should be the same.", taxonBase1, taxonBase2);
+        assertEquals(taxonBase1, taxonBase2, "The objects should be equal.");
+        assertNotSame(taxonBase1, taxonBase2, "The objects should be the same.");
     }
 
     /**
@@ -204,7 +206,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * However, the resulting objects should be equal but not be the same.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testTwoSessionsEqualTaxonWithTaxonService(){
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
         conversationHolder2 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -215,8 +217,8 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder2.bind();
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
 
-        assertEquals("The objects should be equal", taxonBase1, taxonBase2);
-        assertNotSame("The objects should not be the same", taxonBase1, taxonBase2);
+        assertEquals(taxonBase1, taxonBase2, "The objects should be equal");
+        assertNotSame(taxonBase1, taxonBase2, "The objects should not be the same");
     }
 
     /**
@@ -224,7 +226,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * However, the resulting objects should be equal but not be the same.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testTwoSessionsRemoveTaxonBaseTaxonService(){
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
         conversationHolder2 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -237,7 +239,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder1.commit();
         Set<TaxonBase> taxonBases = taxonBase1.getName().getTaxonBases();
         name.removeTaxonBase(syn);
-        taxonService.saveOrUpdate(taxonBase1);
+        taxonService.save(taxonBase1);
         conversationHolder1.commit();
         conversationHolder2.bind();
         conversationHolder2.startTransaction();
@@ -245,15 +247,15 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
         taxonBases = taxonBase2.getName().getTaxonBases();
 
-        assertEquals("There should be only one taxon left", taxonBases.size(), 1);
-        assertNotSame("The objects should not be the same", taxonBase1, taxonBase2);
+        assertEquals(1, taxonBases.size(), "There should be only one taxon left");
+        assertNotSame(taxonBase1, taxonBase2, "The objects should not be the same");
     }
 
     /**
      * Interveaving conversations to test session within and outside conversations.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void interveaveConversations(){
         TaxonBase taxonBase1 = taxonService.find(taxonUuid1);
         Session h4Session1 = taxonService.getSession();
@@ -261,29 +263,29 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         assertNull(TransactionSynchronizationManager.getResource(sessionFactory));
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
-        SessionHolder sessionHolder1 = (SessionHolder)TransactionSynchronizationManager.getResource(sessionFactory);
-        Session session1 = sessionHolder1.getSession();
-        assertNotSame("The sessions should not be the same", h4Session1, session1);
+        EntityManagerHolder emHolder1 = (EntityManagerHolder)TransactionSynchronizationManager.getResource(sessionFactory);
+        Session session1 = emHolder1.getEntityManager().unwrap(Session.class);
+        assertNotSame(h4Session1, session1, "The sessions should not be the same");
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
-        SessionHolder sessionHolder2 = (SessionHolder)TransactionSynchronizationManager.getResource(sessionFactory);
-        Session session2 = sessionHolder2.getSession();
-        assertEquals("The session holders should be equal", sessionHolder1, sessionHolder2);
-        assertEquals("The sessions should be equal", session1, session2);
+        EntityManagerHolder emHolder2 = (EntityManagerHolder)TransactionSynchronizationManager.getResource(sessionFactory);
+        Session session2 = emHolder2.getEntityManager().unwrap(Session.class);
+        assertEquals(emHolder1, emHolder2, "The entity manager holders should be equal");
+        assertEquals(session1, session2, "The sessions should be equal");
         conversationHolder1.close();
 
         h4Session1 = taxonService.getSession();
-        assertNotSame("The sessions should not be the same", h4Session1, session2);
+        assertNotSame(h4Session1, session2, "The sessions should not be the same");
         taxonService.find(taxonUuid1);
         Session h4Session2 = taxonService.getSession();
         taxonService.find(taxonUuid1);
-        assertNotSame("The sessions should not be the same", h4Session1, h4Session2);
+        assertNotSame(h4Session1, h4Session2, "The sessions should not be the same");
     }
 
     /**
      * Testing multiple transactions for the same conversation holder.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testLongConversationWithMultipleTransactions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -301,15 +303,15 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder1.commit();
 
         assertNotSame(txStatusOne, txStatusTwo);
-        assertSame("Two objects from different transactions should be the same, because we are still in " +
-                "same persistence context", taxonName1, taxonName2);
+        assertSame(taxonName1, taxonName2, "Two objects from different transactions should be the same, because we are still in " +
+                "same persistence context");
     }
 
     /**
      * Switching sessions. Should not throw any exceptions
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testSwitchSessions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -332,7 +334,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * same conversation.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testReaccessingTheSameLazyLoadedObjectInTwoDifferentTransactions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -354,7 +356,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * same conversation.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testReaccessingTheSameObjectInTwoDifferentTransactions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -375,7 +377,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * same conversation.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testReaccessingTheSameObjectInSameTransaction(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -393,7 +395,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * When reloading the same object we should still be in the same session
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testSavingAndReaccessingTheSameObject(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -420,8 +422,8 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
         conversationHolder1.commit();
 
-        assertEquals("The taxa should be equal.", taxonBase, taxonBase2);
-        assertEquals("The name objects should be the same.", taxonBase.getName(), taxonBase2.getName());
+        assertEquals(taxonBase, taxonBase2, "The taxa should be equal.");
+        assertEquals(taxonBase.getName(), taxonBase2.getName(), "The name objects should be the same.");
     }
 
     /**
@@ -429,11 +431,11 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * taxon gets manipulated and the taxon saved afterwards. When trying to persist the other
      * taxon we would expect some form of exception.
      */
-    @Test(expected=HibernateSystemException.class)
-    @DataSet("ConcurrentSessionTest.xml")
-    @Ignore //this explaining "test" does not work anymore since removing cascading from OriginalSourceBase
+    @Test
+    @CdmDataSet("ConcurrentSessionTest.xml")
+    @Disabled //this explaining "test" does not work anymore since removing cascading from OriginalSourceBase
             //to citation #10524, we either should rewrite the test or remove it as it is only an explaining test
-            //how hibernate generally works
+            //how hibernate generally works (was @Test(expected=HibernateSystemException.class))
     public void testWhatHappensWhenEncounteringStaleData(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -445,16 +447,14 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         TransactionStatus txStatusOne = conversationHolder1.startTransaction();
         TaxonBase taxonBase1 = taxonService.find(taxonUuid1);
 
-
         conversationHolder2.bind();
         @SuppressWarnings("unused")
         TransactionStatus txStatusTwo = conversationHolder2.startTransaction();
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
 
-
         conversationHolder1.bind();
         Reference reference1 = referenceDao.findByUuid(referenceUuid1);
-        assertSame("This should be the sec", taxonBase1.getSec(), reference1);
+        assertSame(taxonBase1.getSec(), reference1, "This should be the sec");
 
         Reference reference2 = referenceDao.findByUuid(referenceUuid2);
         taxonBase1.setSec(reference2);
@@ -478,7 +478,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Persist data in two different , successive transactions from different conversations
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testProofOfDataPersistencyNewTransactionModel(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -491,13 +491,12 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         // get a reference
         Reference reference = referenceDao.findByUuid(referenceUuid2);
         // make sure
-        assertNotSame("this reference should not be the taxons sec.", taxonBase.getSec(), reference);
+        assertNotSame(taxonBase.getSec(), reference, "this reference should not be the taxons sec.");
         // set the reference as the taxons new sec
         taxonBase.setSec(reference);
         // save and commit
         taxonService.save(taxonBase);
         conversationHolder1.commit(false);
-
 
         // second conversation
         conversationHolder2.bind();
@@ -507,8 +506,8 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         // load the reference
         Reference referenceInSecondTransaction = referenceDao.findByUuid(referenceUuid2);
         // we assume that
-        assertSame("The reference should be the sec now.", taxonBaseInSecondTransaction.getSec(), referenceInSecondTransaction);
-        assertNotSame("The reference should not be the same object as in first transaction.", reference, referenceInSecondTransaction);
+        assertSame(taxonBaseInSecondTransaction.getSec(), referenceInSecondTransaction, "The reference should be the sec now.");
+        assertNotSame(reference, referenceInSecondTransaction, "The reference should not be the same object as in first transaction.");
 
     }
 
@@ -517,7 +516,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      */
 
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testIfDataGetsPersistedWhenFiringCommit(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -565,7 +564,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Testing multiple transaction in a single conversation (session)
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testMultipleTransactionsInOneSession() {
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -578,15 +577,15 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         TaxonBase taxonBase2 = taxonService.find(taxonUuid1);
         conversationHolder1.commit();
 
-        assertSame("The objects should be the same", taxonBase1, taxonBase2);
-        assertEquals("The objects should be equal", taxonBase1, taxonBase2);
+        assertSame(taxonBase1, taxonBase2, "The objects should be the same");
+        assertEquals(taxonBase1, taxonBase2, "The objects should be equal");
     }
 
     /**
      * Testing multiple transaction in a multiple conversations (session)
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testMultipleTransactionsInMultipleSessions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -608,7 +607,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * in different sessions.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testSavingTheSameObjectInTwoSessions(){
         //new session
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -647,15 +646,10 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
     }
 
     private void persistTerm(DefinedTermBase<?> term, ITermService termService, ConversationHolder conversation){
-        if(term!=null){
+        if(term != null){
             //if the term does not exist in the DB save it
-            if(termService.find(term.getUuid())==null){
-                termService.saveOrUpdate(term);
-            }
-            //if it does exist but is not bound to the current session re-load and save it
-            else if(!conversation.getSession().contains(term)){
-                term = termService.load(term.getUuid());
-                termService.saveOrUpdate(term);
+            if(termService.find(term.getUuid()) == null){
+                termService.save(term);
             }
         }
     }
@@ -664,7 +658,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Testing inserting new data.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testInsert(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -683,7 +677,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Testing updating already existing data.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testUpdate(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -705,7 +699,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Switch sessions randomly and expect retrieved objects to be same but not equal.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testMultipleSessionSwitching(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -714,29 +708,29 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
 
         conversationHolder1.bind();
         TaxonBase taxon1 = taxonService.find(taxonUuid1);
-        assertSame(conversationHolder1.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder1.getSession(), currentBoundSession());
 
         conversationHolder2.bind();
         TaxonBase taxon2 = taxonService.find(taxonUuid2);
-        assertSame(conversationHolder2.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder2.getSession(), currentBoundSession());
 
         conversationHolder3.bind();
         TaxonBase taxon3 = taxonService.find(taxonUuid1);
-        assertSame(conversationHolder3.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder3.getSession(), currentBoundSession());
 
         conversationHolder2.bind();
         TaxonName name2 = taxon2.getName();
-        assertSame(conversationHolder2.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder2.getSession(), currentBoundSession());
 
         conversationHolder3.bind();
         TaxonName name3 = taxon3.getName();
-        assertSame(conversationHolder3.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder3.getSession(), currentBoundSession());
 
         // Lazy loading somehow works without binding the session first
         TaxonName name1 = taxon1.getName();
         assertNotSame(name1, name3);
         assertEquals(name1, name3);
-        assertNotSame(conversationHolder1.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertNotSame(conversationHolder1.getSession(), currentBoundSession());
 
     }
 
@@ -744,7 +738,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
      * Switch sessions with multiple transactions randomly and expect retrieved objects to be same but not equal.
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testMultipleSessionSwitchingInTransactions(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -754,46 +748,45 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         conversationHolder1.bind();
         conversationHolder1.startTransaction();
         TaxonBase taxon1 = taxonService.find(taxonUuid1);
-        assertSame(conversationHolder1.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder1.getSession(), currentBoundSession());
         conversationHolder1.commit();
 
         conversationHolder2.bind();
         conversationHolder2.startTransaction();
         TaxonBase taxon2 = taxonService.find(taxonUuid2);
-        assertSame(conversationHolder2.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder2.getSession(), currentBoundSession());
         conversationHolder2.commit();
 
         conversationHolder3.bind();
         conversationHolder3.startTransaction();
         TaxonBase taxon3 = taxonService.find(taxonUuid1);
-        assertSame(conversationHolder3.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder3.getSession(), currentBoundSession());
         conversationHolder3.commit();
 
         conversationHolder2.bind();
         conversationHolder2.startTransaction();
         TaxonName name2 = taxon2.getName();
-        assertSame(conversationHolder2.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder2.getSession(), currentBoundSession());
         conversationHolder2.commit();
 
         conversationHolder3.bind();
         conversationHolder3.startTransaction();
         TaxonName name3 = taxon3.getName();
-        assertSame(conversationHolder3.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertSame(conversationHolder3.getSession(), currentBoundSession());
 
         // Lazy loading somehow works without binding the session first
         TaxonName name1 = taxon1.getName();
         assertNotSame(name1, name3);
         assertEquals(name1, name3);
-        assertNotSame(conversationHolder1.getSession(), conversationHolder1.getSessionFactory().getCurrentSession());
+        assertNotSame(conversationHolder1.getSession(), currentBoundSession());
 
     }
-
 
     /**
      * Testing of locking mechanism
      */
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
+    @CdmDataSet("ConcurrentSessionTest.xml")
     public void testLocking(){
 
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -821,11 +814,11 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
 
     }
 
-    @Ignore //see #4528
+    @Disabled //see #4528
     @Test
-    @DataSet("ConcurrentSessionTest.xml")
-    public void testSaveOrUpdate() {
-        // this test deals with calling a save or saveOrUpdate after binding a conversation holder
+    @CdmDataSet("ConcurrentSessionTest.xml")
+    public void testSave() {   //  was testSave_Or_Update (#11083)
+        // this test deals with calling a save after binding a conversation holder
 
         // initialise the conversation holders
         conversationHolder1 = new ConversationHolder(targetDataSource, sessionFactory, transactionManager);
@@ -833,7 +826,7 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
 
         // bind the first one
         conversationHolder1.bind();
-        // This is the call that makes sure that the 'taxonService.saveOrUpdate(taxonBase1);' call
+        // This is the call that makes sure that the 'taxonService.save(taxonBase1);' call
         // later on does not flush the entire session.
         // The method to look at is 'processCommit(DefaultTransactionStatus status)' from
         // the class 'org.springframework.transaction.support.AbstractPlatformTransactionManager'
@@ -857,9 +850,9 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
         logger.info("Taxon 2 Title Cache Updated: " + taxonBase2.getTitleCache());
 
         // NOTE : Without the earlier 'conversationHolder1.startTransaction()' call, the
-        // saveOrUpdate method will flush the entire session, in this case both
+        // save method will flush the entire session, in this case both
         // taxonBase1 and taxonBase2
-        taxonService.saveOrUpdate(taxonBase1);
+        taxonService.save(taxonBase1);
 
         conversationHolder2.bind();
 
@@ -880,8 +873,5 @@ public class ConcurrentSessionTest extends CdmIntegrationTest {
 
     @Override
     public void createTestDataSet() throws FileNotFoundException {}
-
-
-
 
 }

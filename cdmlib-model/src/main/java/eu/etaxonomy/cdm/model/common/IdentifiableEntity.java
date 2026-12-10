@@ -17,27 +17,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.Column;
-import javax.persistence.Embedded;
-import javax.persistence.FetchType;
-import javax.persistence.MappedSuperclass;
-import javax.persistence.OneToMany;
-import javax.persistence.OrderColumn;
-import javax.persistence.Transient;
-import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlElementWrapper;
-import javax.xml.bind.annotation.XmlTransient;
-import javax.xml.bind.annotation.XmlType;
-import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.CascadeType;
 import org.hibernate.envers.Audited;
 import org.hibernate.search.engine.backend.types.Projectable;
 import org.hibernate.search.engine.backend.types.Searchable;
@@ -64,6 +45,23 @@ import eu.etaxonomy.cdm.strategy.match.MatchMode;
 import eu.etaxonomy.cdm.strategy.merge.Merge;
 import eu.etaxonomy.cdm.strategy.merge.MergeMode;
 import eu.etaxonomy.cdm.validation.Level2;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Transient;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlElementWrapper;
+import jakarta.xml.bind.annotation.XmlTransient;
+import jakarta.xml.bind.annotation.XmlType;
+import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 /**
  * Superclass for the primary CDM classes that can be referenced from outside via LSIDs and contain a simple generated title string as a label for human reading.
@@ -124,8 +122,7 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
 
     @XmlElementWrapper(name = "Extensions", nillable = true)
     @XmlElement(name = "Extension")
-    @OneToMany(fetch = FetchType.LAZY, orphanRemoval=true)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE, CascadeType.DELETE})
+    @OneToMany(fetch = FetchType.LAZY, orphanRemoval=true, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
     @Merge(MergeMode.ADD_CLONE)
     @NotNull
     private Set<Extension> extensions = new HashSet<>();
@@ -133,16 +130,14 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
     @XmlElementWrapper(name = "Identifiers", nillable = true)
     @XmlElement(name = "Identifier")
     @OrderColumn(name="sortIndex")
-    @OneToMany(fetch = FetchType.LAZY, orphanRemoval=true)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE, CascadeType.DELETE})
+    @OneToMany(fetch = FetchType.LAZY, orphanRemoval=true, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
     @Merge(MergeMode.ADD_CLONE)
     @NotNull
     private List<Identifier> identifiers = new ArrayList<>();
 
     @XmlElementWrapper(name = "Links", nillable = true)
     @XmlElement(name = "Link")
-    @OneToMany(fetch=FetchType.LAZY, orphanRemoval=true)
-    @Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE, CascadeType.DELETE})
+    @OneToMany(fetch=FetchType.LAZY, orphanRemoval=true, cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE})
     @Merge(MergeMode.ADD_CLONE)
     private Set<ExternalLink> links = new HashSet<>();
 
@@ -333,12 +328,14 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
         }
         return this.identifiers;
     }
+
     /**
      * @return a set of identifier value strings
      */
     public Set<String> getIdentifierStrings(IdentifierType type){
        return getIdentifierStrings(type == null? null :type.getUuid());
     }
+
     /**
      * @param identifierTypeUuid
      * @return a set of identifier value strings
@@ -353,6 +350,7 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
         }
         return result;
     }
+
     /**
      * Returns the first identifier value of the given type.
      * <code>null</code> if no such identifier exists.
@@ -362,6 +360,7 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
         Set<Identifier> set = getIdentifiers(identifierTypeUuid);
         return set.isEmpty()? null : set.iterator().next().getIdentifier();
     }
+
     /**
      * Returns the first identifier of the given type.
      * <code>null</code> if no such identifier exists.
@@ -421,6 +420,7 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
             getIdentifiers().remove(identifier);
         }
     }
+
     @Override
     public void removeIdentifier(int index){
     	getIdentifiers().remove(index);
@@ -431,6 +431,7 @@ public abstract class IdentifiableEntity<S extends IIdentifiableEntityCacheStrat
         return replaceInList(this.identifiers, newObject, oldObject);
     }
 
+//************ EXTENSIONS ********************************************/
 
     @Override
     public Set<Extension> getExtensions(){

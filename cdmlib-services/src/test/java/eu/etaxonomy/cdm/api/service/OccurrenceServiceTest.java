@@ -8,12 +8,12 @@
  */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.Collection;
@@ -26,9 +26,8 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.dto.SpecimenOrObservationBaseDTO;
 import eu.etaxonomy.cdm.api.filter.TaxonOccurrenceRelationType;
@@ -69,46 +68,46 @@ import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.model.term.IdentifierType;
 import eu.etaxonomy.cdm.persistence.dto.SpecimenNodeWrapper;
 import eu.etaxonomy.cdm.persistence.query.AssignmentStatus;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author pplitzner
  * @since 31.03.2014
  */
-public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
+public class OccurrenceServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private IAgentService agentService;
 
-    @SpringBeanByType
+    @Autowired
     private IOccurrenceService occurrenceService;
 
-    @SpringBeanByType
+    @Autowired
     private ISequenceService sequenceService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService taxonNodeService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
+    @Autowired
     private INameService nameService;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurenceServiceTest.move.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurenceServiceTest.move.xml")
     public void testMoveDerivate() {
 
         //create data
@@ -118,9 +117,6 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
                 .fromString("09496534-efd0-44c8-b1ce-01a34a8a0229"));
         DnaSample dnaSample = (DnaSample) occurrenceService.load(UUID
                 .fromString("5995f852-0e78-405c-b849-d923bd6781d9"));
-        occurrenceService.saveOrUpdate(specimenA);
-        occurrenceService.saveOrUpdate(specimenB);
-        occurrenceService.saveOrUpdate(dnaSample);
 
         Person derivationActor = Person.NewTitledInstance("Derivation Actor");
         agentService.save(derivationActor);
@@ -142,55 +138,52 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         occurrenceService.moveDerivate(specimenA, specimenB, dnaSample);
 
         //test
-        assertTrue("DerivationEvent not removed from source!", specimenA.getDerivationEvents().isEmpty());
-        assertEquals("DerivationEvent not moved to source!", 1, specimenB.getDerivationEvents().size());
+        assertTrue(specimenA.getDerivationEvents().isEmpty(), "DerivationEvent not removed from source!");
+        assertEquals(1, specimenB.getDerivationEvents().size(), "DerivationEvent not moved to source!");
 
         DerivationEvent derivationEvent = specimenB.getDerivationEvents().iterator().next();
-        assertEquals("Moved DerivationEvent not of same type!", DerivationEventType.DNA_EXTRACTION(),
-                derivationEvent.getType());
+        assertEquals(DerivationEventType.DNA_EXTRACTION(), derivationEvent.getType(), "Moved DerivationEvent not of same type!");
         assertEquals(derivationActor, derivationEvent.getActor());
         assertEquals(derivationDescription, derivationEvent.getDescription());
         assertEquals(derivationInstitution, derivationEvent.getInstitution());
         assertEquals(derivationTimePeriod, derivationEvent.getTimeperiod());
         assertEquals(DerivationEventType.DNA_EXTRACTION(), derivationEvent.getType());
 
-        assertEquals("Wrong number of derivation originals!", 1, derivationEvent.getOriginals().size());
+        assertEquals(1, derivationEvent.getOriginals().size(), "Wrong number of derivation originals!");
         SpecimenOrObservationBase<?> newOriginal = derivationEvent.getOriginals().iterator().next();
-        assertEquals("Target of moved object not correct", specimenB, newOriginal);
-        assertEquals("Wrong number of derivatives!", 1, derivationEvent.getDerivatives().size());
+        assertEquals(specimenB, newOriginal, "Target of moved object not correct");
+        assertEquals(1, derivationEvent.getDerivatives().size(), "Wrong number of derivatives!");
 
         DerivedUnit movedDerivate = derivationEvent.getDerivatives().iterator().next();
-        assertEquals("Moved derivate has wrong type", SpecimenOrObservationType.DnaSample,
-                movedDerivate.getRecordBasis());
-        assertNotEquals("DerivationEvent 'derivedFrom' has not been changed after moving", originalDerivedFromEvent,
-                movedDerivate.getDerivedFrom());
+        assertEquals(SpecimenOrObservationType.DnaSample, movedDerivate.getRecordBasis(), "Moved derivate has wrong type");
+        assertNotEquals(originalDerivedFromEvent, movedDerivate.getDerivedFrom(), "DerivationEvent 'derivedFrom' has not been changed after moving");
 
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testMoveDerivateNoParent() {
+
         DerivedUnit derivedUnit = DerivedUnit.NewInstance(SpecimenOrObservationType.PreservedSpecimen);
         FieldUnit fieldUnit = FieldUnit.NewInstance();
+        occurrenceService.save(fieldUnit);
+        occurrenceService.save(derivedUnit);
 
-        occurrenceService.saveOrUpdate(fieldUnit);
-        occurrenceService.saveOrUpdate(derivedUnit);
-
-        assertEquals("DerivationEvent not moved to source!", 0, fieldUnit.getDerivationEvents().size());
+        assertEquals(0, fieldUnit.getDerivationEvents().size(), "DerivationEvent not moved to source!");
         occurrenceService.moveDerivate(null, fieldUnit, derivedUnit);
-        assertEquals("DerivationEvent not moved to source!", 1, fieldUnit.getDerivationEvents().size());
+        assertEquals(1, fieldUnit.getDerivationEvents().size(), "DerivationEvent not moved to source!");
 
         DerivationEvent derivationEvent = fieldUnit.getDerivationEvents().iterator().next();
         assertNull(derivationEvent.getType());
 
-        assertEquals("Wrong number of derivation originals!", 1, derivationEvent.getOriginals().size());
+        assertEquals(1, derivationEvent.getOriginals().size(), "Wrong number of derivation originals!");
         SpecimenOrObservationBase<?> newOriginal = derivationEvent.getOriginals().iterator().next();
-        assertEquals("Target of moved object not correct", fieldUnit, newOriginal);
-        assertEquals("Wrong number of derivatives!", 1, derivationEvent.getDerivatives().size());
+        assertEquals(fieldUnit, newOriginal, "Target of moved object not correct");
+        assertEquals(1, derivationEvent.getDerivatives().size(), "Wrong number of derivatives!");
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurenceServiceTest.move.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurenceServiceTest.move.xml")
     public void testMoveSequence() {
         DnaSample dnaSampleA = (DnaSample) occurrenceService.load(UUID
                 .fromString("5995f852-0e78-405c-b849-d923bd6781d9"));
@@ -199,22 +192,18 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         String consensusSequence = "ATTCG";
         Sequence sequence = sequenceService.load(UUID.fromString("6da4f378-9861-4338-861b-7b8073763e7a"));
 
-        occurrenceService.saveOrUpdate(dnaSampleA);
-        occurrenceService.saveOrUpdate(dnaSampleB);
-        sequenceService.saveOrUpdate(sequence);
-
         dnaSampleA.addSequence(sequence);
 
         occurrenceService.moveSequence(dnaSampleA, dnaSampleB, sequence);
-        assertEquals("Number of sequences is wrong", 0, dnaSampleA.getSequences().size());
-        assertEquals("Number of sequences is wrong", 1, dnaSampleB.getSequences().size());
+        assertEquals(0, dnaSampleA.getSequences().size(), "Number of sequences is wrong");
+        assertEquals(1, dnaSampleB.getSequences().size(), "Number of sequences is wrong");
         Sequence next = dnaSampleB.getSequences().iterator().next();
-        assertEquals("Sequences are not equals", sequence, next);
-        assertEquals("Sequences are not equals", consensusSequence, next.getSequenceString());
+        assertEquals(sequence, next, "Sequences are not equals");
+        assertEquals(consensusSequence, next.getSequenceString(), "Sequences are not equals");
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testDeleteIndividualAssociatedAndTypeSpecimen.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testDeleteIndividualAssociatedAndTypeSpecimen.xml")
     public void testDeleteIndividualAssociatedAndTypeSpecimen() {
         final UUID taxonDEscriptionUuid = UUID.fromString("a87a893e-2ea8-427d-a26b-dbd2515d6b8a");
         final UUID botanicalNameUuid = UUID.fromString("a604774e-d66a-4d47-b9d1-d0e38a8c787a");
@@ -259,7 +248,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // //add another taxon description to taxon which is not associated with
         // a specimen thus should not be taken into account
         // taxon.addDescription(TaxonDescription.NewInstance());
-        // taxonService.saveOrUpdate(taxon);
+        // taxonService.save(taxon);
         //
         //
         // commitAndStartNewTransaction(null);
@@ -295,16 +284,14 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         TaxonDescription taxonDescription = (TaxonDescription) descriptionService.load(taxonDEscriptionUuid);
         // check initial state (IndividualsAssociation)
         DescriptionElementBase descriptionElement = taxonDescription.getElements().iterator().next();
-        assertTrue("wrong type of description element", descriptionElement.isInstanceOf(IndividualsAssociation.class));
-        assertEquals("associated specimen is incorrect", associatedFieldUnit,
-                ((IndividualsAssociation) descriptionElement).getAssociatedSpecimenOrObservation());
+        assertTrue(descriptionElement.isInstanceOf(IndividualsAssociation.class), "wrong type of description element");
+        assertEquals(associatedFieldUnit, ((IndividualsAssociation) descriptionElement).getAssociatedSpecimenOrObservation(), "associated specimen is incorrect");
         // check initial state (Type Designation)
         @SuppressWarnings("rawtypes")
         Set<TypeDesignationBase> typeDesignations = name.getTypeDesignations();
         TypeDesignationBase<?> typeDesignation = typeDesignations.iterator().next();
-        assertTrue("wrong type of type designation", typeDesignation.isInstanceOf(SpecimenTypeDesignation.class));
-        assertEquals("type specimen is incorrect", typeSpecimen,
-                ((SpecimenTypeDesignation) typeDesignation).getTypeSpecimen());
+        assertTrue(typeDesignation.isInstanceOf(SpecimenTypeDesignation.class), "wrong type of type designation");
+        assertEquals(typeSpecimen, ((SpecimenTypeDesignation) typeDesignation).getTypeSpecimen(), "type specimen is incorrect");
 
         SpecimenDeleteConfigurator config = new SpecimenDeleteConfigurator();
         // delete type specimen from type designation
@@ -320,7 +307,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceService.loadData.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceService.loadData.xml")
     public void testLoadData() {
         String fieldUnitUuid = "5a31df5a-2e4d-40b1-8d4e-5754736ae7ef";
         String derivedUnitUuid = "18f70977-5d9c-400a-96c4-0cb7a2cd287e";
@@ -333,7 +320,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testListAssociatedAndTypedTaxa.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testListAssociatedAndTypedTaxa.xml")
     public void testListIndividualsAssociatensAndSpecimenTypeDesignations(){
         UUID fieldUnitUuid = UUID.fromString("b359ff20-98de-46bf-aa43-3e10bb072cd4");
         UUID typeSpecimenUuid = UUID.fromString("0f8608c7-ffe7-40e6-828c-cb3382580878");
@@ -376,7 +363,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // //add another taxon description to taxon which is not associated with
         // a specimen thus should not be taken into account
         // taxon.addDescription(TaxonDescription.NewInstance());
-        // taxonService.saveOrUpdate(taxon);
+        // taxonService.save(taxon);
         //
         // commitAndStartNewTransaction(null);
         //
@@ -416,31 +403,30 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // check for FieldUnit (IndividualsAssociation)
         java.util.Collection<IndividualsAssociation> individualsAssociations = occurrenceService
                 .listIndividualsAssociations(associatedFieldUnit, null, null, null, null);
-        assertEquals("Number of individuals associations is incorrect", 1, individualsAssociations.size());
+        assertEquals(1, individualsAssociations.size(), "Number of individuals associations is incorrect");
         IndividualsAssociation individualsAssociation = individualsAssociations.iterator().next();
-        assertTrue("association has wrong type",
-                individualsAssociation.getInDescription().isInstanceOf(TaxonDescription.class));
+        assertTrue(individualsAssociation.getInDescription().isInstanceOf(TaxonDescription.class), "association has wrong type");
         TaxonDescription retrievedTaxonDescription = HibernateProxyHelper.deproxy(
                 individualsAssociation.getInDescription(), TaxonDescription.class);
         assertEquals(taxonDescription, retrievedTaxonDescription);
-        assertEquals("Associated taxon is incorrect", taxon, retrievedTaxonDescription.getTaxon());
+        assertEquals(taxon, retrievedTaxonDescription.getTaxon(), "Associated taxon is incorrect");
 
         // check for DerivedUnit (Type Designation should exist)
         java.util.Collection<SpecimenTypeDesignation> typeDesignations = occurrenceService.listTypeDesignations(
                 typeSpecimen, null, null, null, null);
-        assertEquals("Number of type designations is incorrect", 1, typeDesignations.size());
+        assertEquals(1, typeDesignations.size(), "Number of type designations is incorrect");
         SpecimenTypeDesignation specimenTypeDesignation = typeDesignations.iterator().next();
         Set<TaxonName> typifiedNames = specimenTypeDesignation.getTypifiedNames();
-        assertEquals("number of typified names is incorrect", 1, typifiedNames.size());
+        assertEquals(1, typifiedNames.size(), "number of typified names is incorrect");
         Set<?> taxonBases = typifiedNames.iterator().next().getTaxonBases();
-        assertEquals("number of taxa incorrect", 1, taxonBases.size());
+        assertEquals(1, taxonBases.size(), "number of taxa incorrect");
         Object next = taxonBases.iterator().next();
         assertTrue(next instanceof CdmBase && ((CdmBase) next).isInstanceOf(Taxon.class));
-        assertEquals("Typed taxon is incorrect", taxon, next);
+        assertEquals(taxon, next, "Typed taxon is incorrect");
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testIsDeletableWithSpecimenDescription.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testIsDeletableWithSpecimenDescription.xml")
     public void testIsDeletableWithSpecimenDescription() {
         UUID derivedUnitUuid = UUID.fromString("68095c8e-025d-49f0-8bb2-ed36378b75c3");
         UUID specimenDescriptionUuid = UUID.fromString("4094f947-ce84-47b1-bad5-e57e33239d3c");
@@ -490,7 +476,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         deleteResult = occurrenceService.isDeletable(derivedUnit.getUuid(), config);
         //deletion of specimen description should always work because there are no
         //specimen description without a specimen
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
         occurrenceService.delete(derivedUnit, config);
         specimenDescription = (SpecimenDescription) descriptionService.find(specimenDescriptionUuid);
 
@@ -498,7 +484,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testIsDeletableWithDescribedSpecimenInTaxonDescription.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testIsDeletableWithDescribedSpecimenInTaxonDescription.xml")
     public void testIsDeletableWithDescribedSpecimenInTaxonDescription() {
         UUID fieldUnitUuid = UUID.fromString("d656a004-38ee-404c-810a-87ffb0ab16c2");
         // //how the XML was generated
@@ -526,7 +512,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // //add another taxon description to taxon which is not associated with
         // a specimen thus should not be taken into account
         // taxon.addDescription(TaxonDescription.NewInstance());
-        // taxonService.saveOrUpdate(taxon);
+        // taxonService.save(taxon);
         //
         //
         // commitAndStartNewTransaction(null);
@@ -563,16 +549,16 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // check deletion of field unit -> should fail because of voucher
         // specimen (describedSpecimen) in TaxonDescription
         deleteResult = occurrenceService.isDeletable(associatedFieldUnit.getUuid(), config);
-        assertFalse(deleteResult.toString(), deleteResult.isOk());
+        assertFalse(deleteResult.isOk(), deleteResult.toString());
 
         // allow deletion of child derivatives
         config.setDeleteChildren(true);
         deleteResult = occurrenceService.isDeletable(associatedFieldUnit.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testIsDeletableWithIndividualsAssociationTaxonDescription.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testIsDeletableWithIndividualsAssociationTaxonDescription.xml")
     public void testIsDeletableWithIndividualsAssociationTaxonDescription() {
         UUID fieldUnitUuid = UUID.fromString("7978b978-5100-4c7a-82ef-3a23e0f3c723");
         UUID taxonDescriptionUuid = UUID.fromString("d4b0d561-6e7e-4fd8-bf3c-925530f949eb");
@@ -596,7 +582,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // //add another taxon description to taxon which is not associated with
         // a specimen thus should not be taken into account
         // taxon.addDescription(TaxonDescription.NewInstance());
-        // taxonService.saveOrUpdate(taxon);
+        // taxonService.save(taxon);
         //
         //
         // commitAndStartNewTransaction(null);
@@ -636,18 +622,18 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // check deletion of field unit -> should fail because of
         // IndividualAssociation
         deleteResult = occurrenceService.isDeletable(associatedFieldUnit.getUuid(), config);
-        assertFalse(deleteResult.toString(), deleteResult.isOk());
-        assertTrue(deleteResult.toString(), deleteResult.getRelatedObjects().contains(individualsAssociation));
+        assertFalse(deleteResult.isOk(), deleteResult.toString());
+        assertTrue(deleteResult.getRelatedObjects().contains(individualsAssociation), deleteResult.toString());
 
         // allow deletion of individuals association
         config.setDeleteFromIndividualsAssociation(true);
         deleteResult = occurrenceService.isDeletable(associatedFieldUnit.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
 
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testIsDeletableWithTypeDesignation.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testIsDeletableWithTypeDesignation.xml")
     public void testIsDeletableWithTypeDesignation() {
         UUID derivedUnitUuid = UUID.fromString("f7fd1dc1-3c93-42a7-8279-cde5bfe37ea0");
         UUID botanicalNameUuid = UUID.fromString("7396430c-c932-4dd3-a45a-40c2808b132e");
@@ -667,7 +653,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // //add type designation to name
         // name.addTypeDesignation(typeDesignation, false);
         //
-        // nameService.saveOrUpdate(name);
+        // nameService.save(name);
         //
         // commitAndStartNewTransaction(null);
         //
@@ -711,18 +697,18 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
 
         // check deletion of specimen
         deleteResult = occurrenceService.isDeletable(typeSpecimen.getUuid(), config);
-        assertFalse(deleteResult.toString(), deleteResult.isOk());
-        assertTrue(deleteResult.toString(), deleteResult.getRelatedObjects().contains(typeDesignation));
+        assertFalse(deleteResult.isOk(), deleteResult.toString());
+        assertTrue(deleteResult.getRelatedObjects().contains(typeDesignation), deleteResult.toString());
 
         // allow deletion of type designation
         config.setDeleteFromTypeDesignation(true);
 
         deleteResult = occurrenceService.isDeletable(typeSpecimen.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testIsDeletableWithChildren.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testIsDeletableWithChildren.xml")
     public void testIsDeletableWithChildren() {
         UUID fieldUnitUuid = UUID.fromString("92ada058-4c14-4131-8ecd-b82dc1dd2882");
         UUID derivedUnitUuid = UUID.fromString("896dffdc-6809-4914-8950-5501fee1c0fd");
@@ -791,32 +777,32 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         DeleteResult deleteResult = null;
         // check deletion of DnaSample
         deleteResult = occurrenceService.isDeletable(dnaSample.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
 
         // check deletion of Specimen
         deleteResult = occurrenceService.isDeletable(derivedUnit.getUuid(), config);
-        assertFalse(deleteResult.toString(), deleteResult.isOk());
-        assertTrue(deleteResult.toString(), deleteResult.getRelatedObjects().contains(derivedUnitToDnaSampleEvent));
+        assertFalse(deleteResult.isOk(), deleteResult.toString());
+        assertTrue(deleteResult.getRelatedObjects().contains(derivedUnitToDnaSampleEvent), deleteResult.toString());
 
         // check deletion of fieldUnit
         deleteResult = occurrenceService.isDeletable(fieldUnit.getUuid(), config);
-        assertFalse(deleteResult.toString(), deleteResult.isOk());
-        assertTrue(deleteResult.toString(), deleteResult.getRelatedObjects().contains(fieldUnitToDerivedUnitEvent));
+        assertFalse(deleteResult.isOk(), deleteResult.toString());
+        assertTrue(deleteResult.getRelatedObjects().contains(fieldUnitToDerivedUnitEvent), deleteResult.toString());
 
         // check deletion of Specimen
         config.setDeleteChildren(true);
         deleteResult = occurrenceService.isDeletable(derivedUnit.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
-        assertTrue(deleteResult.toString(), deleteResult.getRelatedObjects().contains(derivedUnitToDnaSampleEvent));
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
+        assertTrue(deleteResult.getRelatedObjects().contains(derivedUnitToDnaSampleEvent), deleteResult.toString());
 
         // check deletion of fieldUnit
         deleteResult = occurrenceService.isDeletable(fieldUnit.getUuid(), config);
-        assertTrue(deleteResult.toString(), deleteResult.isOk());
+        assertTrue(deleteResult.isOk(), deleteResult.toString());
 
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="OccurrenceServiceTest.testListAssociatedTaxaAndListByAssociatedTaxon.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testListAssociatedTaxaAndListByAssociatedTaxon.xml")
     public void testListAssociatedTaxaAndListByAssociatedTaxon(){
 
         boolean includeUnpublished = false;
@@ -848,7 +834,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
 //      taxonDescription.addElement(IndividualsAssociation.NewInstance(associatedSpecimen));
 //      taxon.addDescription(taxonDescription);
 //
-//      taxonService.saveOrUpdate(taxon);
+//      taxonService.save(taxon);
 //
 //      commitAndStartNewTransaction(null);
 //
@@ -937,7 +923,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
      *
      */
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testFindOcurrences.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testFindOcurrences.xml")
     public void testFindOccurrences() {
         UUID derivedUnit1Uuid = UUID.fromString("843bc8c9-c0fe-4735-bf40-82f1996dcefb");
         UUID derivedUnit2Uuid = UUID.fromString("40cd9cb1-7c74-4e7d-a1f8-8a1e0314e940");
@@ -986,7 +972,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         // taxonDescription.addElement(IndividualsAssociation.NewInstance(derivedUnit));
         // taxonDescription.addElement(IndividualsAssociation.NewInstance(tissue));
         // taxon.addDescription(taxonDescription);
-        // taxonService.saveOrUpdate(taxon);
+        // taxonService.save(taxon);
         //
         // commitAndStartNewTransaction(null);
         //
@@ -1018,7 +1004,6 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         SpecimenOrObservationBase<?> dnaSample = occurrenceService.load(dnaSampleUuid);
         DerivedUnit dnaSampleWithSequence = (DerivedUnit) occurrenceService.load(dnaSampleWithSequenceUuid);
         Taxon taxon = (Taxon) taxonService.load(taxonUuid);
-
 
         assertNotNull(derivedUnit1);
         assertNotNull(derivedUnit2);
@@ -1203,9 +1188,8 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
        // assertTrue(findByAccessionNumber.get(0).get.equals(dnaSampleWithSequence));
     }
 
-
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest-testAllKindsOfSpecimenAssociations.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest-testAllKindsOfSpecimenAssociations.xml")
     public void testListUuidAndTitleCacheByAssociatedTaxon() {
 
         UUID taxonNodeUuid = UUID.fromString("6b8b6ff9-66e4-4496-8e5a-7d03bdf9a076");
@@ -1260,7 +1244,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         assertTrue(uuidList.contains(synonmTypeDesignationUuid));
         assertFalse(uuidList.contains(tissueUuidNoAssociationUuid));
         assertFalse(uuidList.contains(derivedUnitDeterminationOrphanNameUuid));
-        assertEquals("Wrong number of associated specimens", 6, specimens.size());
+        assertEquals(6, specimens.size(), "Wrong number of associated specimens");
     }
 
     /**
@@ -1269,7 +1253,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
      * or individuals associations. It will also consider synonym relationships.
      */
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest-testAllKindsOfSpecimenAssociations.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest-testAllKindsOfSpecimenAssociations.xml")
     public void testAllKindsOfSpecimenAssociations() {
 
         /**
@@ -1359,7 +1343,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         assertTrue(specimens.contains(fossilTypeDesignation));
         assertFalse(specimens.contains(tissueUuidNoAssociation));
         assertFalse(specimens.contains(derivedUnitDeterminationOrphanName));
-        assertEquals("Wrong number of associated specimens", 6, specimens.size());
+        assertEquals(6, specimens.size(), "Wrong number of associated specimens");
 
         /*
          * search for taxon name
@@ -1377,7 +1361,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         assertTrue(!specimens.contains(fossilTypeDesignation));
         assertTrue(!specimens.contains(tissueUuidNoAssociation));
         assertTrue(!specimens.contains(derivedUnitDeterminationOrphanName));
-        assertEquals("Wrong number of associated specimens", 2, specimens.size());
+        assertEquals(2, specimens.size(), "Wrong number of associated specimens");
 
         /*
          * search for synonym name
@@ -1395,7 +1379,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         assertTrue(!specimens.contains(fossilTypeDesignation));
         assertTrue(!specimens.contains(tissueUuidNoAssociation));
         assertTrue(!specimens.contains(derivedUnitDeterminationOrphanName));
-        assertEquals("Wrong number of associated specimens", 1, specimens.size());
+        assertEquals(1, specimens.size(), "Wrong number of associated specimens");
 
         /*
          * search for orphan name
@@ -1413,7 +1397,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
         assertTrue(!specimens.contains(fossilTypeDesignation));
         assertTrue(!specimens.contains(tissueUuidNoAssociation));
         assertTrue(specimens.contains(derivedUnitDeterminationOrphanName));
-        assertEquals("Wrong number of associated specimens", 1, specimens.size());
+        assertEquals(1, specimens.size(), "Wrong number of associated specimens");
 
 //        //DERIVATIVES
 //        //determination: taxon
@@ -1500,7 +1484,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
 //        taxonName.addTypeDesignation(specimenTypeDesignation, false);
 //
 //        classificationService.save(classification);
-//        taxonService.saveOrUpdate(taxon);
+//        taxonService.save(taxon);
 //        taxonNodeService.save(taxonNode);
 //
 //        commitAndStartNewTransaction(null);
@@ -1533,7 +1517,7 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @DataSet(loadStrategy = CleanSweepInsertLoadStrategy.class, value = "OccurrenceServiceTest.testDnaSampleDesignation.xml")
+    @CdmDataSet(cleanSweep = true, value = "OccurrenceServiceTest.testDnaSampleDesignation.xml")
     public void testDnaSampleDesignation(){
         IdentifierType sampleDesignationTermType = (IdentifierType) termService.load(IdentifierType.uuidSampleDesignation);
 
@@ -1546,7 +1530,6 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
 
         //change identifier, save and reload
         identifier.setIdentifier("WB10");
-        occurrenceService.saveOrUpdate(dnaSample);
         SpecimenOrObservationBase<?> dnaSampleReloaded = occurrenceService.load(dnaSampleUuid);
         assertEquals(1, dnaSample.getIdentifiers().size());
         Identifier identifierReloaded = dnaSample.getIdentifiers().iterator().next();
@@ -1686,10 +1669,6 @@ public class OccurrenceServiceTest extends CdmTransactionalIntegrationTest {
       SpecimenTypeDesignation specimenTypeDesignation = SpecimenTypeDesignation.NewInstance();
       specimenTypeDesignation.setTypeSpecimen(fossilTypeDesignation);
       taxonName.addTypeDesignation(specimenTypeDesignation, false);
-
-      classificationService.saveOrUpdate(classification);
-      taxonService.saveOrUpdate(taxon);
-      taxonNodeService.saveOrUpdate(taxonNode);
 
       commitAndStartNewTransaction(null);
 

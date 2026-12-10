@@ -12,12 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-
 import org.springframework.stereotype.Repository;
 
 import eu.etaxonomy.cdm.model.common.Annotation;
@@ -26,6 +20,11 @@ import eu.etaxonomy.cdm.model.common.MarkerType;
 import eu.etaxonomy.cdm.model.permission.User;
 import eu.etaxonomy.cdm.persistence.dao.common.IMarkerDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 @Repository
 public class MarkerDaoImpl extends VersionableDaoBase<Marker> implements IMarkerDao {
@@ -75,7 +74,7 @@ public class MarkerDaoImpl extends VersionableDaoBase<Marker> implements IMarker
             cq.where(cb.and(predicates.toArray(new Predicate[0])));
         }
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
 	}
 
 	public List<Marker> list(User creator, MarkerType markerType, Integer pageSize, Integer pageNumber, List<OrderHint> orderHints,	List<String> propertyPaths) {
@@ -103,7 +102,7 @@ public class MarkerDaoImpl extends VersionableDaoBase<Marker> implements IMarker
         cq.orderBy(ordersFrom(cb, root, orderHints));
 
         List<Marker> results = addPageSizeAndNumber(
-                 getSession().createQuery(cq), pageSize, pageNumber)
+                 getSession().createSelectionQuery(cq), pageSize, pageNumber)
                 .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return results;

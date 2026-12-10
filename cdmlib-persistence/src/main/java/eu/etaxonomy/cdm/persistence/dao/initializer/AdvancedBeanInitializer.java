@@ -17,7 +17,6 @@ import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,13 +28,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Hibernate;
 import org.hibernate.HibernateException;
-import org.hibernate.collection.internal.AbstractPersistentCollection;
-import org.hibernate.collection.internal.PersistentMap;
+import org.hibernate.collection.spi.AbstractPersistentCollection;
+import org.hibernate.collection.spi.PersistentMap;
 import org.hibernate.envers.internal.entities.mapper.relation.lazy.proxy.CollectionProxy;
 import org.hibernate.envers.internal.entities.mapper.relation.lazy.proxy.MapProxy;
 import org.hibernate.envers.internal.entities.mapper.relation.lazy.proxy.SortedMapProxy;
 import org.hibernate.proxy.HibernateProxy;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
@@ -88,14 +87,8 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
         rootPath.addBeans(beanList);
         initializeNodeRecursive(rootPath);
 
-        //old - keep for safety (this may help to initialize those beans that are not yet correctly initialized by the AdvancedBeanInitializer
-        if(logger.isTraceEnabled()){logger.trace("Start old initalizer ... ");};
-        for (Object bean :beanList){
-            Collections.sort(propertyPaths);
-            for(String propPath : propertyPaths){
-//		            initializePropertyPath(bean, propPath);
-            }
-        }
+        // formerly a fallback loop called initializePropertyPath here; left disabled
+        // because AdvancedBeanInitializer covers the cases (and must not sort immutable List.of paths)
 
         if(logger.isDebugEnabled()){ logger.debug("   Completed initialization of beanlist "); }
         return beanList;
@@ -137,12 +130,20 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
             //new
             for (Object bean : parentBeans.get(clazz)){
 
+                // Collections/Maps can appear as parent beans for nested wildcards such as
+                // "terms.includes.$" (VocabularyController TERM_INIT_STRATEGY).
                 if(Collection.class.isAssignableFrom(bean.getClass())){
-//				        old: initializeAllEntries((Collection<?>)bean, true, initToMany);  //TODO is this a possible case at all??
-                    throw new RuntimeException("Collection no longer expected in 'initializeNodeWildcard()'. Therefore an exception is thrown.");
+                    for (Object entry : (Collection<?>) bean) {
+                        if (entry != null) {
+                            prepareBeanWildcardForBulkLoad(node, entry);
+                        }
+                    }
                 } else if(Map.class.isAssignableFrom(bean.getClass())) {
-//				        old: initializeAllEntries(((Map<?,?>)bean).values(), true, initToMany);  ////TODO is this a possible case at all??
-                    throw new RuntimeException("Map no longer expected in 'initializeNodeWildcard()'. Therefore an exception is thrown.");
+                    for (Object entry : ((Map<?,?>) bean).values()) {
+                        if (entry != null) {
+                            prepareBeanWildcardForBulkLoad(node, entry);
+                        }
+                    }
                 } else{
                     prepareBeanWildcardForBulkLoad(node, bean);
                 }
@@ -313,7 +314,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
         if (propertyValue instanceof AbstractPersistentCollection ){
             //collections
             if (!node.hasWildcardToManySibling()){  //if wildcard sibling exists the lazies are already prepared there
-                AbstractPersistentCollection collection = (AbstractPersistentCollection)propertyValue;
+                AbstractPersistentCollection<?> collection = (AbstractPersistentCollection<?>)propertyValue;
                 if (collection.wasInitialized()){
                     storeInitializedCollection(collection, node, param);
                 }else{
@@ -339,13 +340,13 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
                 //we initialize each collection immediately here by calling size()
                 collection.size();  //initialize
                 storeInitializedEnversCollection(collection, node, param);
-            }
+            }        
         }else{
             //singles
             if (!node.hasWildcardToOneSibling()){  //if wildcard exists the lazies are already prepared there
                 if (! Hibernate.isInitialized(propertyValue)){
                     if (propertyValue instanceof HibernateProxy){
-                        Serializable id = ((HibernateProxy)propertyValue).getHibernateLazyInitializer().getIdentifier();
+                        Serializable id = (Serializable) ((HibernateProxy)propertyValue).getHibernateLazyInitializer().getIdentifier();
                         Class<?> persistedClass = ((HibernateProxy)propertyValue).getHibernateLazyInitializer().getPersistentClass();
                         if (sibling != null){
                             sibling.putLazyBean(persistedClass, id);
@@ -382,7 +383,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
         }
     }
 
-	private void storeInitializedCollection(AbstractPersistentCollection persistedCollection,
+	private void storeInitializedCollection(AbstractPersistentCollection<?> persistedCollection,
 			BeanInitNode node, String param) {
 
 	    Collection<?> collection;
@@ -452,7 +453,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
                 AutoInit autoInit = addAutoinitFetchLoading(clazz, "c");
                 hql = String.format(hql, clazz.getSimpleName(), autoInit.leftJoinFetch);
                 if (logger.isTraceEnabled()){logger.trace(hql);}
-                Query<Object> query = genericDao.getHqlQuery(hql);
+                SelectionQuery<Object> query = genericDao.getHqlQuery(hql, Object.class);
                 query.setParameterList("idSet", idSet);
                 List<Object> list = query.list();
 
@@ -506,7 +507,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
                                 collectionEntitiyType = actualTypeArguments[0];
                             }
                             if(collectionEntitiyType instanceof TypeVariable) {
-                                collectionEntitiyType = ((TypeVariable)collectionEntitiyType).getBounds()[0];
+                                collectionEntitiyType = ((TypeVariable<?>)collectionEntitiyType).getBounds()[0];
                             }
 					    }
 					}
@@ -527,7 +528,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
 
 					try {
 						if (logger.isTraceEnabled()){logger.trace(hql);}
-						Query query = genericDao.getHqlQuery(hql);
+						SelectionQuery query = genericDao.getHqlQuery(hql, Object.class);
 						query.setParameterList("idSet", idSet);
 						list = query.list();
 						if (logger.isTraceEnabled()){logger.trace("size of retrieved list is " + list.size());}
@@ -549,7 +550,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
 							    logger.trace("Collection is null");
 							}else {
 							    if(propValue instanceof PersistentMap) {
-							        propValue = ((PersistentMap)propValue).values();
+							        propValue = ((PersistentMap<?,?>)propValue).values();
 							    }
 							    for(Object newBean : (Collection<Object>)propValue ) {
 							        if(newBean instanceof HibernateProxy){
@@ -571,7 +572,7 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
 				}
 			}
 		}
-		for (AbstractPersistentCollection collection : node.getUninitializedCollections()){
+		for (AbstractPersistentCollection<?> collection : node.getUninitializedCollections()){
 			if (! collection.wasInitialized()){  //should not happen anymore
 				collection.forceInitialization();
 				if (logger.isTraceEnabled()){logger.trace("forceInitialization of collection " + collection);}
@@ -645,13 +646,6 @@ public class AdvancedBeanInitializer<CDM extends CdmBase> extends HibernateBeanI
         }
     }
 
-    /**
-     * @param node
-     * @param property
-     * @param index
-     * @param bean
-     * @param unwrappedPropertyBean
-     */
     private void initializeNodeSinglePropertyOld(BeanInitNode node, String property,
             Integer index, Object bean, Object unwrappedPropertyBean) {
         Collection<?> collection = null;

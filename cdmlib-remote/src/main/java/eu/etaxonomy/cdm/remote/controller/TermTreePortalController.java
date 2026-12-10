@@ -14,10 +14,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-import javax.persistence.EntityNotFoundException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Controller;
@@ -26,15 +22,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import eu.etaxonomy.cdm.model.term.TermTree;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author a.kohlbecker
  * @since Jun 24, 2013
  */
 @Controller
-@Api("portal_termTree")
+@Tag(name = "portal_termTree")
 @RequestMapping(value = {"/portal/termTree/{uuid}"})
 public class TermTreePortalController extends TermTreeController {
 
@@ -45,7 +43,8 @@ public class TermTreePortalController extends TermTreeController {
                     "representations",
                     "terms.$",
                     "terms.includes.$",
-                    "includes"
+                    "includes.$",
+                    "root.$"
             });
 
     private List<String> termTreeNodeInitStrategy = null;
@@ -54,7 +53,9 @@ public class TermTreePortalController extends TermTreeController {
         setInitializationStrategy(TERMTREE_INIT_STRATEGY);
 
         termTreeNodeInitStrategy = new ArrayList<>(2);
-        termTreeNodeInitStrategy.add("term");
+        termTreeNodeInitStrategy.add("terms.$");
+        termTreeNodeInitStrategy.add("graph.termRelations.$");
+        termTreeNodeInitStrategy.add("graph.termRelations.term.$");
     }
 
     @Override

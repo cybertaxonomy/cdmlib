@@ -12,8 +12,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-import javax.servlet.http.HttpServletResponse;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.WebDataBinder;
@@ -29,8 +27,8 @@ import com.ibm.lsid.server.LSIDServerException;
 import eu.etaxonomy.cdm.api.service.lsid.LSIDDataService;
 import eu.etaxonomy.cdm.model.common.LSID;
 import eu.etaxonomy.cdm.remote.editor.LSIDPropertyEditor;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Controller which accepts requests for the data representation of an object
@@ -43,8 +41,7 @@ import io.swagger.annotations.Api;
  * @see com.ibm.lsid.server.servlet.DataServlet
  */
 @Controller
-@Api(value="lsid_authority_data",
-description="Controller which accepts incoming requests to the LSIDDataService.")
+@Tag(name = "lsid_authority_data", description = "Controller which accepts incoming requests to the LSIDDataService.")
 public class DataController {
 
     private LSIDDataService lsidDataService;

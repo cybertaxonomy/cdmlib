@@ -140,8 +140,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param refMods: the reference extracted from the MODS
      * @param sourceName: the URI of the document
      */
-    @SuppressWarnings({ "rawtypes", "unused" })
-
+    @SuppressWarnings({"unused"})
     protected void extractTreatment(Node treatmentnode, Reference refMods, URI sourceName) {        logger.info("extractTreatment");
         List<TaxonName> namesToSave = new ArrayList<>();
         NodeList children = treatmentnode.getChildNodes();
@@ -161,8 +160,8 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         }
         //        logger.info("saveUpdateNames");
         if (maxRankRespected){
-            importer.getNameService().saveOrUpdate(namesToSave);
-            importer.getClassificationService().saveOrUpdate(classification);
+            importer.getNameService().save(namesToSave);  //TODO test if save is really correct here (#11083)
+            importer.getClassificationService().save(classification);
             //logger.info("saveUpdateNames-ok");
         }
 
@@ -305,8 +304,8 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      */
     private void buildFeatureTree() {
         logger.info("buildFeatureTree");
-        TermTree<?> proibiospheretree = importer.getTermTreeService().find(proIbioTreeUUID);
-        if (proibiospheretree == null){
+        TermTree<?> proiBiosphereTree = importer.getTermTreeService().find(proIbioTreeUUID);
+        if (proiBiosphereTree == null){
             List<TermTree> trees = importer.getTermTreeService().list(TermTree.class, null, null, null, null);
             if (trees.size()==1) {
                 TermTree<Feature> ft = trees.get(0);
@@ -319,11 +318,11 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     }
                 }
             }
-            proibiospheretree = TermTree.NewFeatureInstance();
-            proibiospheretree.setUuid(proIbioTreeUUID);
+            proiBiosphereTree = TermTree.NewFeatureInstance();
+            proiBiosphereTree.setUuid(proIbioTreeUUID);
         }
 
-        TermNode root2 = proibiospheretree.getRoot();
+        TermNode root2 = proiBiosphereTree.getRoot();
         if (root2 != null){
             int nbChildren = root2.getChildCount()-1;
             while (nbChildren>-1){
@@ -337,7 +336,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         for (Feature feature:featuresMap.values()) {
             root2.addChild(feature);
         }
-        importer.getTermTreeService().saveOrUpdate(proibiospheretree);
+        importer.getTermTreeService().save(proiBiosphereTree);
 
     }
 
@@ -411,8 +410,8 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 }
             }
         }
-        importer.getPolytomousKeyNodeService().saveOrUpdate(polyNodes);
-        importer.getPolytomousKeyService().saveOrUpdate(poly);
+        importer.getPolytomousKeyNodeService().save(polyNodes);
+        importer.getPolytomousKeyService().save(poly);
     }
 */
 
@@ -425,7 +424,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      *
      * @return Taxon object built
      */
-    @SuppressWarnings({ "rawtypes", "unused" })
+    @SuppressWarnings({"unused" })
     private TaxonName getTaxonNameFromXML(Node taxons, List<TaxonName> nametosave, Reference refMods, boolean isSynonym) {
         //        logger.info("getTaxonFromXML");
         //        logger.info("acceptedTaxon: "+acceptedTaxon);
@@ -470,7 +469,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         if (cl != null){
             classification = cl;
         }else{
-            importer.getClassificationService().saveOrUpdate(classification);
+            importer.getClassificationService().save(classification);
             classification = importer.getClassificationService().find(classification.getUuid());
         }
     }
@@ -544,7 +543,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param defaultTaxon: the current defaultTaxon, only used if there is no accepted name
      * @param refMods: the current reference extracted from the MODS
      */
-    @SuppressWarnings("rawtypes")
     private void extractDistribution(Node distribution, Taxon acceptedTaxon, Taxon defaultTaxon, List<TaxonName> nametosave, Reference refMods) {
         logger.info("extractDistribution");
         //        logger.info("acceptedTaxon: "+acceptedTaxon);
@@ -610,19 +608,12 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 if (descriptionsFulltext.keySet().contains(k) || specimenOrObservations.keySet().contains(k)){
                     acceptedTaxon.addDescription(td);
                     sourceHandler.addAndSaveSource(refMods, td, null);
-                    importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+                    importer.getTaxonService().save(acceptedTaxon);
                 }
             }
         }
     }
 
-    /**
-     * @param refMods
-     * @param descriptionsFulltext
-     * @param td
-     * @param currentFeature
-     * @param k
-     */
     private void handleTextData(Reference refMods, Map<Integer, String> descriptionsFulltext, TaxonDescription td,
             Feature currentFeature, int k) {
         //logger.info("handleTextData");
@@ -652,7 +643,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
 
         taxonDescription.addElement(indAssociation);
         sourceHandler.addAndSaveSource(refMods, taxonDescription,null);
-        importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+        importer.getTaxonService().save(acceptedTaxon);
         //removed for #10669 - not checked if this could create any issues
         //td.setDescribedSpecimenOrObservation(soo.getDerivedUnitBase());
     }
@@ -705,7 +696,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param i
      * @param paragraph
      */
-    @SuppressWarnings("rawtypes")
     private void extractInLine(List<TaxonName> nametosave, Reference refMods, Map<Integer, String> descriptionsFulltext,
             int i, Node paragraph) {
         //logger.info("extractInLine");
@@ -739,7 +729,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param acceptedTaxon: the current accepted Taxon
      * @param refMods: the current reference extracted from the MODS
      */
-    @SuppressWarnings("rawtypes")
     private void extractMaterials(Node materials, Taxon acceptedTaxon, Reference refMods,List<TaxonName> nametosave) {
         logger.info("EXTRACTMATERIALS");
         //        logger.info("acceptedTaxon: "+acceptedTaxon);
@@ -830,8 +819,8 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                         //                            taxonDescription.addSource(OriginalSourceType.Import,null,null,refMods,null);
                         //                        }*/
                         //
-                        //                        importer.getDescriptionService().saveOrUpdate(taxonDescription);
-                        importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+                        //                        importer.getDescriptionService().save(taxonDescription);
+                        importer.getTaxonService().save(acceptedTaxon);
 
                         rawAssociation="";
                     }
@@ -878,7 +867,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
 
         taxonDescription.addElement(indAssociation);
         sourceHandler.addAndSaveSource(refMods, taxonDescription,null);
-        importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+        importer.getTaxonService().save(acceptedTaxon);
     }
 
 
@@ -920,7 +909,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
 
         taxonDescription.addElement(indAssociation);
         sourceHandler.addAndSaveSource(refMods, taxonDescription,null);
-        importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+        importer.getTaxonService().save(acceptedTaxon);
 
         return derivedUnitBase.getTitleCache();
 
@@ -1021,7 +1010,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             text.add(table);
         }
 
-        if (text !=null && !text.isEmpty()) {
+        if (!text.isEmpty()) {
             return StringUtils.join(text," ");
         } else {
             return "";
@@ -1133,7 +1122,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             }
         }
 
-        if (blabla !=null && !blabla.isEmpty()) {
+        if (!blabla.isEmpty()) {
             String blaStr = StringUtils.join(blabla," ").trim();
             if (! stringIsEmpty(blaStr)) {
                 setParticularDescription(blaStr,acceptedTaxon,defaultTaxon, refMods,currentFeature);
@@ -1198,7 +1187,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param featureName
      * @return
      */
-    @SuppressWarnings("rawtypes")
     private Feature getFeatureObjectFromString(String featureName) {
         logger.info("getFeatureObjectFromString");
         List<Feature> features = importer.getTermService().list(Feature.class, null,null,null,null);
@@ -1218,7 +1206,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             if(featureName.equalsIgnoreCase(notMarkedUp)){
                 currentFeature.setUuid(NotMarkedUpUUID);
             }
-            importer.getTermService().saveOrUpdate(currentFeature);
+            importer.getTermService().save(currentFeature);
         }
         return currentFeature;
     }
@@ -1234,7 +1222,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param fullContent :the parsed XML content
      * @return a list of description (text)
      */
-    @SuppressWarnings({ "unused", "rawtypes" })
+    @SuppressWarnings({ "unused"})
     private List<String> parseParagraph(List<TaxonName> namesToSave, Taxon acceptedTaxon, Reference refMods, Node paragraph, Feature feature){
         logger.info("parseParagraph "+feature.toString());
         List<String> fullDescription=  new ArrayList<String>();
@@ -1341,7 +1329,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param refMods: the current reference extracted from the MODS
      * @param feature: the feature to link the data with
      */
-    @SuppressWarnings("rawtypes")
     private void extractFeature(Node description, Taxon acceptedTaxon, Taxon defaultTaxon, List<TaxonName> namesToSave, Reference refMods, Feature feature){
         logger.info("EXTRACT FEATURE "+feature.toString());
         acceptedTaxon = CdmBase.deproxy(acceptedTaxon, Taxon.class);
@@ -1384,7 +1371,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             acceptedTaxon.addDescription(td);
 
             sourceHandler.addAndSaveSource(refMods, td, null);
-            importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+            importer.getTaxonService().save(acceptedTaxon);
         }
 
         if(! descr.isEmpty() && (acceptedTaxon == null) && (defaultTaxon != null)){
@@ -1393,7 +1380,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 if (tmp!=null) {
                     defaultTaxon=CdmBase.deproxy(tmp,Taxon.class);
                 }else{
-                    importer.getTaxonService().saveOrUpdate(defaultTaxon);
+                    importer.getTaxonService().save(defaultTaxon);
                 }
             }catch(Exception e){
                 logger.debug("TAXON EXISTS"+defaultTaxon);
@@ -1403,7 +1390,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             defaultTaxon.addDescription(td);
             td.addElement(textData);
             sourceHandler.addAndSaveSource(refMods, td, null);
-            importer.getTaxonService().saveOrUpdate(defaultTaxon);
+            importer.getTaxonService().save(defaultTaxon);
         }
     }
 
@@ -1448,7 +1435,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             acceptedTaxon.addDescription(td);
 
             sourceHandler.addAndSaveSource(refMods, td, currentRef);
-            importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+            importer.getTaxonService().save(acceptedTaxon);
         }
 
         if(! descr.isEmpty() && (acceptedTaxon == null) && (defaultTaxon != null)){
@@ -1457,7 +1444,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 if (tmp!=null) {
                     defaultTaxon=CdmBase.deproxy(tmp,Taxon.class);
                 }else{
-                    importer.getTaxonService().saveOrUpdate(defaultTaxon);
+                    importer.getTaxonService().save(defaultTaxon);
                 }
             }catch(Exception e){
                 logger.debug("TAXON EXISTS"+defaultTaxon);
@@ -1467,7 +1454,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             defaultTaxon.addDescription(td);
             td.addElement(textData);
             sourceHandler.addAndSaveSource(currentRef, td,currentRef);
-            importer.getTaxonService().saveOrUpdate(defaultTaxon);
+            importer.getTaxonService().save(defaultTaxon);
         }
     }
 
@@ -1479,7 +1466,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param acceptedTaxon: the current acceptedTaxon
      * @param refMods: the current reference extracted from the MODS
      */
-    @SuppressWarnings({ "rawtypes" })
     private void extractSynonyms(Node synonymsNode, Taxon acceptedTaxon,Reference refMods, String followingText) {
         logger.info("extractSynonyms");
         //System.out.println("extractSynonyms for: "+acceptedTaxon);
@@ -1569,7 +1555,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 acceptedTaxon.addSynonym(synonym, SynonymType.SYNONYM_OF);
             }
         }
-        importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+        importer.getTaxonService().save(acceptedTaxon);
     }
 
 
@@ -1597,7 +1583,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @return the acceptedTaxon (why?)
      * handle cases where the bibref are inside <p> and outside
      */
-    @SuppressWarnings({ "rawtypes" })
     private Taxon extractReferences(Node refgroup, List<TaxonName> nametosave, Taxon acceptedTaxon, Reference refMods) {
         logger.info("extractReferences");
         acceptedTaxon = CdmBase.deproxy(acceptedTaxon, Taxon.class);
@@ -1641,7 +1626,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 }
             }
         }
-        //        importer.getClassificationService().saveOrUpdate(classification);
         return acceptedTaxon;
 
     }
@@ -1667,8 +1651,8 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             currentFeature.setUuid(NotMarkedUpUUID);
             //TODO use userDefined Feature Vocabulary
             Feature.DISTRIBUTION().getVocabulary().addTerm(currentFeature);
-//            importer.getTermService().saveOrUpdate(currentFeature);
-            importer.getVocabularyService().saveOrUpdate(currentFeature.getVocabulary());
+//            importer.getTermService().save(currentFeature);
+            importer.getVocabularyService().save(currentFeature.getVocabulary());
         }
         return currentFeature;
     }
@@ -1677,7 +1661,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param references
      * handle cases where the bibref are inside <p> and outside
      */
-    @SuppressWarnings("rawtypes")
     private void extractReferenceRawText(NodeList references, INonViralName nameToBeFilled, Reference refMods,
             Taxon acceptedTaxon) {
         logger.info("extractReferenceRawText");
@@ -1798,7 +1781,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     //                            textData.addSource(null, null, refS, null);
                     //                            td.addElement(textData);
                     //                            td.addSource(refSource);
-                    //                            importer.getDescriptionService().saveOrUpdate(td);
+                    //                            importer.getDescriptionService().save(td);
 
 
                     if (!currentMyName.getIdentifier().isEmpty() && (currentMyName.getIdentifier().length()>2)){
@@ -1853,7 +1836,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     }
                 }
             }
-            importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+            importer.getTaxonService().save(acceptedTaxon);
         }
     }
 
@@ -1884,7 +1867,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         if(re == null){
             re = ReferenceFactory.newGeneric();
             re.setTitleCache(source, true);
-            importer.getReferenceService().saveOrUpdate(re);
+            importer.getReferenceService().save(re);
         }
         re=CdmBase.deproxy(re, Reference.class);
 
@@ -2005,7 +1988,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
      * @param refMods: the current reference extracted from the MODS
      * @return
      */
-    @SuppressWarnings({ "rawtypes" })
     private Taxon extractNomenclature(Node nomenclatureNode,  List<TaxonName> nametosave, Reference refMods) throws ClassCastException{
         refMods=CdmBase.deproxy(refMods, Reference.class);
 
@@ -2090,22 +2072,22 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     if (currentMyName.getRank().equals(Rank.UNKNOWN_RANK()) || currentMyName.getRank().isLower(state2.getConfig().getMaxRank()) || currentMyName.getRank().equals(state2.getConfig().getMaxRank())){
                         maxRankRespected=true;
 
-                        nameToBeFilled=currentMyName.getTaxonName();
+                        nameToBeFilled = currentMyName.getTaxonName();
 
                         //   acceptedTaxon = importer.getTaxonService().findBestMatchingTaxon(treatmentMainName);
-                        acceptedTaxon=currentMyName.getTaxon();
+                        acceptedTaxon = currentMyName.getTaxon();
                         //System.out.println("TreatmentName "+treatmentMainName+" - "+acceptedTaxon);
 
 
-                        boolean statusMatch=false;
-                        if(acceptedTaxon !=null ){
+                        boolean statusMatch = false;
+                        if(acceptedTaxon != null ){
                             acceptedTaxon = CdmBase.deproxy(acceptedTaxon, Taxon.class);
-                            statusMatch=compareStatus(acceptedTaxon, statusType);
+                            statusMatch = compareStatus(acceptedTaxon, statusType);
                             //System.out.println("statusMatch: "+statusMatch);
                         }
-                        if (acceptedTaxon ==null || (acceptedTaxon != null && !statusMatch)){
+                        if (acceptedTaxon == null || !statusMatch){
 
-                            nameToBeFilled=currentMyName.getTaxonName();
+                            nameToBeFilled = currentMyName.getTaxonName();
                             if (nameToBeFilled != null){
                                 if (!originalTreatmentName.isEmpty()) {
                                     TaxonNameDescription td = TaxonNameDescription.NewInstance();
@@ -2143,7 +2125,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                                 }
 
 
-                                importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+                                importer.getTaxonService().save(acceptedTaxon);
                                 acceptedTaxon = CdmBase.deproxy(acceptedTaxon, Taxon.class);
                             }
 
@@ -2161,7 +2143,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                                 //logger.info("SET SECUNDUM "+configState.getConfig().getSecundum());
                                 //System.out.println("SET SECUNDUM "+configState.getConfig().getSecundum());
                             }
-                            importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+                            importer.getTaxonService().save(acceptedTaxon);
 
                             if (!sourcelinked){
                                 sourceHandler.addSource(refMods, acceptedTaxon);
@@ -2172,7 +2154,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                                     //FIXME are these identifiers really related to taxa, not names? Exiting LSIDs come from Zoobank, urn:lsid:biosci.ohio-state.edu:osuc_concepts:134826 (Ants)
                                 	setLSID(currentMyName.getIdentifier(), acceptedTaxon);
                                 }
-                                importer.getTaxonService().saveOrUpdate(acceptedTaxon);
+                                importer.getTaxonService().save(acceptedTaxon);
                             }
                         }
                     }else{
@@ -2192,19 +2174,19 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             }else if (childName.equalsIgnoreCase("tax:ref_group") && maxRankRespected){
                 reloadClassification();
                 //extract the References within the document
-                extractReferences(childNode,nametosave,acceptedTaxon,refMods);
+                extractReferences(childNode, nametosave,acceptedTaxon, refMods);
             }else if (childName.equalsIgnoreCase("tax:bibref")){
             	logger.warn(childName + " still preliminary");
 
             	TaxonName currentName = currentMyName == null ? null : currentMyName.getTaxonName();
             	boolean handled = addFollowingTextToName (currentName, childNode.getTextContent() );
             	if (! handled){
-            		setParticularDescription(freetext.trim(), acceptedTaxon,acceptedTaxon, refMods, getNotMarkedUpFeatureObject());
+            		setParticularDescription(freetext.trim(), acceptedTaxon, acceptedTaxon, refMods, getNotMarkedUpFeatureObject());
             	}
             }else{
             	logger.warn(childName + " not yet handled");
             }
-            if(!stringIsEmpty(freetext.trim())) {;
+            if(!stringIsEmpty(freetext.trim())) {
                 if (! freetext.matches("\\d\\.?")){
                     TaxonName currentName = currentMyName == null ? null : currentMyName.getTaxonName();
                 	boolean handled = false;
@@ -2220,7 +2202,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             }
 
         }
-        //importer.getClassificationService().saveOrUpdate(classification);
+        //importer.getClassificationService().save(classification);
         return acceptedTaxon;
     }
 
@@ -2447,7 +2429,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         	if (this.state2.getConfig().isUseOldUnparsedSynonymExtraction()){
                 createUnparsedSynonym(rank, newName, atomisedMap, myname);
         	}else{
-        		createUnparsedSynonymNew(rank, newName, atomisedMap, myname, refMods);;
+        		createUnparsedSynonymNew(rank, newName, atomisedMap, myname, refMods);
         	}
         } else{
             //System.out.println("AUTOMATIC!");
@@ -2598,7 +2580,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
 
     }
 
-    private TaxonName parseWithExtension(INonViralNameParser parser, String atomisedNameStr, Rank rank, String followingText, HashMap<String, String> atomisedMap) {
+    private TaxonName parseWithExtension(INonViralNameParser<?> parser, String atomisedNameStr, Rank rank, String followingText, HashMap<String, String> atomisedMap) {
     	Object[] nameExtensionResult = getPossibleExtension(followingText, atomisedMap, nomenclaturalCode);
 
     	TaxonName name = (TaxonName)parser.parseFullName(atomisedNameStr, nomenclaturalCode, rank);
@@ -2809,14 +2791,13 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             if(rank.equals(Rank.SPECIES())){
                 try{
                     String author=null;
-                    if(author == null) {
-                        if(atomisedMap.get("dwc:species") != null) {
-                            String[] t = fullName.split(atomisedMap.get("dwc:species"));
-                            //                            System.out.println("NB ELEMENTS "+t.length +"fullName "+fullName+", "+atomisedMap.get("dwc:species"));
-                            author = fullName.split(atomisedMap.get("dwc:species"))[1].trim();
-                            //                            System.out.println("AUTEUR "+author);
-                        }
+                    if(atomisedMap.get("dwc:species") != null) {
+                        String[] t = fullName.split(atomisedMap.get("dwc:species"));
+                        //                            System.out.println("NB ELEMENTS "+t.length +"fullName "+fullName+", "+atomisedMap.get("dwc:species"));
+                        author = fullName.split(atomisedMap.get("dwc:species"))[1].trim();
+                        //                            System.out.println("AUTEUR "+author);
                     }
+
                     if(author != null){
                         fullName = fullName.substring(0, fullName.indexOf(author));
                         author=author.replaceAll(",","").trim();
@@ -3458,7 +3439,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 }
 
             }
-            if ((tmpTaxonBase == null || !foundIdentic) ||  (tmpTaxonBase != null && !statusMatch) ||  (tmpTaxonBase != null && !appendedMatch && !statusMatch)){
+            if ((tmpTaxonBase == null || !foundIdentic) ||  !statusMatch ||  !appendedMatch && !statusMatch){
 
             	INonViralName tnb;
             	if (identicName == null){
@@ -3494,7 +3475,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             if (author != null) {
                 if (!getIdentifier().isEmpty() && (getIdentifier().length()>2)){
                     setLSID(getIdentifier(), tmpTaxonBase);
-                    importer.getTaxonService().saveOrUpdate(tmpTaxonBase);
+                    importer.getTaxonService().save(tmpTaxonBase);
                     tmpTaxonBase = CdmBase.deproxy(tmpTaxonBase, TaxonBase.class);
                 }
             }
@@ -3560,7 +3541,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
 	                            logger.info("Found the same name but from another type (taxon/synonym)");
 	                            TaxonName existingTnb = getTaxon().getName();
                                 tmpTaxonBase = Synonym.NewInstance(existingTnb, refMods);
-                                importer.getTaxonService().saveOrUpdate(tmpTaxonBase);
+                                importer.getTaxonService().save(tmpTaxonBase);
                                 exist =true;
                             }
 	                    }else if (nodeNameReplaceable){
@@ -3653,7 +3634,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                                 } else {
                                     classification.addChildTaxon((Taxon)tmpTaxonBase, refMods, null);
                                 }
-                                importer.getClassificationService().saveOrUpdate(classification);
+                                importer.getClassificationService().save(classification);
                             }
                         }
                         //                        Set<TaxonNode> nodeList = classification.getAllNodes();
@@ -3662,22 +3643,22 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                         //                        }
                     }
                 }
-                importer.getClassificationService().saveOrUpdate(classification);
+                importer.getClassificationService().save(classification);
                  if(isSynonym) {
                     try{
-                        Synonym castTest=CdmBase.deproxy(tmpTaxonBase, Synonym.class);
+                        Synonym castTest = CdmBase.deproxy(tmpTaxonBase, Synonym.class);
                     }catch(Exception e){
                         TaxonName existingTnb = tmpTaxonBase.getName();
                         Synonym castTest = Synonym.NewInstance(existingTnb, refMods);
-                        importer.getTaxonService().saveOrUpdate(castTest);
+                        importer.getTaxonService().save(castTest);
                         tmpTaxonBase=CdmBase.deproxy(castTest, Synonym.class);
                     }
                 }
             }
             if(!isSynonym) {
-                taxon=CdmBase.deproxy(tmpTaxonBase, Taxon.class);
+                taxon = CdmBase.deproxy(tmpTaxonBase, Taxon.class);
             } else {
-                syno=CdmBase.deproxy(tmpTaxonBase, Synonym.class);
+                syno = CdmBase.deproxy(tmpTaxonBase, Synonym.class);
             }
 
         }
@@ -3752,7 +3733,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             if(hierarchy.containsKey(Rank.SUBGENUS())&& !state2.getConfig().getMaxRank().equals(Rank.SUBGENUS())){
                 higherTaxon=saveAndGetHigherTaxon(Rank.SUBGENUS(),higherTaxon);
             }
-            importer.getClassificationService().saveOrUpdate(classification);
+            importer.getClassificationService().save(classification);  //TODO test if save is really correct here (#11083)
             return higherTaxon;
         }
 
@@ -3841,7 +3822,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
          * @param string
          * @return
          */
-        @SuppressWarnings("rawtypes")
         public Taxon findOrCreateTaxon(String partialname,String fullname, Rank rank, Rank globalrank) {
             logger.info("findOrCreateTaxon");
             sourceUrlRef=CdmBase.deproxy(sourceUrlRef, Reference.class);
@@ -3944,7 +3924,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                 }
 
             }
-            if ((tmp == null || !foundIdentic) ||  (tmp != null && !statusMatch) ||  (tmp != null && !appendedMatch && !statusMatch)){
+            if ((tmp == null || !foundIdentic) || !statusMatch ||  (!appendedMatch && !statusMatch)){
 
                 INonViralName tnb = getNonViralNameAccNomenclature();
                 tnb.setRank(rank);
@@ -3974,7 +3954,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     if (getIdentifier() !=null && !getIdentifier().isEmpty()){
                         Taxon taxonLSID = getTaxonByLSID(getIdentifier());
                         if (taxonLSID !=null) {
-                            tmp=taxonLSID;
+                            tmp = taxonLSID;
                         }
                     }
                 }
@@ -4018,7 +3998,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     	TaxonXTreatmentExtractor.this.sourceHandler.addSource(refMods, tmp);
                     }
 
-                    importer.getClassificationService().saveOrUpdate(classification);
+                    importer.getClassificationService().save(classification);  //TODO test if save is really correct here (#11083)
                 }
 
             }
@@ -4027,7 +4007,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             if (rank.equals(globalrank) && author != null) {
                 if (!getIdentifier().isEmpty() && (getIdentifier().length()>2)){
                     setLSID(getIdentifier(), tmp);
-                    importer.getTaxonService().saveOrUpdate(tmp);
+                    importer.getTaxonService().save(tmp);  //TODO test if save is really correct here (#11083)
                     tmp = CdmBase.deproxy(tmp, Taxon.class);
                 }
             }
@@ -4396,11 +4376,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             return tmp;
         }
 
-        /**
-         * @param identifier2
-         * @return
-         */
-        @SuppressWarnings("rawtypes")
         private Taxon getTaxonByLSID(String identifier) {
             //logger.info("getTaxonByLSID");
             //            boolean lsidok=false;
@@ -4446,10 +4421,10 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
                     return CdmBase.deproxy(existing, Person.class);
                 }
             }
-            Person p = Person.NewInstance();
-            p.setTitleCache(author2,true);
-            importer.getAgentService().saveOrUpdate(p);
-            return CdmBase.deproxy(p, Person.class);
+            Person person = Person.NewInstance();
+            person.setTitleCache(author2,true);
+            importer.getAgentService().save(person);
+            return person;
         }
         /**
          * @param author the author to set
@@ -4562,7 +4537,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param family the family to set
          */
-        @SuppressWarnings("rawtypes")
         public void setFamily(Taxon family) {
             this.family = family;
             familyName = CdmBase.deproxy(family.getName());
@@ -4576,7 +4550,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param subfamily the subfamily to set
          */
-        @SuppressWarnings("rawtypes")
         public void setSubfamily(Taxon subfamily) {
             this.subfamily = subfamily;
             subfamilyName = CdmBase.deproxy(subfamily.getName());
@@ -4587,10 +4560,10 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         public Taxon getTribe() {
             return tribe;
         }
+
         /**
          * @param tribe the tribe to set
          */
-        @SuppressWarnings("rawtypes")
         public void setTribe(Taxon tribe) {
             this.tribe = tribe;
             tribeName = CdmBase.deproxy(tribe.getName());
@@ -4604,7 +4577,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param subtribe the subtribe to set
          */
-        @SuppressWarnings("rawtypes")
         public void setSubtribe(Taxon subtribe) {
             this.subtribe = subtribe;
             subtribeName =CdmBase.deproxy(subtribe.getName());
@@ -4618,7 +4590,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param genus the genus to set
          */
-        @SuppressWarnings("rawtypes")
         public void setGenus(Taxon genus) {
             if (genus != null){
 	        	this.genus = genus;
@@ -4634,7 +4605,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param subgenus the subgenus to set
          */
-        @SuppressWarnings("rawtypes")
         public void setSubgenus(Taxon subgenus) {
             this.subgenus = subgenus;
             subgenusName = CdmBase.deproxy(subgenus.getName());
@@ -4663,21 +4633,12 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         /**
          * @param subspecies the subspecies to set
          */
-        @SuppressWarnings("rawtypes")
         public void setSubspecies(Taxon subspecies) {
             this.subspecies = subspecies;
             subspeciesName = CdmBase.deproxy(subspecies.getName());
-
         }
-
-
-
     }
 
-
-    /**
-     * @param status
-     */
     private void addProblematicStatusToFile(String status) {
         try{
             FileWriter fstream = new FileWriter(TaxonXImport.LOG_FOLDER + "StatusUnknown_"+classification.getTitleCache()+".txt",true);
@@ -5437,12 +5398,7 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
             System.err.println("Error: " + e.getMessage());
         }
     }
-    /**
-     * @param name
-     * @param author
-     * @param nomenclaturalCode2
-     * @param rank
-     */
+
     private void addProblemNameToFile(String name, String author, NomenclaturalCode nomenclaturalCode2, Rank rank) {
         try{
             FileWriter fstream = new FileWriter(TaxonXImport.LOG_FOLDER + "NameNotParsed.txt",true);
@@ -5455,13 +5411,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         }
     }
 
-
-    /**
-     * @param tnb
-     * @param bestMatchingTaxon
-     * @param insertAsExisting
-     * @param refMods
-     */
     private void logDecision(INonViralName tnb, Taxon bestMatchingTaxon, boolean insertAsExisting, Reference refMods) {
         try{
             FileWriter fstream = new FileWriter(TaxonXImport.LOG_FOLDER + "Decisions_"+classification.toString()+".txt", true);
@@ -5474,8 +5423,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         }
     }
 
-
-    @SuppressWarnings("unused")
     private String replaceNull(Object in){
         if (in == null) {
             return "";
@@ -5486,11 +5433,6 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         return in.toString();
     }
 
-    /**
-     * @param fullName
-     * @param nomenclaturalCode2
-     * @param rank
-     */
     private void addProblemNameToFile(String type, String name, NomenclaturalCode nomenclaturalCode2, Rank rank, String problems) {
         try{
             FileWriter fstream = new FileWriter(TaxonXImport.LOG_FOLDER + "NameNotParsed_"+classification.getTitleCache()+".txt",true);
@@ -5501,10 +5443,5 @@ public class TaxonXTreatmentExtractor extends TaxonXExtractor{
         }catch (Exception e){//Catch exception if any
             System.err.println("Error: " + e.getMessage());
         }
-
     }
-
 }
-
-
-

@@ -8,8 +8,9 @@
 */
 package eu.etaxonomy.cdm.io.sdd.in;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -18,11 +19,10 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.sql.SQLException;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.service.IClassificationService;
 import eu.etaxonomy.cdm.api.service.INameService;
@@ -39,35 +39,35 @@ import eu.etaxonomy.cdm.io.sdd.out.SDDExportConfigurator;
 import eu.etaxonomy.cdm.io.sdd.out.SDDExportState;
 import eu.etaxonomy.cdm.model.taxon.Classification;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrationTest;
 
 /**
  * @author l.morris
  * @since 14 Nov 2012
  */
-public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
+public class SDDImportExportTest extends CdmIoTransactionalSpringIntegrationTest {
 
-    @SpringBeanByType
-    SDDImport sddImport;
+    @Autowired
+    private SDDImport sddImport;
 
     private SDDImportConfigurator importConfigurator;
 
-    @SpringBeanByType
-    SDDCdmExporter sddCdmExporter;
+    @Autowired
+    private SDDCdmExporter sddCdmExporter;
 
-    @SpringBeanByType
-    INameService nameService;
+    @Autowired
+    private INameService nameService;
 
-    @SpringBeanByType
-    ITaxonService taxonService;
+    @Autowired
+    private ITaxonService taxonService;
 
-    @SpringBeanByType
-    IClassificationService classificationService;
+    @Autowired
+    private IClassificationService classificationService;
 
     private IExportConfigurator exportConfigurator;
 
-    @Before
-    @Ignore
+    @BeforeEach
+    @Disabled
     //calling before testInit testDoInvoke. db stuff into devlopeACustomDatabase
     //setDefaultRollback
     public void setUp() throws URISyntaxException, MalformedURLException {
@@ -84,7 +84,7 @@ public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
 
         // URI.create("file:///C:/localCopy/Data/xper/Cichorieae-DA2.sdd.xml");
 
-        Assert.assertNotNull(url);
+        assertNotNull(url);
 
         ICdmDataSource loadedDataSource = null;
 
@@ -98,11 +98,11 @@ public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void testDoInvoke() {
 
-        assertNotNull("sddImport should not be null", sddImport);
-        assertNotNull("sddCdmExporter should not be null", sddCdmExporter);
+        assertNotNull(sddImport, "sddImport should not be null");
+        assertNotNull(sddCdmExporter, "sddCdmExporter should not be null");
 
         setDefaultRollback(false);
 
@@ -119,7 +119,7 @@ public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
 
         //sddCdmExporter.doInvoke(null);
         sddCdmExporter.doInvoke(new SDDExportState((SDDExportConfigurator) exportConfigurator));
-        assertEquals("Number of TaxonNames should be 1", 1, nameService.count(null));
+        assertEquals(1, nameService.count(null), "Number of TaxonNames should be 1");
     }
 
     private ICdmDataSource customDataSource() {
@@ -134,7 +134,7 @@ public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
         try {
             connectionAvailable = dataSource.testConnection();
             logger.debug("Is connection avaiable " + connectionAvailable);
-            Assert.assertTrue("Testdatabase is not available", connectionAvailable);
+            assertTrue(connectionAvailable, "Testdatabase is not available");
 
         } catch (ClassNotFoundException e1) {
             e1.printStackTrace();
@@ -148,7 +148,7 @@ public class SDDImportExportTest extends CdmTransactionalIntegrationTest {
 //			CdmApplicationController.NewInstance(loadedDataSource, DbSchemaValidation.CREATE);
 //            NomenclaturalCode loadedCode = loadedDataSource.getNomenclaturalCode();
 //
-//            Assert.assertEquals(NomenclaturalCode.ICNAFP, loadedCode);
+//            assertEquals(NomenclaturalCode.ICNAFP, loadedCode);
         } catch (DataSourceNotFoundException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();

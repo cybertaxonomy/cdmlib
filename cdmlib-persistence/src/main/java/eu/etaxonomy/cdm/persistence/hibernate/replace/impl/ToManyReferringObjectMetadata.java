@@ -12,11 +12,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.Root;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Root;
 
 import org.hibernate.Session;
 
@@ -44,7 +44,7 @@ public abstract class ToManyReferringObjectMetadata
         cq.select((Root)root);
         Join<Object, Object> join = root.join(this.fieldName, JoinType.INNER);
         cq.where(join.get("id").in(idValues));
-        List<? extends CdmBase> result = session.createQuery(cq).getResultList();
+        List<? extends CdmBase> result = session.createSelectionQuery(cq).getResultList();
 
         return result;
     }

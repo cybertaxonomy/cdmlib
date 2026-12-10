@@ -8,17 +8,17 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.taxon;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.name.IBotanicalName;
 import eu.etaxonomy.cdm.model.name.Rank;
@@ -34,22 +34,22 @@ import eu.etaxonomy.cdm.persistence.dao.taxon.IClassificationDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonDao;
 import eu.etaxonomy.cdm.persistence.dao.taxon.ITaxonNodeDao;
 import eu.etaxonomy.cdm.persistence.dto.ClassificationLookupDTO;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.kohlbecker
  * @since Jun 15, 2015
  */
-public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrationTest {
+public class ClassificationDaoHibernateImplTest extends CdmTransactionalSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonDao taxonDao;
-    @SpringBeanByType
+    @Autowired
     private IClassificationDao classificationDao;
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeDao taxonNodeDao;
 
     private boolean includeUnpublished;
@@ -61,7 +61,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
     private static final UUID UUID_ABIES_NODE = UUID.fromString("56b10cf0-9522-407e-9f90-0c2dba263c94");
     private static final UUID UUID_FLAT_ROOT = UUID.fromString("75202d4e-b2aa-4343-8b78-340a52d15c40");
 
-    @Before
+    @BeforeEach
     public void setUp() {
         includeUnpublished = true;
     }
@@ -71,7 +71,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
      * Classification/{uuid}/childNodesAt/{rank-uuid} fails if only species in database
      */
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testListRankSpecificRootNodesFlatHierarchie() {
 
         checkPreconditions();
@@ -92,7 +92,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run only fist query in dao method since rank == null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished,
                 null, null, null, 0);
-        assertEquals("The absolut root nodes should be returned", 3, rootNodes.size());
+        assertEquals(3, rootNodes.size(), "The absolut root nodes should be returned");
 
         //no unpublished
         includeUnpublished = false;
@@ -108,7 +108,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         rank = null;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished,
                 null, null, null, 0);
-        assertEquals("The absolut root nodes should be returned", 2, rootNodes.size());
+        assertEquals(2, rootNodes.size(), "The absolut root nodes should be returned");
     }
 
 
@@ -116,7 +116,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
      * Test listRankSpecificRootNode with an existing classification
      */
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testListRankSpecificRootNodesWithHierarchie() {
 
         // check preconditions
@@ -128,7 +128,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         List<TaxonNode> rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the genus should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the genus should come back");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -137,7 +137,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         includeUnpublished = true;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 2 species should come back", 2, rootNodes.size());
+        assertEquals(2, rootNodes.size(), "Only the 2 species should come back");
         for (TaxonNode tn : rootNodes){
         	assertEquals(Rank.SPECIES(), tn.getTaxon().getName().getRank());
         }
@@ -145,7 +145,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         includeUnpublished = false;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 1 published species should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the 1 published species should come back");
         for (TaxonNode tn : rootNodes){
             assertEquals(Rank.SPECIES(), tn.getTaxon().getName().getRank());
         }
@@ -154,7 +154,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the genus should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the genus should come back");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -162,14 +162,14 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the family should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the family should come back");
         assertEquals(Rank.FAMILY(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_PINACEAE, rootNodes.get(0).getTaxon().getUuid());
 
         rank = null;
         // run only fist query in dao method since rank == null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("Only the family as the absolut root node should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the family as the absolut root node should come back");
         assertEquals(Rank.FAMILY(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_PINACEAE, rootNodes.get(0).getTaxon().getUuid());
 
@@ -179,7 +179,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
      * Test listRankSpecificRootNode with an existing classification
      */
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testListRankSpecificRootNodesWithHierarchie_withSubtree() {
 
         // check preconditions
@@ -192,7 +192,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         Rank rank = null;
         // run only first query as rank is null
         List<TaxonNode> rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("Only 1 node - the Abies node - should come back as root node for the subtree", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only 1 node - the Abies node - should come back as root node for the subtree");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -200,7 +200,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only 1 node - the Abies node - should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only 1 node - the Abies node - should come back");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -210,7 +210,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         includeUnpublished = true;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 2 species should come back", 2, rootNodes.size());
+        assertEquals(2, rootNodes.size(), "Only the 2 species should come back");
         for (TaxonNode tn : rootNodes){
             assertEquals(Rank.SPECIES(), tn.getTaxon().getName().getRank());
         }
@@ -218,7 +218,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         includeUnpublished = false;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 1 published species should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the 1 published species should come back");
         for (TaxonNode tn : rootNodes){
             assertEquals(Rank.SPECIES(), tn.getTaxon().getName().getRank());
         }
@@ -227,7 +227,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the genus should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the genus should come back");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -235,7 +235,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the genus should come back as family is not in subtree", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the genus should come back as family is not in subtree");
         assertEquals(Rank.GENUS(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
@@ -245,40 +245,40 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         classification = null;
         rank = null;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("Only 1 node - the Abies node - should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only 1 node - the Abies node - should come back");
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
         rank = Rank.GENUS();
         rootNodes = classificationDao.listRankSpecificRootNodes(null, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only 1 node - the Abies node - should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only 1 node - the Abies node - should come back");
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
         rank = Rank.SUBGENUS();
         includeUnpublished = true;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 2 species should come back", 2, rootNodes.size());
+        assertEquals(2, rootNodes.size(), "Only the 2 species should come back");
 
         //with root node
         subtree = rootNode;
         rank = null;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("Only the family should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only the family should come back");
         assertEquals(Rank.FAMILY(), rootNodes.get(0).getTaxon().getName().getRank());
         assertEquals(UUID_PINACEAE, rootNodes.get(0).getTaxon().getUuid());
 
         rank = Rank.GENUS();
         rootNodes = classificationDao.listRankSpecificRootNodes(null, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only 1 node - the Abies node - should come back", 1, rootNodes.size());
+        assertEquals(1, rootNodes.size(), "Only 1 node - the Abies node - should come back");
         assertEquals(UUID_ABIES, rootNodes.get(0).getTaxon().getUuid());
 
         rank = Rank.SUBGENUS();
         includeUnpublished = true;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("Only the 2 species should come back", 2, rootNodes.size());
+        assertEquals(2, rootNodes.size(), "Only the 2 species should come back");
 
 
         //flat hierarchie
@@ -287,11 +287,11 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
 
         rank = null;
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("No subtree should be returned as subtree is not from classification", 0, rootNodes.size());
+        assertEquals(0, rootNodes.size(), "No subtree should be returned as subtree is not from classification");
 
         subtree = taxonNodeDao.findByUuid(UUID_FLAT_ROOT);
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
-//        assertEquals("The 2 published species should be returned", 2, rootNodes.size());
+//        assertEquals(2, rootNodes.size(), "The 2 published species should be returned");
 
         rank = Rank.GENUS();
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, subtree, rank, includeUnpublished, null, null, null, 0);
@@ -304,7 +304,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
      * Test listRankSpecificRootNode with all classifications
      */
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testListRankSpecificRootNodesWithNoClassification() {
     	Classification classification = null;
 
@@ -312,12 +312,12 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
         // run both queries in dao method since rank != null
         List<TaxonNode> rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
         rootNodes.addAll(classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 1));
-        assertEquals("3 Species from no hierarchie and 1 genus from hierarchie should return", 4, rootNodes.size());
+        assertEquals(4, rootNodes.size(), "3 Species from no hierarchie and 1 genus from hierarchie should return");
 
         rank = null;
         // run only fist query in dao method since rank == null
         rootNodes = classificationDao.listRankSpecificRootNodes(classification, null, rank, includeUnpublished, null, null, null, 0);
-        assertEquals("4 taxa should return (3 species from no hierarchie, 1 family, from hierarchie classification", 4, rootNodes.size());
+        assertEquals(4, rootNodes.size(), "4 taxa should return (3 species from no hierarchie, 1 family, from hierarchie classification");
     }
 
     private void checkPreconditions() {
@@ -331,7 +331,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
 	}
 
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testClassificationLookup() {
 
         Classification classification = classificationDao.load(CLASSIFICATION_FULL_UUID);
@@ -340,7 +340,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
     }
 
     @Test
-    @DataSet(value="ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
+    @CdmDataSet("ClassificationDaoHibernateImplTest.listRankSpecificRootNodes.xml")
     public void testExistsInClassification() {
 
         UUID uuidClassification = FLAT_CLASSIFICATION_UUID;
@@ -348,14 +348,14 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
 
 //        Classification classification = classificationDao.load(FLAT_CLASSIFICATION_UUID);
         boolean exists = classificationDao.existsTaxonInClassification(uuidClassification, uuidTaxon);
-        Assert.assertTrue("Root taxon should exist in flat classification", exists);
+        assertTrue(exists, "Root taxon should exist in flat classification");
 
         UUID anyUuid = UUID.fromString("fd485ddd-3b75-4cb2-a98e-472d09a730fb");
         exists = classificationDao.existsTaxonInClassification(uuidClassification, anyUuid);
-        Assert.assertFalse("Abitrary uuid should not exist in flat classification", exists);
+        assertFalse(exists, "Abitrary uuid should not exist in flat classification");
 
         exists = classificationDao.existsTaxonInClassification(anyUuid, uuidTaxon);
-        Assert.assertFalse("Abitrary uuid should not exist in flat classification", exists);
+        assertFalse(exists, "Abitrary uuid should not exist in flat classification");
 
     }
 
@@ -369,7 +369,7 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
      */
     @Override
 //    @Test // uncomment to write out the test data xml file for this test class
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public final void createTestDataSet() throws FileNotFoundException {
 
 	    // 1. create the entities   and save them
@@ -423,7 +423,6 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
 	    flatHierarchieClassification.addChildTaxon(t_abies_grandis, null, null);
 	    flatHierarchieClassification.addChildTaxon(t_abies_kawakamii, null, null);
 //	    flatHierarchieClassification.addChildTaxon(t_abies_lasiocarpa, null, null);
-	    classificationDao.saveOrUpdate(flatHierarchieClassification);
 
 	    // 1. create the entities   and save them
 	    Classification fullHierarchieClassification = Classification.NewInstance("European Abies full hierarchie");
@@ -433,8 +432,6 @@ public class ClassificationDaoHibernateImplTest extends CdmTransactionalIntegrat
 	    fullHierarchieClassification.addParentChild(t_pinaceae, t_abies, null, null);
 	    fullHierarchieClassification.addParentChild(t_abies, t_abies_alba, null, null);
 	    fullHierarchieClassification.addParentChild(t_abies, t_abies_grandis, null, null);
-
-	    classificationDao.saveOrUpdate(fullHierarchieClassification);
 
 	    // 2. end the transaction so that all data is actually written to the db
 	    setComplete();

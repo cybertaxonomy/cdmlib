@@ -8,6 +8,10 @@
 */
 package eu.etaxonomy.cdm.api.service;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.FileNotFoundException;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -18,10 +22,8 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.name.TaxonName;
@@ -29,20 +31,21 @@ import eu.etaxonomy.cdm.model.taxon.Classification;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.strategy.parser.NonViralNameParserImpl;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author n.hoffmann
  * @since Sep 22, 2009
  */
-public class ClassificationServiceDeepTest extends CdmTransactionalIntegrationTest{
+public class ClassificationServiceDeepTest extends CdmServicesTransactionalSpringIntegrationTest{
 
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService service;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService taxonNodeService;
 
     private static final List<String> NODE_INIT_STRATEGY = Arrays.asList(new String[]{
@@ -54,7 +57,7 @@ public class ClassificationServiceDeepTest extends CdmTransactionalIntegrationTe
     });
 
     @Test
-    @DataSet
+    @CdmDataSet
     public final void testFixHierarchy(){
         Classification classification = service.find(UUID.fromString("52b41b07-5500-43ae-82e6-ea2fd328c3d5"));
 
@@ -65,34 +68,34 @@ public class ClassificationServiceDeepTest extends CdmTransactionalIntegrationTe
         UpdateResult result = service.createHierarchyInClassification(classification, null);
         Classification classification2 = CdmBase.deproxy(result.getCdmEntity(), Classification.class);
         //creating the classification was succesful
-        Assert.assertNotNull(classification2);
+        assertNotNull(classification2);
         for(TaxonNode node: classification2.getAllNodes()){
         	node = taxonNodeService.load(node.getUuid(), NODE_INIT_STRATEGY);
         	//check if TaxonNode was moved and has a new parent-child-relation
         	if(node.getTaxon().getUuid().equals(UUID.fromString("e8bc5566-eca6-4814-b18a-814c16c66144"))){
         		//parent has new Child
-        		Assert.assertTrue(node.getCountChildren() == 1);
+        		assertTrue(node.getCountChildren() == 1);
         		//child is Griftus grifatus subsp. fikus
-        		Assert.assertTrue(node.getChildNodes().get(0).getTaxon().getUuid().equals(UUID.fromString("15d719a2-d27d-4366-92de-0898b2f3ebc8")));
+        		assertTrue(node.getChildNodes().get(0).getTaxon().getUuid().equals(UUID.fromString("15d719a2-d27d-4366-92de-0898b2f3ebc8")));
         	}else if(node.getTaxon().getUuid().equals(UUID.fromString("15d719a2-d27d-4366-92de-0898b2f3ebc8"))){
         		//Assert that taxon has a parent and that parent is Griftus
-        		Assert.assertTrue(node.getParent().getTaxon().getUuid().equals(UUID.fromString("e8bc5566-eca6-4814-b18a-814c16c66144")));
+        		assertTrue(node.getParent().getTaxon().getUuid().equals(UUID.fromString("e8bc5566-eca6-4814-b18a-814c16c66144")));
         	}
         	//check if existing parent-child-relation was not touched
         	else if(node.getTaxon().getUuid().equals(UUID.fromString("c1cae3aa-960e-482f-b336-f3e657e96c43"))){
         		//node genus genus
-        		Assert.assertTrue(node.getCountChildren()==3);
+        		assertTrue(node.getCountChildren()==3);
         		//check if existing parent-child-relation was not touched and has a newly created parentNode
         		//assert this node is not anymore in the highest taxa
-        		Assert.assertTrue(!node.isTopmostNode());
+        		assertTrue(!node.isTopmostNode());
         		//assert this node has a parent
-        		Assert.assertTrue(node.getParent()!=null);
+        		assertTrue(node.getParent()!=null);
         	}
         }
         UUID uuid = classification2.getUuid();
         logger.debug("New Classification: " + uuid.toString());
         List<TaxonNode> taxonNodes2 = taxonNodeService.listAllNodesForClassification(classification2, 0, null);
-        Assert.assertNotEquals(taxonNodes.size(), taxonNodes2.size());
+        assertNotEquals(taxonNodes.size(), taxonNodes2.size());
     }
 
     @Override
@@ -126,11 +129,11 @@ public class ClassificationServiceDeepTest extends CdmTransactionalIntegrationTe
     	TaxonNode p3 = classification.addChildTaxon(tp3, null, null);
     	TaxonNode p4 = classification.addChildTaxon(tp4, null, null);
 
-    	taxonNodeService.saveOrUpdate(p1);
-    	taxonNodeService.saveOrUpdate(p2);
-    	taxonNodeService.saveOrUpdate(p3);
-    	taxonNodeService.saveOrUpdate(p4);
-    	service.saveOrUpdate(classification);
+    	taxonNodeService.save(p1);
+    	taxonNodeService.save(p2);
+    	taxonNodeService.save(p3);
+    	taxonNodeService.save(p4);
+    	service.save(classification);
 
     	//create children
     	Taxon tc1 = map.get("Garstig alter subsp. ekel");
@@ -139,13 +142,11 @@ public class ClassificationServiceDeepTest extends CdmTransactionalIntegrationTe
     	Taxon tc4 = map.get("Genus genus subsp. genus");
 
     	//add to parent node
-    	taxonNodeService.saveOrUpdate(p1.addChildTaxon(tc1, null, null));
-    	taxonNodeService.saveOrUpdate(p3.addChildTaxon(tc2, null, null));
-    	taxonNodeService.saveOrUpdate(p3.addChildTaxon(tc3, null, null));
-    	taxonNodeService.saveOrUpdate(p3.addChildTaxon(tc4, null, null));
+    	taxonNodeService.save(p1.addChildTaxon(tc1, null, null));
+    	taxonNodeService.save(p3.addChildTaxon(tc2, null, null));
+    	taxonNodeService.save(p3.addChildTaxon(tc3, null, null));
+    	taxonNodeService.save(p3.addChildTaxon(tc4, null, null));
 
-    	//save classification
-    	service.saveOrUpdate(classification);
         commitAndStartNewTransaction(null);
 
         setComplete();

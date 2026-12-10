@@ -8,8 +8,8 @@
  */
 package eu.etaxonomy.cdm.api.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.List;
@@ -18,17 +18,14 @@ import java.util.UUID;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.api.service.config.FindTaxaAndNamesConfiguratorImpl;
 import eu.etaxonomy.cdm.api.service.config.IFindTaxaAndNamesConfigurator;
 import eu.etaxonomy.cdm.api.service.pager.Pager;
-import eu.etaxonomy.cdm.api.service.search.ICdmMassIndexer;
 import eu.etaxonomy.cdm.common.UTF8;
 import eu.etaxonomy.cdm.model.common.IdentifiableEntity;
 import eu.etaxonomy.cdm.model.common.Language;
@@ -52,14 +49,14 @@ import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonBase;
 import eu.etaxonomy.cdm.model.taxon.TaxonRelationshipType;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.kohlbecker
  * @since 04.02.2009
  */
-public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrationTest {
+public class TaxonServiceSearchTaxaAndNamesTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     private static final Logger logger = LogManager.getLogger();
 
@@ -77,29 +74,22 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
 
 //    private static final String D_ABIES_KAWAKAMII_SEC_KOMAROV_UUID = "e9d8c2fd-6409-46d5-9c2e-14a2bbb1b2b1";
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
-    @SpringBeanByType
-    private ITermService termService;
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
-    @SpringBeanByType
+    @Autowired
     private INameService nameService;
-    @SpringBeanByType
-    private ICdmMassIndexer indexer;
-
-    @SpringBeanByType
-    private ITaxonNodeService nodeService;
 
     private NamedArea germany;
     private NamedArea russia ;
     private NamedArea canada ;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
 
         germany =  Country.GERMANY();
@@ -110,8 +100,8 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
     @Test
     public void testDbUnitUsageTest() throws Exception {
 
-        assertNotNull("taxonService should exist", taxonService);
-        assertNotNull("nameService should exist", nameService);
+        assertNotNull(taxonService, "taxonService should exist");
+        assertNotNull(nameService, "nameService should exist");
     }
 
     /**
@@ -124,7 +114,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
      *
      */
     @Test
-    @DataSet
+    @CdmDataSet
     public final void testFindTaxaAndNames() {
 
         IFindTaxaAndNamesConfigurator conf = FindTaxaAndNamesConfiguratorImpl.NewInstance();
@@ -161,7 +151,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
 
         setTaxaAndNamesModes(conf, false, true, false, true, true);
         pager = taxonService.findTaxaAndNames(conf);
-        assertEquals("one synonym, two names without taxa and a misapplied name", 4, pager.getRecords().size());
+        assertEquals(4, pager.getRecords().size(), "one synonym, two names without taxa and a misapplied name");
 
         setTaxaAndNamesModes(conf, true, false, false, true, true);
         pager = taxonService.findTaxaAndNames(conf);
@@ -228,7 +218,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         setTaxaAndNamesModes(conf, false, true, true, true, false);
         pager = taxonService.findTaxaAndNames(conf);
         logSearchResults(pager, Level.DEBUG);
-        assertEquals("one synonym and a misapplied name", 2, pager.getRecords().size());
+        assertEquals(2, pager.getRecords().size(), "one synonym and a misapplied name");
 
         setTaxaAndNamesModes(conf, true, false, true, true, false);
         pager = taxonService.findTaxaAndNames(conf);
@@ -270,7 +260,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         pager = taxonService.findTaxaAndNames(conf);
         logSearchResults(pager, Level.DEBUG);
         assertEquals(8, pager.getRecords().size());
-
 
         setTaxaAndNamesModes(conf, false, true, true, false, false);
         pager = taxonService.findTaxaAndNames(conf);
@@ -320,7 +309,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
      *
      */
     @Test
-    @DataSet
+    @CdmDataSet
     public final void testFindTaxaAndNames_with_classification() {
 
         IFindTaxaAndNamesConfigurator conf = FindTaxaAndNamesConfiguratorImpl.NewInstance();
@@ -335,7 +324,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         Pager<IdentifiableEntity> pager = taxonService.findTaxaAndNames(conf);
         logSearchResults(pager, Level.DEBUG);
         assertEquals(5, pager.getRecords().size());
-
 
         setTaxaAndNamesModes(conf, false, true, true, true, true);
         pager = taxonService.findTaxaAndNames(conf);
@@ -375,7 +363,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         pager = taxonService.findTaxaAndNames(conf);
         // logSearchResults(pager, Level.DEBUG);
         assertEquals(4, pager.getRecords().size());
-
 
         setTaxaAndNamesModes(conf, false, true, true, false, true);
         pager = taxonService.findTaxaAndNames(conf);
@@ -424,7 +411,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         logSearchResults(pager, Level.DEBUG);
         assertEquals(3, pager.getRecords().size());
 
-
         setTaxaAndNamesModes(conf, false, true, true, true, false);
         pager = taxonService.findTaxaAndNames(conf);
         logSearchResults(pager, Level.DEBUG);
@@ -471,7 +457,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         logSearchResults(pager, Level.DEBUG);
         assertEquals(2, pager.getRecords().size());
 
-
         setTaxaAndNamesModes(conf, false, true, true, false, false);
         pager = taxonService.findTaxaAndNames(conf);
         logSearchResults(pager, Level.DEBUG);
@@ -511,7 +496,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
     }
 
     @Test
-    @DataSet
+    @CdmDataSet
     public final void testFindTaxaAndNames_CommonName() {
      // pass 1
         IFindTaxaAndNamesConfigurator configurator = FindTaxaAndNamesConfiguratorImpl.NewInstance();
@@ -542,7 +527,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
     }
 
     @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class)
+    @CdmDataSet(cleanSweep = true)
     public final void testFindTaxaAndNamesWithHybridFormula() {
 
         // pass 1
@@ -556,7 +541,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
 
         @SuppressWarnings("rawtypes")
         Pager<IdentifiableEntity> pager = taxonService.findTaxaAndNames(configurator);
-    //    Assert.assertEquals("Expecting one taxon",1,pager.getRecords().size());
+    //    assertEquals(1, pager.getRecords().size(), "Expecting one taxon");
 
     }
 
@@ -566,7 +551,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
      * .
      */
     @Test
-    @DataSet
+    @CdmDataSet
     public final void testfindTaxaAndNamesForEditor() {
          IFindTaxaAndNamesConfigurator configurator = FindTaxaAndNamesConfiguratorImpl.NewInstance();
          configurator.setTitleSearchString("Abies bor*");
@@ -579,7 +564,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         @SuppressWarnings("rawtypes")
         List<UuidAndTitleCache<? extends IdentifiableEntity>> list = taxonService.findTaxaAndNamesForEditor(configurator);
 
-         Assert.assertEquals("Expecting one entity", 1, list.size());
+         assertEquals(1, list.size(), "Expecting one entity");
 
          configurator.setTitleSearchString("silver fir");
          configurator.setMatchMode(MatchMode.BEGINNING);
@@ -590,10 +575,9 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
 
          list = taxonService.findTaxaAndNamesForEditor(configurator);
 
-         Assert.assertEquals("Expecting one entity", 1, list.size());
+         assertEquals(1, list.size(), "Expecting one entity");
 
     }
-
 
     /**
      *
@@ -651,7 +635,7 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
      */
     @Override
     // @Test
-    @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="ClearDBDataSet.xml")
+    @CdmDataSet(cleanSweep = true, value = "ClearDBDataSet.xml")
     public final void createTestDataSet() throws FileNotFoundException {
 
         Classification europeanAbiesClassification = Classification.NewInstance("European Abies");
@@ -710,7 +694,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         Taxon t_abies_kawakamii_sensu_komarov = Taxon.NewInstance(n_abies_kawakamii, sec_sensu);
         taxonService.save(t_abies_kawakamii_sensu_komarov);
         t_abies_kawakamii_sensu_komarov.addTaxonRelation(t_abies_balsamea, TaxonRelationshipType.MISAPPLIED_NAME_FOR(), null, null);
-        taxonService.saveOrUpdate(t_abies_kawakamii_sensu_komarov);
 
         IBotanicalName n_abies_lasiocarpa = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         n_abies_lasiocarpa.setNameCache("Abies lasiocarpa", true);
@@ -720,8 +703,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         // add 3 taxa to classifications
         europeanAbiesClassification.addChildTaxon(t_abies_balsamea, null, null);
         alternativeClassification.addChildTaxon(t_abies_lasiocarpa, null, null);
-        classificationService.saveOrUpdate(europeanAbiesClassification);
-        classificationService.saveOrUpdate(alternativeClassification);
 
         //
         // 2 Names without taxa
@@ -749,7 +730,6 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
         d_abies_alba.setUuid(UUID.fromString(D_ABIES_ALBA_UUID));
         d_abies_balsamea.setUuid(UUID.fromString(D_ABIES_BALSAMEA_UUID));
 
-
         // CommonTaxonName
         d_abies_alba.addElement(CommonTaxonName.NewInstance("Wei"+UTF8.SHARP_S+"tanne", Language.GERMAN()));
         d_abies_alba.addElement(CommonTaxonName.NewInstance("silver fir", Language.ENGLISH()));
@@ -769,38 +749,37 @@ public class TaxonServiceSearchTaxaAndNamesTest extends CdmTransactionalIntegrat
                             "Die Balsam-Tanne (Abies balsamea) ist eine Pflanzenart aus der Gattung der Tannen (Abies). Sie wÃ¤chst im nordÃ¶stlichen Nordamerika, wo sie sowohl Tief- als auch Bergland besiedelt. Sie gilt als relativ anspruchslos gegenÃ¼ber dem Standort und ist frosthart. In vielen Teilen des natÃ¼rlichen Verbreitungsgebietes stellt sie die Klimaxbaumart dar.",
                             Language.GERMAN(), null));
         d_abies_balsamea
-        .addElement(CommonTaxonName
+            .addElement(CommonTaxonName
                 .NewInstance(
                         "Balsam-Tanne",
                         Language.GERMAN(), null));
 
         d_abies_balsamea
-        .addElement(Distribution
+            .addElement(Distribution
                 .NewInstance(
                         canada,
                         PresenceAbsenceTerm.PRESENT()));
 
         d_abies_balsamea
-        .addElement(Distribution
+            .addElement(Distribution
                 .NewInstance(
                         germany,
                         PresenceAbsenceTerm.NATIVE()));
 
         d_abies_balsamea
-                .addElement(TextData
-                        .NewInstance(
-                                TaxonServiceSearchTestUtf8Constants.RUSSIAN_ABIES_ALBA_LONG,
-                                Language.RUSSIAN(), null));
+            .addElement(TextData
+                    .NewInstance(
+                            TaxonServiceSearchTestUtf8Constants.RUSSIAN_ABIES_ALBA_LONG,
+                            Language.RUSSIAN(), null));
         d_abies_balsamea
-        .addElement(CommonTaxonName
+            .addElement(CommonTaxonName
                 .NewInstance(
                         TaxonServiceSearchTestUtf8Constants.RUSSIAN_ABIES_ALBA_SHORT,
                         Language.RUSSIAN(), null));
-        descriptionService.saveOrUpdate(d_abies_balsamea);
+        descriptionService.save(d_abies_balsamea);
 
         setComplete();
         endTransaction();
-
 
         writeDbUnitDataSetFile(new String[] {
             "TAXONBASE", "TAXONNAME",

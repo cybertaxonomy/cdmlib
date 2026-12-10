@@ -63,7 +63,6 @@ import eu.etaxonomy.cdm.model.taxon.SynonymType;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonBase;
 import eu.etaxonomy.cdm.model.term.IdentifierType;
-import eu.etaxonomy.cdm.persistence.dto.MergeResult;
 import eu.etaxonomy.cdm.strategy.exceptions.StringNotParsableException;
 import eu.etaxonomy.cdm.strategy.exceptions.UnknownCdmTypeException;
 import eu.etaxonomy.cdm.strategy.parser.NameParserResult;
@@ -374,7 +373,7 @@ public class NormalExplicitImport extends TaxonExcelImportBase {
 		//save
 		//state.putTaxon(id, taxonBase);
 		taxonBase = getTaxonService().save(taxonBase);
-		getCommonService().save(entitiesToSave);
+		getCommonService().saveOrMergeAll(entitiesToSave);
 
 		taxonDataHolder.setCdmUuid(taxonBase.getUuid());
 		if (id == "0"){
@@ -460,22 +459,21 @@ public class NormalExplicitImport extends TaxonExcelImportBase {
     						acceptedTaxon = taxon;
     						// Add the parent relationship
     						//if (state.getCurrentRow().getParentId() != 0) {
-    						MergeResult result = null;
-    							if (parentTaxon != null) {
-    								//Taxon taxon = (Taxon)state.getTaxonBase(childId);
+							if (parentTaxon != null) {
+								//Taxon taxon = (Taxon)state.getTaxonBase(childId);
 
-    							//	Reference sourceRef = state.getConfig().getSourceReference();
-    								String microCitation = null;
-    								Taxon childTaxon = taxon;
-    								makeParent(state, parentTaxon, childTaxon, null, microCitation);
-    								getTaxonService().saveOrUpdate(childTaxon);
-    								state.putTaxon(parentId, parentTaxon);
-    							} else {
-    								String message = "Taxonomic parent not found for " + taxonNameStr;
-    								logger.warn(message);
-    								fireWarningEvent(message, state, 6);
-    								//state.setUnsuccessfull();
-    							}
+							//	Reference sourceRef = state.getConfig().getSourceReference();
+								String microCitation = null;
+								Taxon childTaxon = taxon;
+								makeParent(state, parentTaxon, childTaxon, null, microCitation);
+								getTaxonService().save(childTaxon);  //TODO test if save is really correct here (#11083)
+								state.putTaxon(parentId, parentTaxon);
+							} else {
+								String message = "Taxonomic parent not found for " + taxonNameStr;
+								logger.warn(message);
+								fireWarningEvent(message, state, 6);
+								//state.setUnsuccessfull();
+							}
     //						}else{
     //							//do nothing (parent == 0) no parent exists
     //						}
@@ -491,7 +489,7 @@ public class NormalExplicitImport extends TaxonExcelImportBase {
     								fireWarningEvent(message, state, 8);
     							}else{
     							   acceptedTaxon.addSynonym(synonym, SynonymType.SYNONYM_OF);
-							       getTaxonService().saveOrUpdate(acceptedTaxon);
+							       getTaxonService().save(acceptedTaxon);  //TODO test if save is really correct here (#11083)
 
     							}
     						} catch (Exception e) {
@@ -509,7 +507,7 @@ public class NormalExplicitImport extends TaxonExcelImportBase {
                                 String microCitation = null;
                                 Taxon childTaxon = taxon;
                                 makeParent(state, parentTaxon, childTaxon, null, microCitation);
-                                getTaxonService().saveOrUpdate(parentTaxon);
+                                getTaxonService().save(parentTaxon);  //TODO test if save is really correct here (#11083)
                                 state.putTaxon(parentId, parentTaxon);
                             } else {
                                 String message = "Taxonomic parent not found for " + taxonNameStr;
@@ -575,7 +573,7 @@ public class NormalExplicitImport extends TaxonExcelImportBase {
 				//features
 				handleFeatures(state, taxonDataHolder, acceptedTaxon, nameUsedInSource);
 			}
-			getCommonService().save(entitiesToSave);
+			getCommonService().saveOrMergeAll(entitiesToSave);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

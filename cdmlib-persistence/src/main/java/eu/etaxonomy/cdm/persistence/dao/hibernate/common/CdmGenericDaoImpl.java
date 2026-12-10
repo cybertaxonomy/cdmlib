@@ -12,23 +12,13 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.From;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.Path;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -39,25 +29,18 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.internal.SessionImpl;
-import org.hibernate.metadata.ClassMetadata;
-import org.hibernate.query.Query;
-import org.hibernate.type.BooleanType;
+import org.hibernate.metamodel.MappingMetamodel;
+import org.hibernate.persister.entity.EntityPersister;
+import org.hibernate.query.SelectionQuery;
+import org.hibernate.type.BasicType;
 import org.hibernate.type.CollectionType;
 import org.hibernate.type.ComponentType;
-import org.hibernate.type.DoubleType;
 import org.hibernate.type.EntityType;
-import org.hibernate.type.EnumType;
-import org.hibernate.type.FloatType;
 import org.hibernate.type.ForeignKeyDirection;
-import org.hibernate.type.IntegerType;
-import org.hibernate.type.LongType;
-import org.hibernate.type.MaterializedClobType;
 import org.hibernate.type.OneToOneType;
 import org.hibernate.type.SerializableType;
-import org.hibernate.type.StringType;
+import org.hibernate.type.StandardBasicTypes;
 import org.hibernate.type.Type;
-import org.hibernate.type.ZonedDateTimeType;
-import org.jadira.usertype.dateandtime.joda.PersistentDateTime;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.ReflectionUtils;
@@ -65,19 +48,17 @@ import org.springframework.util.ReflectionUtils;
 import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.common.DoubleResult;
 import eu.etaxonomy.cdm.database.data.FullCoverageDataGenerator;
-import eu.etaxonomy.cdm.hibernate.BigDecimalUserType;
-import eu.etaxonomy.cdm.hibernate.DOIUserType;
-import eu.etaxonomy.cdm.hibernate.EnumSetUserType;
-import eu.etaxonomy.cdm.hibernate.EnumUserType;
+import eu.etaxonomy.cdm.hibernate.BigDecimalCompositeUserType;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
-import eu.etaxonomy.cdm.hibernate.OrcidUserType;
-import eu.etaxonomy.cdm.hibernate.PartialUserType;
-import eu.etaxonomy.cdm.hibernate.SeverityUserType;
-import eu.etaxonomy.cdm.hibernate.ShiftUserType;
-import eu.etaxonomy.cdm.hibernate.URIUserType;
-import eu.etaxonomy.cdm.hibernate.UUIDUserType;
-import eu.etaxonomy.cdm.hibernate.WSDLDefinitionUserType;
-import eu.etaxonomy.cdm.hibernate.WikiDataItemIdUserType;
+import eu.etaxonomy.cdm.jpa.DoiConverter;
+import eu.etaxonomy.cdm.jpa.OrcidConverter;
+import eu.etaxonomy.cdm.jpa.PartialConverter;
+import eu.etaxonomy.cdm.jpa.SeverityConverter;
+import eu.etaxonomy.cdm.jpa.ShiftConverter;
+import eu.etaxonomy.cdm.jpa.UriConverter;
+import eu.etaxonomy.cdm.jpa.UuidConverter;
+import eu.etaxonomy.cdm.jpa.WikiDataItemIdConverter;
+import eu.etaxonomy.cdm.jpa.WsdlDefinitionConverter;
 import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.common.IdentifiableEntity;
@@ -95,6 +76,16 @@ import eu.etaxonomy.cdm.strategy.match.MatchMode;
 import eu.etaxonomy.cdm.strategy.match.Matching;
 import eu.etaxonomy.cdm.strategy.merge.IMergeStrategy;
 import eu.etaxonomy.cdm.strategy.merge.MergeException;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 @Repository
 public class CdmGenericDaoImpl
@@ -124,7 +115,7 @@ public class CdmGenericDaoImpl
     private List<ReferencingObjectDto> getCdmBasesByFieldAndClassDto(Class<? extends CdmBase> clazz, String propertyName,
             CdmBase referencedCdmBase, Integer limit){
 
-        Query<ReferencingObjectDto> query = getSession().createQuery("SELECT new eu.etaxonomy.cdm.persistence.dto.ReferencingObjectDto(this.uuid, this.id) "
+        SelectionQuery<ReferencingObjectDto> query = getSession().createSelectionQuery("SELECT new eu.etaxonomy.cdm.persistence.dto.ReferencingObjectDto(this.uuid, this.id) "
                     + "FROM "+ clazz.getSimpleName() + " this "
                     + "WHERE this." + propertyName +" = :referencedObject",
                     ReferencingObjectDto.class)
@@ -152,7 +143,7 @@ public class CdmGenericDaoImpl
         Root<CdmBase> root = (Root)cq.from(clazz);
         cq.select(root)
           .where(predicateEqual(cb, root, propertyName, referencedCdmBase));
-        TypedQuery<CdmBase> query = session.createQuery(cq);
+        SelectionQuery<CdmBase> query = session.createSelectionQuery(cq);
         if (limit != null){
             query.setMaxResults(limit);
         }
@@ -163,7 +154,7 @@ public class CdmGenericDaoImpl
 
 	@Override
     public long getCountByFieldAndClass(Class<? extends CdmBase> clazz, String propertyName, CdmBase referencedCdmBase){
-        Query<Long> query = getSession().createQuery("SELECT count(this) "
+        SelectionQuery<Long> query = getSession().createSelectionQuery("SELECT count(this) "
                 + " FROM "+ clazz.getSimpleName() + " this "
                 + " WHERE this." + propertyName +" = :referencedObject",
                 Long.class)
@@ -179,7 +170,7 @@ public class CdmGenericDaoImpl
 
         String queryStr = withItemInCollectionHql(itemClass, clazz, propertyName,
                 "new eu.etaxonomy.cdm.persistence.dto.ReferencingObjectDto(other.uuid, other.id)");
-        Query<ReferencingObjectDto> query = getSession().createQuery(queryStr, ReferencingObjectDto.class)
+        SelectionQuery<ReferencingObjectDto> query = getSession().createSelectionQuery(queryStr, ReferencingObjectDto.class)
                 .setParameter("referencedObject", item);
         if (limit != null){
             query.setMaxResults(limit);
@@ -193,13 +184,24 @@ public class CdmGenericDaoImpl
 	public List<CdmBase> getCdmBasesWithItemInCollection(Class<?> itemClass,
 	        Class<?> clazz, String propertyName, CdmBase item, Integer limit){
 
-		String queryStr = withItemInCollectionHql(itemClass, clazz, propertyName, "other");
-		Query<CdmBase> query = getSession().createQuery(queryStr, CdmBase.class)
+		// Select ids first. Loading full "other" entities via the cartesian "member of"
+		// query can hit Hibernate 6 EntityInitializerImpl AssertionError when `item`
+		// is already managed in the persistence context (e.g. during deleteSynonym /
+		// getReferencingObjectsForDeletion).
+		String queryStr = withItemInCollectionHql(itemClass, clazz, propertyName, "other.id");
+		SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class)
 		        .setParameter("referencedObject", item);
 		if (limit != null){
 		    query.setMaxResults(limit);
 		}
-		List<CdmBase> result = query.list();
+		List<Integer> ids = query.list();
+		List<CdmBase> result = new ArrayList<>(ids.size());
+		for (Integer id : ids) {
+		    CdmBase entity = (CdmBase) getSession().get(clazz, id);
+		    if (entity != null) {
+		        result.add(entity);
+		    }
+		}
 		return result;
 	}
 
@@ -217,7 +219,7 @@ public class CdmGenericDaoImpl
 
         String queryStr = withItemInCollectionHql(itemClass, clazz, propertyName, "count(this)");
 
-        Query<Long> query = getSession().createQuery(queryStr, Long.class)
+        SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class)
                 .setParameter("referencedObject", item);
         long result =query.uniqueResult();
         return result;
@@ -228,8 +230,8 @@ public class CdmGenericDaoImpl
         Set<Class<? extends CdmBase>> result = new HashSet<>();
 
         EntityManagerFactory sessionFactory = getSession().getSessionFactory();
-        Set<javax.persistence.metamodel.EntityType<?>> entities = sessionFactory.getMetamodel().getEntities();
-        for (javax.persistence.metamodel.EntityType<?> entity : entities){
+        Set<jakarta.persistence.metamodel.EntityType<?>> entities = sessionFactory.getMetamodel().getEntities();
+        for (jakarta.persistence.metamodel.EntityType<?> entity : entities){
             if (! entity.getName().endsWith("_AUD") && !entity.getName().endsWith("_AUD1")){
                 Class<?> clazz = entity.getBindableJavaType();
                 boolean isAbstractClass = Modifier.isAbstract(clazz.getModifiers());
@@ -410,11 +412,13 @@ public class CdmGenericDaoImpl
 		SessionFactory sessionFactory = getSession().getSessionFactory();
 
 		for (Class<? extends CdmBase> cdmClass : allCdmClasses){
-			ClassMetadata classMetadata = sessionFactory.getClassMetadata(cdmClass);
-			Type[] propertyTypes = classMetadata.getPropertyTypes();
+	        MappingMetamodel metamodel = (MappingMetamodel) getSession().getSessionFactory().getMetamodel();
+	        EntityPersister entityPersister = metamodel.getEntityDescriptor(cdmClass);
+
+	        Type[] propertyTypes = entityPersister.getPropertyTypes();
 			int propertyNr = 0;
 			for (Type propertyType: propertyTypes){
-				String propertyName = classMetadata.getPropertyNames()[propertyNr];
+				String propertyName = entityPersister.getPropertyNames()[propertyNr];
 				makePropertyType(result, referencedClass, sessionFactory, cdmClass, propertyType, propertyName, false);
 				propertyNr++;
 			}
@@ -511,44 +515,52 @@ public class CdmGenericDaoImpl
 	}
 
 	protected static boolean isNoDoType(Type propertyType) {
-		boolean result = false;
+		// Hibernate 6: AttributeConverter / JDBC basic types need no deep graph walk
+		if (propertyType instanceof BasicType) {
+			return true;
+		}
+		String propertyTypeName = propertyType.getName();
+		if (propertyTypeName != null) {
+			// ConvertedBasicType names: "converted::eu.etaxonomy.cdm.jpa.UuidConverter"
+			// or "BasicType adapter for AttributeConverter<…>"
+			if (propertyTypeName.startsWith("converted::")
+					|| propertyTypeName.contains("AttributeConverter")) {
+				return true;
+			}
+		}
+		// CompositeUserType / legacy type classes (not always BasicType)
 		Class<?>[] classes = new Class[]{
-				PersistentDateTime.class,
-				WSDLDefinitionUserType.class,
-				UUIDUserType.class,
-				PartialUserType.class,
-				ZonedDateTimeType.class,
-				StringType.class,
-				BooleanType.class,
-				IntegerType.class,
-				MaterializedClobType.class,
-				LongType.class,
-				FloatType.class,
+				WsdlDefinitionConverter.class,
+				UuidConverter.class,
+				PartialConverter.class,
 				SerializableType.class,
-				DoubleType.class,
-				URIUserType.class,
-				EnumType.class,
-				EnumUserType.class,
-				DOIUserType.class,
-				OrcidUserType.class,
-				WikiDataItemIdUserType.class,
-                ShiftUserType.class,
-				EnumSetUserType.class,
-				SeverityUserType.class,
-				BigDecimalUserType.class,
+				UriConverter.class,
+				Enum.class,
+				EnumSet.class,
+				DoiConverter.class,
+				OrcidConverter.class,
+				WikiDataItemIdConverter.class,
+				ShiftConverter.class,
+				SeverityConverter.class,
+				BigDecimalCompositeUserType.class,
 				};
 		Set<String> classNames = new HashSet<>();
+		classNames.add(StandardBasicTypes.STRING.getName());
+		classNames.add(StandardBasicTypes.BOOLEAN.getName());
+		classNames.add(StandardBasicTypes.INTEGER.getName());
+		classNames.add(StandardBasicTypes.LONG.getName());
+		classNames.add(StandardBasicTypes.FLOAT.getName());
+		classNames.add(StandardBasicTypes.DOUBLE.getName());
+		classNames.add(StandardBasicTypes.MATERIALIZED_CLOB.getName());
+		classNames.add(StandardBasicTypes.ZONED_DATE_TIME.getName());
+
 		for (Class<?> clazz: classes){
 			classNames.add(clazz.getCanonicalName());
 			if (clazz == propertyType.getClass()){
 				return true;
 			}
 		}
-		String propertyTypeClassName = propertyType.getName();
-		if (classNames.contains(propertyTypeClassName)){
-			return true;
-		}
-		return result;
+		return propertyTypeName != null && classNames.contains(propertyTypeName);
 	}
 
     @Override
@@ -560,7 +572,7 @@ public class CdmGenericDaoImpl
 	@Override
 	public <T> List<T> getHqlResult(String hqlQuery, Object[] params, Class<T> clazz){
 		params = params == null ? new Object[0] : params;
-		Query<T> query = getSession().createQuery(hqlQuery, clazz);
+		SelectionQuery<T> query = getSession().createSelectionQuery(hqlQuery, clazz);
 		for(int i = 0; i<params.length; i++){
 		    query.setParameter(i+1, params[i]); //param numbering in query should start with 1
 		}
@@ -571,7 +583,7 @@ public class CdmGenericDaoImpl
 	@Override
     public <T> List<T> getHqlResult(String hqlQuery, Map<String,Object> params, Class<T> clazz){
         params = params == null ? new HashMap<>() : params;
-        Query<T> query = getSession().createQuery(hqlQuery, clazz);
+        SelectionQuery<T> query = getSession().createSelectionQuery(hqlQuery, clazz);
         for(Map.Entry<String,Object> entry : params.entrySet()){
             query.setParameter(entry.getKey(), entry.getValue());
         }
@@ -600,19 +612,18 @@ public class CdmGenericDaoImpl
 	}
 
 	@Override
-	@SuppressWarnings("unchecked")
-	public Query<Object> getHqlQuery(String hqlQuery){
-		return getSession().createQuery(hqlQuery);
+	public SelectionQuery<Object> getHqlQuery(String hqlQuery){
+		return getSession().createSelectionQuery(hqlQuery, Object.class);
 	}
 
     @Override
-    public <T> Query<T> getHqlQuery(String hqlQuery, Class<T> clazz) throws UnsupportedOperationException{
-        Query<T> query = getSession().createQuery(hqlQuery, clazz);
+    public <T> SelectionQuery<T> getHqlQuery(String hqlQuery, Class<T> clazz) throws UnsupportedOperationException{
+        SelectionQuery<T> query = getSession().createSelectionQuery(hqlQuery, clazz);
         return query;
     }
 
 	@Override
-	public <T extends CdmBase> void   merge(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) throws MergeException {
+	public <T extends CdmBase> void merge(T cdmBase1, T cdmBase2, IMergeStrategy mergeStrategy) throws MergeException {
 		SessionImpl session = (SessionImpl) getSession();
 
 		DeduplicationHelper helper = new DeduplicationHelper(session, this);
@@ -664,7 +675,7 @@ public class CdmGenericDaoImpl
         cq.select(root)
           .where(predicateUuid(cb, root, uuid))
           .orderBy(cb.desc(root.get("created")));
-        List<T> results = session.createQuery(cq).getResultList();
+        List<T> results = session.createSelectionQuery(cq).getResultList();
 
         if (results.isEmpty()){
             return null;
@@ -706,7 +717,7 @@ public class CdmGenericDaoImpl
             cq.select(root)
               .where(predicateUuid(cb, root, uuid))
               .orderBy(cb.desc(root.get("created")));
-            List<T> results = session.createQuery(cq).getResultList();
+            List<T> results = session.createSelectionQuery(cq).getResultList();
 
             results = deduplicateResult(results);
             if (results.isEmpty()) {
@@ -765,15 +776,17 @@ public class CdmGenericDaoImpl
 
 	    List<T> result = new ArrayList<>();
 		Session session = getSession();
-		Class<CdmBase> matchClass = (Class)objectToMatch.getClass();
-		ClassMetadata classMetaData = session.getSessionFactory().getClassMetadata(matchClass.getCanonicalName());
+	    @SuppressWarnings({ "unchecked", "rawtypes" })
+	    Class<CdmBase> matchClass = (Class)objectToMatch.getClass();
+	    MappingMetamodel metamodel = (MappingMetamodel) session.getSessionFactory().getMetamodel();
+	    EntityPersister entityPersister = metamodel.getEntityDescriptor(matchClass);
 
 		CriteriaBuilder cb = session.getCriteriaBuilder();
 		CriteriaQuery<CdmBase> query = cb.createQuery(matchClass);
 		List<Predicate> finalAndPredicates = new ArrayList<>();
 		Root<CdmBase> root = query.from(matchClass);
 		root.alias("root");
-		boolean noMatch = makeCriteria(objectToMatch, matchStrategy, classMetaData,
+		boolean noMatch = makeCriteria(objectToMatch, matchStrategy, entityPersister,
 		        cb, finalAndPredicates, root, 1);
 		Predicate finalPredicate = cb.and(finalAndPredicates.toArray(new Predicate[0]));
 		query.select(root)
@@ -786,7 +799,7 @@ public class CdmGenericDaoImpl
 
 			@SuppressWarnings({ "rawtypes", "unchecked" })
             //deduplicate (for some reason the match candidate list return matching teams >1x if they have >1 member, so we deduplicate to be on the safe site
-			List<T> matchCandidates = deduplicateResult((List)session.createQuery(query).getResultList());
+			List<T> matchCandidates = deduplicateResult((List)session.createSelectionQuery(query).getResultList());
 			matchCandidates.remove(objectToMatch);
 			for (T matchCandidate : matchCandidates ){
 				if (includeCandidates || matchStrategy.invoke(objectToMatch, matchCandidate).isSuccessful()){
@@ -813,7 +826,7 @@ public class CdmGenericDaoImpl
 	 *         <code>false</code> if nothing is known on the existence of a matching result
 	 */
 	private boolean makeCriteria(Object objectToMatch,
-			IMatchStrategy matchStrategy, ClassMetadata classMetaData,
+			IMatchStrategy matchStrategy, EntityPersister entityPersister,
 			CriteriaBuilder cb, List<Predicate> finalAndPredicates,
 			From<CdmBase, CdmBase> from, int level) throws IllegalAccessException, MatchException {
 
@@ -853,7 +866,7 @@ public class CdmGenericDaoImpl
 		//field matcher
 		for (FieldMatcher fieldMatcher : matching.getFieldMatchers(false)){
 			String propertyName = fieldMatcher.getPropertyName();
-			Type propertyType = classMetaData.getPropertyType(propertyName);
+			Type propertyType = entityPersister.getPropertyType(propertyName);
 			Object value = fieldMatcher.getField().get(objectToMatch);
 			List<MatchMode> matchModes = new ArrayList<>();
 			matchModes.add(fieldMatcher.getMatchMode());
@@ -952,17 +965,26 @@ public class CdmGenericDaoImpl
 //					join.on(cb.isNotNull(join.get("id")));
 
 					@SuppressWarnings("rawtypes")
-                    Class matchClass = value.getClass();
+                    Class matchClass = CdmBase.deproxy(value).getClass();
                     if (IMatchable.class.isAssignableFrom(matchClass)){
+                        // Hibernate 6: cb.treat(join, X) when join is already X (or X is not a
+                        // mapped subclass of the association) can make the join match nothing.
+                        // Only treat when matching a true entity subtype of the association type.
                         @SuppressWarnings({ "rawtypes", "unchecked" })
-                        Join specificJoin = cb.treat(join, matchClass);
+                        Join specificJoin = join;
+                        Class<?> joinJavaType = join.getJavaType();
+                        if (joinJavaType != null && matchClass != joinJavaType
+                                && !matchClass.isInterface()
+                                && joinJavaType.isAssignableFrom(matchClass)) {
+                            specificJoin = cb.treat(join, matchClass);
+                        }
                         //TODO do we want an explicit type check here like cb.equal(join.type(), matchClass);
                         //     maybe not needed as we want to allow 2 objects to match even if they are of different subtypes
                         //     but they have only attributes in use that are available also in the superclass
 						IMatchStrategy valueMatchStrategy = fieldMatcher.getMatchStrategy() != null? fieldMatcher.getMatchStrategy() : DefaultMatchStrategy.NewInstance(matchClass);
-						ClassMetadata valueClassMetaData = getSession().getSessionFactory().getClassMetadata(matchClass.getCanonicalName());
-						noMatch = makeCriteria(value, valueMatchStrategy, valueClassMetaData, cb, finalAndPredicates, specificJoin, level+1);
-//						noMatch = makeCriteria(value, valueMatchStrategy, valueClassMetaData, matchCriteria, level+1);
+	                    MappingMetamodel metamodel = (MappingMetamodel) getSession().getSessionFactory().getMetamodel();
+	                    EntityPersister valueEntityPersister = metamodel.getEntityDescriptor(matchClass.getCanonicalName());
+						noMatch = makeCriteria(value, valueMatchStrategy, valueEntityPersister, cb, finalAndPredicates, specificJoin, level+1);
 					}else{
 						logger.error("Class to match (" + matchClass + ") is not of type IMatchable");
 						throw new MatchException("Class to match (" + matchClass + ") is not of type IMatchable");
@@ -1130,7 +1152,7 @@ public class CdmGenericDaoImpl
 
 	@Override
     public void saveMetaData(CdmMetaData cdmMetaData) {
-		getSession().saveOrUpdate(cdmMetaData);
+		getSession().persist(cdmMetaData);
 	}
 
 	@Override
@@ -1240,7 +1262,7 @@ public class CdmGenericDaoImpl
     @Override
     public List<UUID> listUuid(Class<? extends CdmBase> clazz) {
         String queryString = "SELECT uuid FROM " + clazz.getSimpleName();
-        Query<UUID> query = getSession().createQuery(queryString, UUID.class);
+        SelectionQuery<UUID> query = getSession().createSelectionQuery(queryString, UUID.class);
         List<UUID> list = query.list();
         return list;
     }
@@ -1263,16 +1285,6 @@ public class CdmGenericDaoImpl
     @Override
     public <S extends CdmBase> CdmBase save(S newInstance) throws DataAccessException {
         return super.save_(newInstance);
-    }
-
-    @Override
-    public UUID saveOrUpdate(CdmBase transientObject) throws DataAccessException {
-        return super.saveOrUpdate_(transientObject);
-    }
-
-    @Override
-    public UUID update(CdmBase transientObject) throws DataAccessException {
-        return super.update_(transientObject);
     }
 
     @Override

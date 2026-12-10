@@ -11,6 +11,7 @@ package eu.etaxonomy.cdm.io.print.render;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.print.PrintPubExportState;
+import eu.etaxonomy.cdm.io.print.PrintPubOutputFormat;
 import eu.etaxonomy.cdm.io.print.docmodel.IPrintPubDocumentElement;
 import eu.etaxonomy.cdm.model.common.ICdmBase;
 
@@ -50,7 +51,7 @@ public class PrintPubExportResultProcessor {
 
 		try {
 			monitor.subTask("Rendering document model");
-		    IPrintPubDocumentInterpreter interpreter = new PrintPubOdtInterpreter();
+			IPrintPubDocumentInterpreter interpreter = createInterpreter();
 			state.getDocumentModel().render(interpreter);
 			monitor.worked(renderTicks);
 
@@ -62,5 +63,16 @@ public class PrintPubExportResultProcessor {
 		} catch (Exception e) {
 			state.getResult().addException(e, "Error rendering/writing document: " + e.getMessage());
 		}
+	}
+
+	private IPrintPubDocumentInterpreter createInterpreter() throws Exception {
+		PrintPubOutputFormat format = state.getConfig().getOutputFormat();
+		if (format == PrintPubOutputFormat.PDF) {
+			return new PrintPubPdfInterpreter();
+		}
+		if (format == PrintPubOutputFormat.DOCX) {
+			return new PrintPubDocxInterpreter();
+		}
+		return new PrintPubOdtInterpreter();
 	}
 }

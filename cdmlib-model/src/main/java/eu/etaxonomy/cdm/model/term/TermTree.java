@@ -14,26 +14,24 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.OneToOne;
-import javax.persistence.Transient;
-import javax.validation.constraints.NotNull;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
-import javax.xml.bind.annotation.XmlType;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.CascadeType;
 import org.hibernate.envers.Audited;
 
 import eu.etaxonomy.cdm.common.SetMap;
 import eu.etaxonomy.cdm.model.description.DescriptionElementBase;
 import eu.etaxonomy.cdm.model.description.Feature;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Transient;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * The class to arrange {@link DefinedTermBase terms} in a tree structure.
@@ -82,8 +80,7 @@ public class TermTree<T extends DefinedTermBase>
 	//translations should be synchronized all over the system (there is a ticket for this)
 
 	@XmlElement(name = "Root")
-	@OneToOne(fetch = FetchType.LAZY, targetEntity=TermNode.class)
-	@Cascade({CascadeType.SAVE_UPDATE, CascadeType.MERGE})
+	@OneToOne(fetch = FetchType.LAZY, targetEntity = TermNode.class, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
 	private TermNode<T> root;
 
 //******************** FACTORY METHODS ******************************************/

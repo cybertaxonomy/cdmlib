@@ -222,33 +222,12 @@ public class CommonServiceImpl
     }
 
     @Override
+    @Transactional(readOnly = false)
     public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, IMergeStrategy mergeStrategy) throws MergeException {
         if (mergeStrategy == null){
             mergeStrategy = DefaultMergeStrategy.NewInstance(((CdmBase)mergeFirst).getClass());
         }
         genericDao.merge((CdmBase)mergeFirst, (CdmBase)mergeSecond, mergeStrategy);
-    }
-
-    @Override
-    public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, Class<? extends CdmBase> clazz) throws MergeException {
-        IMergeStrategy mergeStrategy;
-        if (clazz == null){
-            mergeStrategy = DefaultMergeStrategy.NewInstance(((CdmBase)mergeFirst).getClass());
-        } else {
-            mergeStrategy = DefaultMergeStrategy.NewInstance(clazz);
-        }
-        merge(mergeFirst, mergeSecond, mergeStrategy);
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    @Deprecated
-    public <T extends IMergable> void merge(int mergeFirstId, int mergeSecondId, Class<? extends CdmBase> clazz) throws MergeException {
-        IMergeStrategy mergeStrategy;
-        T mergeFirst = (T) genericDao.find(clazz, mergeFirstId);
-        T mergeSecond = (T) genericDao.find(clazz, mergeSecondId);
-        mergeStrategy = DefaultMergeStrategy.NewInstance(clazz);
-        merge(mergeFirst, mergeSecond, mergeStrategy);
     }
 
     @Override
@@ -264,12 +243,6 @@ public class CommonServiceImpl
             throw new MergeException("The merge candidate is not available anymore.");
         }
         mergeStrategy = DefaultMergeStrategy.NewInstance(clazz);
-        merge(mergeFirst, mergeSecond, mergeStrategy);
-    }
-
-    @Override
-    public <T extends IMergable> void merge(T mergeFirst, T mergeSecond) throws MergeException {
-        IMergeStrategy mergeStrategy = DefaultMergeStrategy.NewInstance(((CdmBase)mergeFirst).getClass());
         merge(mergeFirst, mergeSecond, mergeStrategy);
     }
 
@@ -377,24 +350,10 @@ public class CommonServiceImpl
 
     @Override
     @Transactional(readOnly = false)
-    public UUID saveOrUpdate(CdmBase newInstance) {
-        return genericDao.saveOrUpdate(newInstance);
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public <T extends CdmBase> Map<UUID,T> save(Collection<T> newInstances) {
+    public <T extends CdmBase> Map<UUID,T> saveOrMergeAll(Collection<T> newInstances) {
         //this is very ugly, I know, but for now I do not want to copy the saveAll method from CdmEntityDaoBase to genericDao
         //and generally the saveAll method should work for other CdmBase types with generics removed
-        return originalSourceDao.saveAll((Collection)newInstances);
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public <T extends CdmBase> Map<UUID,T> saveOrUpdate(Collection<T> newInstances) {
-        //this is very ugly, I know, but for now I do not want to copy the saveAll method from CdmEntityDaoBase to genericDao
-        //and generally the saveAll method should work for other CdmBase types with generics removed
-        return originalSourceDao.saveOrUpdateAll((Collection)newInstances);
+        return originalSourceDao.saveOrMergeAll((Collection)newInstances);
     }
 
     @Override

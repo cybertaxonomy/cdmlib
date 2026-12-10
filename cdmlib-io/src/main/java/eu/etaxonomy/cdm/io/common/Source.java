@@ -319,10 +319,6 @@ public class Source {
 	    try{
 	        if (DEBUG_LOG_WRITER) {
                 DriverManager.setLogWriter((new PrintWriter(System.out)));
-//            } else if (mDbms.equalsIgnoreCase(SQL_SERVER_2005)) {
-//	            Class.forName(clsSQLServer2005);
-//	            server = mServer + ":" + mPort;
-//	            mUrl = urlSQLServer2005 + server + ";databaseName=" + mDb +";SelectMethod="+ selectMethod;
 	        }
 	        else if (mDbms.equalsIgnoreCase(SQL_SERVER)) {
 	            Class.forName(clsSQLServer);
@@ -376,7 +372,8 @@ public class Source {
             else if (mDbms.equalsIgnoreCase(MARIADB)) {
                 Class.forName(clsMariaDB);
                 server = mServer + ":" + mPort;
-                mUrl = urlMariaDB + server+ "/" + mDb + "?useUnicode=true&characterEncoding=utf8" + "&zeroDateTimeBehavior=convertToNull";
+                // Connector/J 4.0 defaults sslMode=verify-full; keep prior non-TLS behavior
+                mUrl = urlMariaDB + server+ "/" + mDb + "?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&sslMode=disable";
             }
 	        else {
 	            throw new RuntimeException("Unsupported Database type");

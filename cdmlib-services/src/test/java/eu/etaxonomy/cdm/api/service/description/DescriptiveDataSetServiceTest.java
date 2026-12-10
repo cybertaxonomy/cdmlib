@@ -8,8 +8,9 @@
 */
 package eu.etaxonomy.cdm.api.service.description;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.math.BigDecimal;
@@ -22,13 +23,10 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.application.ICdmRepository;
 import eu.etaxonomy.cdm.api.service.IClassificationService;
@@ -80,14 +78,14 @@ import eu.etaxonomy.cdm.persistence.dto.QuantitativeDataDto;
 import eu.etaxonomy.cdm.persistence.dto.StateDataDto;
 import eu.etaxonomy.cdm.persistence.dto.StatisticalMeasurementValueDto;
 import eu.etaxonomy.cdm.persistence.dto.TermDto;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author k.luther
  * @since 01.10.2021
  */
-public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTest {
+public class DescriptiveDataSetServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
@@ -114,55 +112,54 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
 
     private static UUID uuidFeatureTree = UUID.fromString("c8a29a94-2754-4d78-9faa-dff3e1387b2d");
 
-
-    @SpringBeanByType
+    @Autowired
     private ICdmRepository repository;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private ITermTreeService termTreeService;
 
-    @SpringBeanByType
+    @Autowired
     private IVocabularyService vocabularyService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService taxonNodeService;
 
-    @SpringBeanByType
+    @Autowired
     private IOccurrenceService specimenService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptiveDataSetService datasetService;
 
     private IProgressMonitor monitor;
 
-    @Before
+    @BeforeEach
     public void setUp() {
 
 //        engine.setBatchMinFreeHeap(100 * 1024 * 1024);
         monitor = DefaultProgressMonitor.NewInstance();
     }
 
-//    @Ignore // the tesat fails when running in suite because no dataset is available, running the test in eclipse works as expected.
+//    @Disabled // the tesat fails when running in suite because no dataset is available, running the test in eclipse works as expected.
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testGetRowWrapper(){
         createDefaultFeatureTree();
@@ -178,69 +175,68 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         List<SpecimenRowWrapperDTO> alpinaSpec1List = rowWrappers.stream().filter(r->r instanceof SpecimenRowWrapperDTO)
             .map(r->(SpecimenRowWrapperDTO)r)
             .filter(s->s.getSpecimenDto().getLabel().equals("alpina specimen1")).collect(Collectors.toList());
-        Assert.assertEquals(1, alpinaSpec1List.size());
+        assertEquals(1, alpinaSpec1List.size());
         SpecimenRowWrapperDTO alpinaSpec1Dto = alpinaSpec1List.get(0);
 
         //leafColor
         Set<DescriptionElementDto> leafColorElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafColor);
-        Assert.assertNotNull(leafColorElements);
-        Assert.assertTrue(leafColorElements.size() == 1);
+        assertNotNull(leafColorElements);
+        assertTrue(leafColorElements.size() == 1);
         DescriptionElementDto dto = leafColorElements.iterator().next();
-        Assert.assertTrue(dto instanceof CategoricalDataDto);
+        assertTrue(dto instanceof CategoricalDataDto);
         CategoricalDataDto cDto = (CategoricalDataDto)dto;
-        assertTrue("The states should contain one element", cDto.getStates().size() == 1);
+        assertTrue(cDto.getStates().size() == 1, "The states should contain one element");
         StateDataDto stateData = cDto.getStates().iterator().next();
         assertEquals(uuidLeafColorBlue, stateData.getState().getUuid());
 
         //leaf length
         Set<DescriptionElementDto> leafLengthElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafLength);
-        Assert.assertNotNull(leafLengthElements);
-        Assert.assertTrue(leafLengthElements.size() == 1);
+        assertNotNull(leafLengthElements);
+        assertTrue(leafLengthElements.size() == 1);
         dto = leafLengthElements.iterator().next();
-        Assert.assertTrue(dto instanceof QuantitativeDataDto);
+        assertTrue(dto instanceof QuantitativeDataDto);
         QuantitativeDataDto qDto = (QuantitativeDataDto)dto;
-        assertTrue("The statistical values should contain one element", qDto.getValues().size() == 1);
+        assertTrue(qDto.getValues().size() == 1, "The statistical values should contain one element");
         StatisticalMeasurementValueDto statValue = qDto.getValues().iterator().next();
         assertEquals(new BigDecimal("5.0"), statValue.getValue());
 
         Set<DescriptionElementDto> leafPAElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafPA);
-        Assert.assertNotNull(leafPAElements);
-        Assert.assertTrue(leafPAElements.size() == 1);
+        assertNotNull(leafPAElements);
+        assertTrue(leafPAElements.size() == 1);
         dto = leafPAElements.iterator().next();
-        Assert.assertTrue(dto instanceof CategoricalDataDto);
+        assertTrue(dto instanceof CategoricalDataDto);
         cDto = (CategoricalDataDto)dto;
-        assertTrue("The statistical values should contain one element", cDto.getStates().size() == 1);
+        assertTrue(cDto.getStates().size() == 1, "The statistical values should contain one element");
         stateData = cDto.getStates().iterator().next();
         assertEquals(State.uuidPresent, stateData.getState().getUuid());
-
 
         //taxon descriptions
         List<TaxonRowWrapperDTO> taxonDescList = rowWrappers.stream().filter(r->r instanceof TaxonRowWrapperDTO)
                 .map(r->(TaxonRowWrapperDTO)r).collect(Collectors.toList());
-        Assert.assertEquals(1, taxonDescList.size());
+        assertEquals(1, taxonDescList.size());
 //        .filter(s->s.getTaxonDto().getLabel().equals("alpina specimen1")).collect(Collectors.toList());
         TaxonRowWrapperDTO taxonDto = taxonDescList.get(0);
         leafLengthElements = taxonDto.getDataValueForFeature(uuidFeatureLeafLength);
-        Assert.assertNotNull(leafLengthElements);
-        Assert.assertTrue(leafLengthElements.size() == 1);
+        assertNotNull(leafLengthElements);
+        assertTrue(leafLengthElements.size() == 1);
         dto = leafLengthElements.iterator().next();
-        Assert.assertTrue(dto instanceof QuantitativeDataDto);
+        assertTrue(dto instanceof QuantitativeDataDto);
         qDto = (QuantitativeDataDto)dto;
-        assertTrue("The statistical values should contain one element", qDto.getValues().size() == 2);
+        assertTrue(qDto.getValues().size() == 2, "The statistical values should contain one element");
         List<StatisticalMeasurementValueDto> minList = qDto.getValues().stream()
                 .filter(vs->vs.getValue().equals(new BigDecimal("4.5"))).collect(Collectors.toList());
-        Assert.assertEquals(1, minList.size());
+        assertEquals(1, minList.size());
         TermDto minDtoType = minList.get(0).getType();
-        Assert.assertTrue(minDtoType.getUuid().equals(StatisticalMeasure.MIN().getUuid()));
-        Assert.assertTrue(minDtoType.getTermType().equals(TermType.StatisticalMeasure));
+        assertTrue(minDtoType.getUuid().equals(StatisticalMeasure.MIN().getUuid()));
+        assertTrue(minDtoType.getTermType().equals(TermType.StatisticalMeasure));
 
     }
-//    @Ignore // the tesat fails when running in suite because no dataset is available, running the test in eclipse works as expected.
+//    @Disabled // the tesat fails when running in suite because no dataset is available, running the test in eclipse works as expected.
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testGetRowWrapperForSubtree(){
         createDefaultFeatureTree();
@@ -257,71 +253,69 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         List<SpecimenRowWrapperDTO> alpinaSpec1List = rowWrappers.stream().filter(r->r instanceof SpecimenRowWrapperDTO)
             .map(r->(SpecimenRowWrapperDTO)r)
             .filter(s->s.getSpecimenDto().getLabel().equals("alpina specimen1")).collect(Collectors.toList());
-        Assert.assertEquals(1, alpinaSpec1List.size());
+        assertEquals(1, alpinaSpec1List.size());
         SpecimenRowWrapperDTO alpinaSpec1Dto = alpinaSpec1List.get(0);
 
         //leafColor
         Set<DescriptionElementDto> leafColorElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafColor);
-        Assert.assertNotNull(leafColorElements);
-        Assert.assertTrue(leafColorElements.size() == 1);
+        assertNotNull(leafColorElements);
+        assertTrue(leafColorElements.size() == 1);
         DescriptionElementDto dto = leafColorElements.iterator().next();
-        Assert.assertTrue(dto instanceof CategoricalDataDto);
+        assertTrue(dto instanceof CategoricalDataDto);
         CategoricalDataDto cDto = (CategoricalDataDto)dto;
-        assertTrue("The states should contain one element", cDto.getStates().size() == 1);
+        assertTrue(cDto.getStates().size() == 1, "The states should contain one element");
         StateDataDto stateData = cDto.getStates().iterator().next();
         assertEquals(uuidLeafColorBlue, stateData.getState().getUuid());
 
         //leaf length
         Set<DescriptionElementDto> leafLengthElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafLength);
-        Assert.assertNotNull(leafLengthElements);
-        Assert.assertTrue(leafLengthElements.size() == 1);
+        assertNotNull(leafLengthElements);
+        assertTrue(leafLengthElements.size() == 1);
         dto = leafLengthElements.iterator().next();
-        Assert.assertTrue(dto instanceof QuantitativeDataDto);
+        assertTrue(dto instanceof QuantitativeDataDto);
         QuantitativeDataDto qDto = (QuantitativeDataDto)dto;
-        assertTrue("The statistical values should contain one element", qDto.getValues().size() == 1);
+        assertTrue(qDto.getValues().size() == 1, "The statistical values should contain one element");
         StatisticalMeasurementValueDto statValue = qDto.getValues().iterator().next();
         assertEquals(new BigDecimal("5.0"), statValue.getValue());
 
         Set<DescriptionElementDto> leafPAElements = alpinaSpec1Dto.getDataValueForFeature(uuidFeatureLeafPA);
-        Assert.assertNotNull(leafPAElements);
-        Assert.assertTrue(leafPAElements.size() == 1);
+        assertNotNull(leafPAElements);
+        assertTrue(leafPAElements.size() == 1);
         dto = leafPAElements.iterator().next();
-        Assert.assertTrue(dto instanceof CategoricalDataDto);
+        assertTrue(dto instanceof CategoricalDataDto);
         cDto = (CategoricalDataDto)dto;
-        assertTrue("The statistical values should contain one element", cDto.getStates().size() == 1);
+        assertTrue(cDto.getStates().size() == 1, "The statistical values should contain one element");
         stateData = cDto.getStates().iterator().next();
         assertEquals(State.uuidPresent, stateData.getState().getUuid());
-
 
         //taxon descriptions
         List<TaxonRowWrapperDTO> taxonDescList = rowWrappers.stream().filter(r->r instanceof TaxonRowWrapperDTO)
                 .map(r->(TaxonRowWrapperDTO)r).collect(Collectors.toList());
-        Assert.assertEquals(1, taxonDescList.size());
+        assertEquals(1, taxonDescList.size());
 //        .filter(s->s.getTaxonDto().getLabel().equals("alpina specimen1")).collect(Collectors.toList());
         TaxonRowWrapperDTO taxonDto = taxonDescList.get(0);
         leafLengthElements = taxonDto.getDataValueForFeature(uuidFeatureLeafLength);
-        Assert.assertNotNull(leafLengthElements);
-        Assert.assertTrue(leafLengthElements.size() == 1);
+        assertNotNull(leafLengthElements);
+        assertTrue(leafLengthElements.size() == 1);
         dto = leafLengthElements.iterator().next();
-        Assert.assertTrue(dto instanceof QuantitativeDataDto);
+        assertTrue(dto instanceof QuantitativeDataDto);
         qDto = (QuantitativeDataDto)dto;
-        assertTrue("The statistical values should contain one element", qDto.getValues().size() == 2);
+        assertTrue(qDto.getValues().size() == 2, "The statistical values should contain one element");
         List<StatisticalMeasurementValueDto> minList = qDto.getValues().stream()
                 .filter(vs->vs.getValue().equals(new BigDecimal("4.5"))).collect(Collectors.toList());
-        Assert.assertEquals(1, minList.size());
+        assertEquals(1, minList.size());
         TermDto minDtoType = minList.get(0).getType();
-        Assert.assertTrue(minDtoType.getUuid().equals(StatisticalMeasure.MIN().getUuid()));
-        Assert.assertTrue(minDtoType.getTermType().equals(TermType.StatisticalMeasure));
+        assertTrue(minDtoType.getUuid().equals(StatisticalMeasure.MIN().getUuid()));
+        assertTrue(minDtoType.getTermType().equals(TermType.StatisticalMeasure));
 
     }
 
-
-    @Ignore   //the test currently does not run in suite due to exception during descriptionService.mergeDescriptions(descToUpdate, dataSet.getUuid());
+    @Disabled   //the test currently does not run in suite due to exception during descriptionService.mergeDescriptions(descToUpdate, dataSet.getUuid());
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testAddQuantitativeData() {
         createDefaultFeatureTree();
@@ -367,7 +361,6 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         }
     }
 
-
     private void addLiterature(DescriptiveDataSet dataSet) {
 
         //literature description
@@ -409,7 +402,7 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         addCategoricalData(specDescAdenophora, uuidFeatureLeafColor, uuidLeafColorYellow);
 
         TaxonNode tnLapsana = taxonNodeService.find(TN_LAPSANA_UUID);
-        Assert.assertNotNull(tnLapsana);
+        assertNotNull(tnLapsana);
         dataSet.addTaxonSubtree(tnLapsana);
 
         @SuppressWarnings("unchecked")
@@ -419,8 +412,6 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         addLiterature(dataSet);
         return dataSet;
     }
-
-
 
     private void addQuantitativeData(DescriptionBase<?> desc, UUID uuidFeature, StatisticalMeasure type, BigDecimal value) {
         Feature feature = (Feature)termService.find(uuidFeature);
@@ -509,7 +500,6 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         vocabularyService.save(stateVoc);
     }
 
-
     @Override
     public void createTestDataSet() throws FileNotFoundException {
 
@@ -521,7 +511,6 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
 
         referenceService.save(sec);
         referenceService.save(nomRef);
-
 
         // --- Taxa --- //
         //  Lapsana
@@ -536,31 +525,31 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         n_lapsana.setTitleCache("Lapsana", true);
         Taxon t_lapsana = Taxon.NewInstance(n_lapsana, sec);
         t_lapsana.setUuid(T_LAPSANA_UUID);
-        taxonService.saveOrUpdate(t_lapsana);
+        taxonService.save(t_lapsana);
 
         IBotanicalName n_lapsana_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         n_lapsana_communis.setTitleCache("L. communis", true);
         Taxon t_lapsana_communis = Taxon.NewInstance(n_lapsana_communis, sec);
         t_lapsana_communis.setUuid(T_LAPSANA_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis);
+        taxonService.save(t_lapsana_communis);
 
         IBotanicalName n_lapsana_communis_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_communis.setTitleCache("L. communis subsp. communis", true);
         Taxon t_lapsana_communis_communis = Taxon.NewInstance(n_lapsana_communis_communis, sec);
         t_lapsana_communis_communis.setUuid(T_LAPSANA_COMMUNIS_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_communis);
+        taxonService.save(t_lapsana_communis_communis);
 
         IBotanicalName n_lapsana_communis_adenophora = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_adenophora.setTitleCache("L. communis subsp. adenophora", true);
         Taxon t_lapsana_communis_adenophora = Taxon.NewInstance(n_lapsana_communis_adenophora, sec);
         t_lapsana_communis_adenophora.setUuid(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_adenophora);
+        taxonService.save(t_lapsana_communis_adenophora);
 
         IBotanicalName n_lapsana_communis_alpina = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_alpina.setTitleCache("L. communis subsp. alpina", true);
         Taxon t_lapsana_communis_alpina = Taxon.NewInstance(n_lapsana_communis_alpina, sec);
         t_lapsana_communis_alpina.setUuid(T_LAPSANA_COMMUNIS_ALPINA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_alpina);
+        taxonService.save(t_lapsana_communis_alpina);
 
         // --- Classification --- //
         Classification classification = Classification.NewInstance("TestClassification");
@@ -572,7 +561,6 @@ public class DescriptiveDataSetServiceTest extends CdmTransactionalIntegrationTe
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_communis, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_adenophora, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_alpina, sec, null);
-        classificationService.saveOrUpdate(classification);
 
         commitAndStartNewTransaction(null);
 

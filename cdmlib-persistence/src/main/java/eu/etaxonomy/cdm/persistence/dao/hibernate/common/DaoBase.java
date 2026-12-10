@@ -10,35 +10,24 @@ package eu.etaxonomy.cdm.persistence.dao.hibernate.common;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.From;
-import javax.persistence.criteria.Order;
-import javax.persistence.criteria.Path;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.lucene.search.Sort;
 import org.apache.lucene.search.SortField;
-import org.hibernate.Criteria;
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.envers.query.AuditQuery;
+import org.hibernate.query.SelectionQuery;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.hibernate.search.backend.lucene.LuceneExtension;
 import org.hibernate.search.engine.search.query.SearchQuery;
 import org.hibernate.search.mapper.orm.Search;
@@ -49,7 +38,18 @@ import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.taxon.Classification;
 import eu.etaxonomy.cdm.persistence.dao.initializer.IBeanInitializer;
+import eu.etaxonomy.cdm.persistence.hibernate.CdmSessionUtils;
+import eu.etaxonomy.cdm.persistence.query.NativeSqlOrderHint;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import eu.etaxonomy.cdm.persistence.query.RandomOrder;
+import jakarta.persistence.Lob;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 public abstract class DaoBase {
 
@@ -77,19 +77,18 @@ public abstract class DaoBase {
     }
 
     protected Session getSession(){
-
-        Session session ;
         try {
-            session = factory.getCurrentSession();
+            return CdmSessionUtils.getTransactionalSession(factory);
         } catch (HibernateException e) {
+            // Legacy fallback (#7106): open a non-transactional session. Prefer fixing
+            // missing TX boundaries over relying on this path (Envers needs an active TX).
             String stackTrace = "";
             for(StackTraceElement stackTraceElement : Thread.currentThread().getStackTrace()) {
                 stackTrace = stackTrace + System.lineSeparator() + stackTraceElement.toString();
             }
             logger.warn("[#7106] Opening new session in turn of a HibernateException: " + e.getMessage() + System.lineSeparator() + stackTrace);
-            session = factory.openSession();
+            return factory.openSession();
         }
-        return session;
     }
 
     public void flush(){
@@ -197,28 +196,6 @@ public abstract class DaoBase {
         }
     }
 
-    protected void addPageSizeAndNumber(Criteria criteria, Integer pageSize, Integer pageNumber) {
-        if(pageSize != null) {
-            criteria.setMaxResults(pageSize);
-            if(pageNumber != null) {
-                criteria.setFirstResult(pageNumber * pageSize);
-            } else {
-                criteria.setFirstResult(0);
-            }
-        }
-    }
-
-    protected void addLimitAndStart(Criteria criteria, Integer limit, Integer start) {
-        if(limit != null) {
-            if(start != null) {
-                criteria.setFirstResult(start);
-            } else {
-                criteria.setFirstResult(0);
-            }
-            criteria.setMaxResults(limit);
-        }
-    }
-
     protected void addLimitAndStart(AuditQuery query, Integer limit, Integer start) {
         if(limit != null) {
             if(start != null) {
@@ -227,18 +204,6 @@ public abstract class DaoBase {
                 query.setFirstResult(0);
             }
             query.setMaxResults(limit);
-        }
-    }
-
-    protected void addOrder(Criteria criteria, List<OrderHint> orderHints) {
-
-        if(orderHints != null){
-            Collections.sort(orderHints, new OrderHintComparator());
-
-            Map<String,Criteria> criteriaMap = new HashMap<>();
-            for(OrderHint orderHint : orderHints){
-                orderHint.add(criteria, criteriaMap);
-            }
         }
     }
 
@@ -343,7 +308,7 @@ public abstract class DaoBase {
         CriteriaQuery<T> q = getCriteriaBuilder().createQuery(type);
         Root<T> root = q.from(type);
         q.select(root);
-        return getSession().createQuery(q).getResultList();
+        return getSession().createSelectionQuery(q).getResultList();
     }
 
     /**
@@ -362,12 +327,12 @@ public abstract class DaoBase {
         CriteriaBuilder cb = getCriteriaBuilder();
         CriteriaQuery<Long> cq = cb.createQuery(long.class);
         cq.select(cb.count(cq.from(type)));
-        Long result = getSession().createQuery(cq).uniqueResult();
+        Long result = getSession().createSelectionQuery(cq).uniqueResult();
 
         return result;
     }
 
-    protected <T> TypedQuery<T> addLimitAndStart(TypedQuery<T> query, Integer limit, Integer start) {
+    protected <T> SelectionQuery<T> addLimitAndStart(SelectionQuery<T> query, Integer limit, Integer start) {
         if(limit != null) {
             if(start != null) {
                 query.setFirstResult(start);
@@ -379,7 +344,7 @@ public abstract class DaoBase {
         return query;
     }
 
-    protected <T> TypedQuery<T> addPageSizeAndNumber(TypedQuery<T> query, Integer pageSize, Integer pageNumber) {
+    protected <T> SelectionQuery<T> addPageSizeAndNumber(SelectionQuery<T> query, Integer pageSize, Integer pageNumber) {
         if(pageSize != null) {
             query.setMaxResults(pageSize);
             if(pageNumber != null) {
@@ -392,10 +357,10 @@ public abstract class DaoBase {
     }
 
     /**
-     * like {@link #addPageSizeAndNumber(TypedQuery, Integer, Integer)}
+     * like {@link #addPageSizeAndNumber(SelectionQuery, Integer, Integer)}
      * but here start is the absolute value, not the page number.
      */
-    protected <T> TypedQuery<T> addPageSizeAndStart(TypedQuery<T> query, Integer pageSize, Integer start) {
+    protected <T> SelectionQuery<T> addPageSizeAndStart(SelectionQuery<T> query, Integer pageSize, Integer start) {
         if(pageSize != null) {
             query.setMaxResults(pageSize);
             if(start != null) {
@@ -425,6 +390,13 @@ public abstract class DaoBase {
             return orders;
         }else {
             orderHints.forEach(oh->{
+               if (oh instanceof RandomOrder) {
+                   orders.add(builder.asc(builder.function("rand", Double.class)));
+                   return;
+               }
+               if (oh instanceof NativeSqlOrderHint) {
+                   throw new UnsupportedOperationException("Native SQL order is not supported with JPA Criteria API");
+               }
                String propertyName = oh.getPropertyName();
                String[] props = propertyName.split("\\.");
                Path<?> currentPath = root;
@@ -525,10 +497,17 @@ public abstract class DaoBase {
         return builder.like(path.get(field), pattern);
     }
 
+    /**
+     * Note: since hibernate 6 case-insensitivity for {@link Lob} are
+     * implemented via hibernate specific iLike.
+     */
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     protected <T extends CdmBase> Predicate predicateILike(CriteriaBuilder builder,
             Path<T> path, String field, String pattern) {
 
-        return builder.like(builder.lower(path.get(field)), pattern.toLowerCase());
+        HibernateCriteriaBuilder hcb =
+                (HibernateCriteriaBuilder) builder;
+        return hcb.ilike((jakarta.persistence.criteria.Expression) path.get(field), pattern);
     }
 
     protected <T extends CdmBase> Predicate predicateEqual(CriteriaBuilder builder,

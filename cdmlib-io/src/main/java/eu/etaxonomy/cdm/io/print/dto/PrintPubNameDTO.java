@@ -29,5 +29,27 @@ public class PrintPubNameDTO {
     public List<String> wfoIds = new ArrayList<>();
     public List<String> ipniIds = new ArrayList<>();
 
+    /**
+     * Configured name-relationship annotations appended after the printed name
+     * in the body (e.g. {@code (non A nec B)}), not in the index.
+     */
+    public List<TaggedText> nameRelationshipAnnotations = new ArrayList<>();
+
+    /**
+     * Original spellings from the name's nomenclatural source
+     * ({@code nameUsedInSource}). Used for the scientific name index; page
+     * backlinks reuse the corrected name's occurrence anchors.
+     */
+    public List<PrintPubNameDTO> originalSpellings = new ArrayList<>();
+
+    /** Rank label for statistics (full label, not abbreviation), may be {@code null}. */
+    public String rankLabel;
+
+    /**
+     * Rank order index (lower = higher rank). Used to sort rank-specific
+     * statistics; {@code null} if unknown.
+     */
+    public Integer rankOrderIndex;
+
     public PrintPubTaxonHeadingLevel headingLevel = PrintPubTaxonHeadingLevel.LOWER;
 }

@@ -8,7 +8,7 @@
 */
 package eu.etaxonomy.cdm.api.service.molecular;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.FileNotFoundException;
 import java.util.List;
@@ -16,23 +16,23 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.molecular.Primer;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author pplitzner
  * @since 31.03.2014
  */
-public class PrimerServiceTest extends CdmTransactionalIntegrationTest {
+public class PrimerServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
 
-    @SpringBeanByType
+    @Autowired
     private IPrimerService primerService;
 
     @Test
@@ -42,10 +42,10 @@ public class PrimerServiceTest extends CdmTransactionalIntegrationTest {
         UUID uuid = primerService.save(primer).getUuid();
 
         List<UuidAndTitleCache<Primer>> primerUuidAndTitleCache = primerService.getPrimerUuidAndTitleCache();
-        assertEquals("Number of Primers in DB is incorrect.", 1, primerUuidAndTitleCache.size());
+        assertEquals(1, primerUuidAndTitleCache.size(), "Number of Primers in DB is incorrect.");
         UuidAndTitleCache<Primer> uuidAndTitleCache = primerUuidAndTitleCache.iterator().next();
-        assertEquals("UUID is incorrect.", uuid, uuidAndTitleCache.getUuid());
-        assertEquals("Label is incorrect.", primerLabel, uuidAndTitleCache.getTitleCache());
+        assertEquals(uuid, uuidAndTitleCache.getUuid(), "UUID is incorrect.");
+        assertEquals(primerLabel, uuidAndTitleCache.getTitleCache(), "Label is incorrect.");
     }
 
     @Override

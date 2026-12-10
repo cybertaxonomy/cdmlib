@@ -242,6 +242,7 @@ public class TermServiceImpl
 	}
 
 	@Override
+    @Transactional(readOnly = false)
 	public UUID saveLanguageData(LanguageString languageData) {
 		return languageStringDao.save(languageData).getUuid();
 	}
@@ -251,6 +252,7 @@ public class TermServiceImpl
 	 * to allow DeleteResult return type*/
 	@Override
 	@Deprecated
+	@Transactional(readOnly = false)
 	public DeleteResult delete(DefinedTermBase term){
 		DeleteResult result = new DeleteResult();
 
@@ -271,6 +273,7 @@ public class TermServiceImpl
 	}
 
 	@Override
+	@Transactional(readOnly = false)
 	public DeleteResult delete(DefinedTermBase term, TermDeletionConfigurator config){
 		if (config == null){
 			config = new TermDeletionConfigurator();
@@ -281,7 +284,6 @@ public class TermServiceImpl
 		if (result.isAbort()) {
             return result;
         }
-		//CdmBase.deproxy(dao.merge(term), DefinedTermBase.class);
 
 		try {
 			//generalization of
@@ -376,7 +378,7 @@ public class TermServiceImpl
 				if (true){
 					dao.delete(term);
 					result.addDeletedObject(term);
-					dao.saveOrUpdateAll(termsToSave);
+					dao.saveOrMergeAll(termsToSave); //TODO test if save is really correct here (#11083)
 				}
 			}
 		} catch (DataChangeNoRollbackException e) {
@@ -388,8 +390,6 @@ public class TermServiceImpl
 	@Override
 	@Transactional(readOnly = false)
 	public DeleteResult delete(UUID termUuid, TermDeletionConfigurator config){
-
-
 	    return delete(dao.load(termUuid), config);
 	}
 
@@ -453,12 +453,6 @@ public class TermServiceImpl
             result.setAbort();
         }
         return result;
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public Map<UUID, Representation> saveOrUpdateRepresentations(Collection<Representation> representations){
-        return representationDao.saveOrUpdateAll(representations);
     }
 
     @Override
@@ -545,15 +539,15 @@ public class TermServiceImpl
     @Transactional(readOnly = false)
     @Override
     public UpdateResult moveTerm(TermDto termDto, UUID parentUuid, TermMovePosition termMovePosition) {
-        boolean isKindOf = termDto.getKindOfUuid()!=null && termDto.getKindOfUuid().equals(parentUuid);
+        boolean isKindOf = termDto.getKindOfUuid() != null && termDto.getKindOfUuid().equals(parentUuid);
         TermVocabulary vocabulary = HibernateProxyHelper.deproxy(vocabularyService.load(termDto.getVocabularyUuid()));
         DefinedTermBase parent = HibernateProxyHelper.deproxy(dao.load(parentUuid));
         UpdateResult result = new UpdateResult();
         if(parent == null){
             //new parent is a vocabulary
-            TermVocabulary parentVocabulary = HibernateProxyHelper.deproxy(vocabularyService.load(parentUuid));
-            DefinedTermBase term = HibernateProxyHelper.deproxy(dao.load(termDto.getUuid()));
-            if(parentVocabulary!=null){
+            TermVocabulary parentVocabulary = CdmBase.deproxy(vocabularyService.load(parentUuid));
+            DefinedTermBase term = CdmBase.deproxy(dao.load(termDto.getUuid()));
+            if(parentVocabulary != null){
                 term.setKindOf(null);
                 term.setPartOf(null);
 
@@ -562,18 +556,18 @@ public class TermServiceImpl
                 result.addUpdatedObject(term);
                 result.addUpdatedObject(vocabulary);
                 result.addUpdatedObject(parentVocabulary);
+                vocabularyService.save(parentVocabulary);
             }
-            vocabularyService.saveOrUpdate(parentVocabulary);
         }
         else {
-            DefinedTermBase term = HibernateProxyHelper.deproxy(dao.load(termDto.getUuid()));
+            DefinedTermBase term = CdmBase.deproxy(dao.load(termDto.getUuid()));
             //new parent is a term
             if(parent.isOrderRelevant()
                     && term.isOrderRelevant()
                     && termMovePosition!=null
                     && parent.getVocabulary().isInstanceOf(OrderedTermVocabulary.class)) {
                 //new parent is an ordered term
-                OrderedTermVocabulary otVoc = HibernateProxyHelper.deproxy(parent.getVocabulary(), OrderedTermVocabulary.class);
+                OrderedTermVocabulary otVoc = CdmBase.deproxy(parent.getVocabulary(), OrderedTermVocabulary.class);
                 if(termMovePosition.equals(TermMovePosition.BEFORE)) {
                     term.getVocabulary().removeTerm(term);
                     otVoc.addTermAbove(term, parent);
@@ -607,7 +601,7 @@ public class TermServiceImpl
             result.addUpdatedObject(term);
             result.addUpdatedObject(parent);
             result.addUpdatedObject(vocabulary);
-            vocabularyService.saveOrUpdate(parent.getVocabulary());
+            vocabularyService.save(parent.getVocabulary());
         }
         return result;
     }
@@ -626,7 +620,7 @@ public class TermServiceImpl
             parent.addIncludes(term);
         }
         parent.getVocabulary().addTerm(term);
-        dao.saveOrUpdate(parent);
+        dao.save(parent);
         return TermDto.fromTerm(term, true);
     }
 
@@ -700,9 +694,10 @@ public class TermServiceImpl
 
 
 	@Override
+    @Transactional(readOnly = false)
 	public DeleteResult deleteTerms(List<DefinedTermBase> terms, TermDeletionConfigurator config) {
 		DeleteResult result = new DeleteResult();
-		for (DefinedTermBase term: terms) {
+		for (DefinedTermBase<?> term: terms) {
 			result.includeResult(delete(term, config));
 		}
 		return result;

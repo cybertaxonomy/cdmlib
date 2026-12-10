@@ -10,13 +10,9 @@ package eu.etaxonomy.cdm.api.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
-import javax.persistence.EntityNotFoundException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -33,12 +29,12 @@ import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.persistence.dao.term.ITermNodeDao;
 import eu.etaxonomy.cdm.persistence.dao.term.ITermTreeDao;
-import eu.etaxonomy.cdm.persistence.dto.MergeResult;
 import eu.etaxonomy.cdm.persistence.dto.TermDto;
 import eu.etaxonomy.cdm.persistence.dto.TermTreeDto;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.strategy.cache.common.IIdentifiableEntityCacheStrategy;
+import jakarta.persistence.EntityNotFoundException;
 
 @Service
 @Transactional(readOnly = false)
@@ -72,25 +68,16 @@ public class TermTreeServiceImpl
     }
 
     @Override
-    public Map<UUID, TermNode> saveNodesAll(Collection<TermNode> nodeCollection) {
-        return termNodeDao.saveAll(nodeCollection);
-    }
-
-    @Override
-    public Map<UUID, TermNode> saveOrUpdateNodesAll(Collection<TermNode> nodeCollection) {
-        return termNodeDao.saveOrUpdateAll(nodeCollection);
-    }
-
-    @Override
     @Transactional(readOnly = false)
-    public UpdateResult saveOrUpdateTermTreeDtoList(List<TermTreeDto> dtos){
+    public UpdateResult updateTermTreeDtoList(List<TermTreeDto> dtos){
+
         UpdateResult result = new UpdateResult();
-        MergeResult<TermTree> mergeResult;
+
         List<UUID> uuids = new ArrayList<>();
         dtos.stream().forEach(dto -> uuids.add(dto.getUuid()));
         List<TermTree> trees = dao.list(uuids, null, 0, null, null);
         //check all attributes for changes and adapt
-        for (TermTree tree: trees){
+        for (TermTree<?> tree: trees){
             for (TermTreeDto dto: dtos){
 
                 if (dto.getUuid().equals(tree.getUuid())){
@@ -100,8 +87,7 @@ public class TermTreeServiceImpl
                     tree.setOrderRelevant(dto.isOrderRelevant());
                 }
 
-                UUID uuid = dao.saveOrUpdate(tree);
-                result.addUpdatedObject(dao.findByUuid(uuid));
+                result.addUpdatedObject(tree);
             }
         }
         return result;

@@ -11,29 +11,27 @@ package eu.etaxonomy.cdm.model.common;
 import java.util.Calendar;
 import java.util.Date;
 
-import javax.persistence.Embeddable;
-import javax.persistence.Transient;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
-import javax.xml.bind.annotation.XmlType;
-import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.annotations.Type;
+import org.hibernate.envers.Audited;
 import org.hibernate.search.mapper.pojo.bridge.mapping.annotation.ValueBridgeRef;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordField;
-import org.joda.time.DateTimeFieldType;
-import org.joda.time.Partial;
-import org.joda.time.ReadableInstant;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import eu.etaxonomy.cdm.format.common.ExtendedTimePeriodFormatter;
 import eu.etaxonomy.cdm.hibernate.search.PartialBridge;
 import eu.etaxonomy.cdm.jaxb.PartialAdapter;
+import eu.etaxonomy.cdm.jpa.PartialConverter;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Transient;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlType;
+import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 /**
  * TimePeriod class with extended time period for "extreme" phases
@@ -49,7 +47,8 @@ import eu.etaxonomy.cdm.jaxb.PartialAdapter;
 })
 @XmlRootElement(name = "ExtendedTimePeriod")
 @Embeddable
-public class ExtendedTimePeriod extends TimePeriod {
+@Audited
+public class ExtendedTimePeriod extends TimePeriodBase {
 
     private static final long serialVersionUID = -6543644293635460526L;
     @SuppressWarnings("unused")
@@ -59,14 +58,14 @@ public class ExtendedTimePeriod extends TimePeriod {
 
     @XmlElement(name = "ExtremeStart")
     @XmlJavaTypeAdapter(value = PartialAdapter.class)
-    @Type(type="partialUserType")
+    @Convert(converter = PartialConverter.class)
     @KeywordField(valueBridge = @ValueBridgeRef(type = PartialBridge.class))
     @JsonIgnore // currently used for swagger model scanner
     private Partial extremeStart;
 
     @XmlElement(name = "ExtremeEnd")
     @XmlJavaTypeAdapter(value = PartialAdapter.class)
-    @Type(type="partialUserType")
+    @Convert(converter = PartialConverter.class)
     @KeywordField(valueBridge = @ValueBridgeRef(type = PartialBridge.class))
     @JsonIgnore // currently used for swagger model scanner
     private Partial extremeEnd;
@@ -135,23 +134,6 @@ public class ExtendedTimePeriod extends TimePeriod {
          return NewExtendedInstance(dateToPartial(startDate), dateToPartial(endDate), dateToPartial(extremeStartDate), dateToPartial(extremeEndDate));
      }
 
-     /**
-      * Factory method to create a TimePeriod from a <code>ReadableInstant</code>(e.g. <code>DateTime</code>).
-      * The <code>ReadableInstant</code> is stored as the starting instant.
-      */
-     public static final ExtendedTimePeriod NewExtendedInstance(ReadableInstant readableInstant){
-         return NewExtendedInstance(readableInstant, null, null, null);
-     }
-
-     /**
-      * Factory method to create an ExtendedTimePeriod from a starting and an ending <code>ReadableInstant</code>(e.g. <code>DateTime</code>)
-      * @return
-      */
-     public static final ExtendedTimePeriod NewExtendedInstance(ReadableInstant startInstant, ReadableInstant endInstant, ReadableInstant extremeStartInstant, ReadableInstant extremeEndInstant){
-         return NewExtendedInstance(readableInstantToPartial(startInstant), readableInstantToPartial(endInstant), readableInstantToPartial(extremeStartInstant), readableInstantToPartial(extremeEndInstant));
-     }
-
-
 //*********************** CONSTRUCTOR *********************************/
 
     protected ExtendedTimePeriod() {
@@ -209,69 +191,61 @@ public class ExtendedTimePeriod extends TimePeriod {
 
     @Transient
     public Integer getExtremeStartYear(){
-        return getPartialValue(extremeStart, YEAR_TYPE);
+        return getYear(extremeStart);
     }
 
     @Transient
     public Integer getExtremeStartMonth(){
-        return getPartialValue(extremeStart, MONTH_TYPE);
+        return getMonth(extremeStart);
     }
 
     @Transient
     public Integer getExtremeStartDay(){
-        return getPartialValue(extremeStart, DAY_TYPE);
+        return getDay(extremeStart);
     }
 
     @Transient
     public Integer getExtremeEndYear(){
-        return getPartialValue(getExtremeEnd(), YEAR_TYPE);
+        return getYear(getExtremeEnd());
     }
 
     @Transient
     public Integer getExtremeEndMonth(){
-        return getPartialValue(getExtremeEnd(), MONTH_TYPE);
+        return getMonth(getExtremeEnd());
     }
 
     @Transient
     public Integer getExtremeEndDay(){
-        return getPartialValue(getExtremeEnd(), DAY_TYPE);
+        return getDay(getExtremeEnd());
     }
 
-    public TimePeriod setExtremeStartYear(Integer year){
-        return setExtremeStartField(year, YEAR_TYPE);
-    }
-
-    public TimePeriod setExtremeStartMonth(Integer month) throws IndexOutOfBoundsException{
-        return setExtremeStartField(month, MONTH_TYPE);
-    }
-
-    public TimePeriod setExtremeStartDay(Integer day) throws IndexOutOfBoundsException{
-        return setExtremeStartField(day, DAY_TYPE);
-    }
-
-    public TimePeriod setExtremeEndYear(Integer year){
-        return setExtremeEndField(year, YEAR_TYPE);
-    }
-
-    public TimePeriod setExtremeEndMonth(Integer month) throws IndexOutOfBoundsException{
-        return setExtremeEndField(month, MONTH_TYPE);
-    }
-
-    public TimePeriod setExtremeEndDay(Integer day) throws IndexOutOfBoundsException{
-        return setExtremeEndField(day, DAY_TYPE);
-    }
-
-    @Transient
-    private TimePeriod setExtremeStartField(Integer value, DateTimeFieldType type)
-            throws IndexOutOfBoundsException{
-        extremeStart = setPartialField(extremeStart, value, type);
+    public TimePeriodBase setExtremeStartYear(Integer year){
+        extremeStart = withYear(extremeStart, year);
         return this;
     }
 
-    @Transient
-    private TimePeriod setExtremeEndField(Integer value, DateTimeFieldType type)
-            throws IndexOutOfBoundsException{
-        extremeEnd = setPartialField(getExtremeEnd(), value, type);
+    public TimePeriodBase setExtremeStartMonth(Integer month) throws IndexOutOfBoundsException{
+        extremeStart = withMonth(extremeStart, month);
+        return this;
+    }
+
+    public TimePeriodBase setExtremeStartDay(Integer day) throws IndexOutOfBoundsException{
+        extremeStart = withDay(extremeStart, day);
+        return this;
+    }
+
+    public TimePeriodBase setExtremeEndYear(Integer year){
+        extremeEnd = withYear(getExtremeEnd(), year);
+        return this;
+    }
+
+    public TimePeriodBase setExtremeEndMonth(Integer month) throws IndexOutOfBoundsException{
+        extremeEnd = withMonth(getExtremeEnd(), month);
+        return this;
+    }
+
+    public TimePeriodBase setExtremeEndDay(Integer day) throws IndexOutOfBoundsException{
+        extremeEnd = withDay(getExtremeEnd(), day);
         return this;
     }
 

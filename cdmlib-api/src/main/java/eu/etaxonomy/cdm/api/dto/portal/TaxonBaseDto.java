@@ -133,6 +133,10 @@ public class TaxonBaseDto extends IdentifiableDto {
 
     private List<TaggedText> taggedLabel;
 
+    private String taxonStatusSymbol;
+
+// *********************   GETTER / SETTER *******************************************/
+
     public String getNameLabel() {
         return getName().getLabel();
     }
@@ -216,7 +220,7 @@ public class TaxonBaseDto extends IdentifiableDto {
 
     //TODO we shouldn't have @transient on a DTO, try to solve this in a better way
     @Transient
-    @javax.persistence.Transient
+    @jakarta.persistence.Transient
     public TaxonNameDto getName() {
         if (name == null) {
             name = new TaxonNameDto();
@@ -225,6 +229,13 @@ public class TaxonBaseDto extends IdentifiableDto {
     }
     public void setName(TaxonNameDto name) {
         this.name = name;
+    }
+
+    public String getTaxonStatusSymbol() {
+        return taxonStatusSymbol;
+    }
+    public void setTaxonStatusSymbol(String taxonStatusSymbol) {
+        this.taxonStatusSymbol = taxonStatusSymbol;
     }
 
     //TaxonBase info

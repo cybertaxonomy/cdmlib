@@ -10,9 +10,9 @@ package eu.etaxonomy.cdm.persistence.hibernate.replace.impl;
 
 import java.util.List;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Root;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 import org.hibernate.Session;
 
@@ -35,7 +35,7 @@ public class ToOneReferringObjectMetadata extends ReferringObjectMetadataImpl {
 
         cq.select((Root)root);
         cq.where(cb.equal(root.get("fieldName"), x));
-        List<? extends CdmBase> result = session.createQuery(cq).getResultList();
+        List<? extends CdmBase> result = session.createSelectionQuery(cq).getResultList();
         return result;
 	}
 

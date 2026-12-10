@@ -8,6 +8,11 @@
 */
 package eu.etaxonomy.cdm.api.service.description;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import java.io.FileNotFoundException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,12 +24,9 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.application.ICdmApplication;
 import eu.etaxonomy.cdm.api.service.DeleteResult;
@@ -75,14 +77,14 @@ import eu.etaxonomy.cdm.model.term.TermType;
 import eu.etaxonomy.cdm.model.term.TermVocabulary;
 import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionDao;
 import eu.etaxonomy.cdm.persistence.dao.description.IDescriptionElementDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 21.11.2019
  */
-public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegrationTest {
+public class StructuredDescriptionAggregationTest extends CdmServicesTransactionalSpringIntegrationTest {
 
     @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
@@ -105,7 +107,6 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     private static final UUID T_LAPSANA_COMMUNIS_ALPINA_SPEC3_UUID = UUID.fromString("3cdaa12f-7508-4073-b8d7-afca77a6be34");
     private static final UUID T_LAPSANA_COMMUNIS_ADENOPHORA_SPEC1_UUID = UUID.fromString("83788037-7a03-4e46-98ca-e8801096b216");
 
-
     private static final UUID uuidFeatureLeafPA = UUID.fromString("c4dfd16f-f2ed-45e0-8f4d-7fe1ae880510");
     private static UUID uuidFeatureLeafLength = UUID.fromString("3c19b50b-4a8e-467e-b7d4-89ebc05a33e1");
     private static UUID uuidFeatureLeafColor = UUID.fromString("1e8f503c-5aeb-4788-b4f9-84128f7141c7");
@@ -116,51 +117,50 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
 
     private static UUID uuidFeatureTree = UUID.fromString("c8a29a94-2754-4d78-9faa-dff3e1387b2d");
 
-
-    @SpringBeanByType
+    @Autowired
     private ICdmApplication repository;
 
-    @SpringBeanByType
+    @Autowired
     private ITermService termService;
 
-    @SpringBeanByType
+    @Autowired
     private ITermTreeService termTreeService;
 
-    @SpringBeanByType
+    @Autowired
     private IVocabularyService vocabularyService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionService descriptionService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionDao descriptionDao;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptionElementDao descriptionElementDao;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonService taxonService;
 
-    @SpringBeanByType
+    @Autowired
     private IOccurrenceService occurrenceService;
 
-    @SpringBeanByType
+    @Autowired
     private ITaxonNodeService taxonNodeService;
 
-    @SpringBeanByType
+    @Autowired
     private IClassificationService classificationService;
 
-    @SpringBeanByType
+    @Autowired
     private IReferenceService referenceService;
 
-    @SpringBeanByType
+    @Autowired
     private IDescriptiveDataSetService datasetService;
 
     private StructuredDescriptionAggregation engine;
 
     private IProgressMonitor monitor;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         engine = new StructuredDescriptionAggregation();
         engine.setBatchMinFreeHeap(35 * 1024 * 1024);
@@ -168,10 +168,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testReaggregation(){
 
@@ -231,10 +231,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testDeleteTest() {
 
@@ -256,9 +256,8 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         //remove data
         removeSomeDataFromFirstAggregation();
         commitAndStartNewTransaction();
-        Assert.assertEquals("Should have 3 specimen desc, 1 literature desc, 2 individual association holder, "
-                + "4 aggregated descriptions, 4 cloned specimen descriptions (still not deleted), (0(3) cloned aggregated descriptions?) = 14",
-                14, descriptionService.count(null));
+        assertEquals(14, descriptionService.count(null), "Should have 3 specimen desc, 1 literature desc, 2 individual association holder, "
+                + "4 aggregated descriptions, 4 cloned specimen descriptions (still not deleted), (0(3) cloned aggregated descriptions?) = 14");
 
         // 2nd aggregation
         result = engine.invoke(config, repository);
@@ -279,10 +278,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testIncompleteQuantitativeData() {
 
@@ -298,7 +297,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         addQuantitativeData(specDescAlpina2, uuidFeatureLeafLength, StatisticalMeasure.MAX(), new BigDecimal("7.0"));
 
         TaxonNode tnLapsana = taxonNodeService.find(TN_LAPSANA_UUID);
-        Assert.assertNotNull(tnLapsana);
+        assertNotNull(tnLapsana);
         dataSet.addTaxonSubtree(tnLapsana);
 
         @SuppressWarnings("unchecked")
@@ -319,10 +318,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testIncompleteCategoricalData() {
 
@@ -336,7 +335,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         addCategoricalData(specDescAlpina1, uuidFeatureLeafColor, null);
 
         TaxonNode tnLapsana = taxonNodeService.find(TN_LAPSANA_UUID);
-        Assert.assertNotNull(tnLapsana);
+        assertNotNull(tnLapsana);
         dataSet.addTaxonSubtree(tnLapsana);
 
         @SuppressWarnings("unchecked")
@@ -383,10 +382,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testSourceModes() {
 
@@ -457,9 +456,8 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
 
 //        removeSomeDataFromFirstAggregation();
 //        commitAndStartNewTransaction();
-//        Assert.assertEquals("Should have 3 specimen desc, 1 literature desc, 2 individual association holder, "
-//                + "4 aggregated descriptions, 4 cloned specimen descriptions (still not deleted), (3 cloned aggregated descriptions?) = 17",
-//                17, descriptionService.count(null));
+//        assertEquals(//                17, descriptionService.count(null), "Should have 3 specimen desc, 1 literature desc, 2 individual association holder, "
+//                + "4 aggregated descriptions, 4 cloned specimen descriptions (still not deleted), (3 cloned aggregated descriptions?) = 17");
 //
 //        // 2nd aggregation
 //        result = engine.invoke(config, repository);
@@ -469,10 +467,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     @Test
-    @DataSets({
-        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-        @DataSet(value="/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"),
-        @DataSet(value="StructuredDescriptionAggregationTest.xml"),
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
+            "StructuredDescriptionAggregationTest.xml"
     })
     public void testAggregation() {
 
@@ -498,7 +496,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
 
     private void verifyStatusOk(DeleteResult result) {
         if (result.getStatus() != DeleteResult.Status.OK){
-            Assert.fail("Aggregation should have status OK but was " + result.toString());
+            fail("Aggregation should have status OK but was " + result.toString());
             for (Exception ex : result.getExceptions()){
                 ex.printStackTrace();
             }
@@ -506,22 +504,22 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
     }
 
     private void verifyUpdatedObjects(DeleteResult result, int nInserted, int nUpdated) {
-        Assert.assertEquals(nInserted, result.getInsertedUuids(TaxonDescription.class).size());
-        Assert.assertEquals(nUpdated, result.getUpdatedUuids(TaxonDescription.class).size());
+        assertEquals(nInserted, result.getInsertedUuids(TaxonDescription.class).size());
+        assertEquals(nUpdated, result.getUpdatedUuids(TaxonDescription.class).size());
     }
 
     private void verifyStatusError(DeleteResult result, String expectedMessage) {
         if (result.getStatus() != DeleteResult.Status.ERROR){
-            Assert.fail("Aggregation should fail with status error " + result.toString());
+            fail("Aggregation should fail with status error " + result.toString());
         }
         if (result.getExceptions().isEmpty()){
-            Assert.fail("Failing aggregation include exception " + result.toString());
+            fail("Failing aggregation include exception " + result.toString());
         }
         Exception e = result.getExceptions().iterator().next();
         if (! (e instanceof AggregationException)){
-            Assert.fail("Exception should be of type AggregationException " + result.toString());
+            fail("Exception should be of type AggregationException " + result.toString());
         }else if (expectedMessage != null){
-            Assert.assertEquals(expectedMessage, e.getMessage());
+            assertEquals(expectedMessage, e.getMessage());
         }
     }
 
@@ -544,7 +542,6 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         final boolean cloneAggSourceDesc;
         final AggregationSourceMode withinTaxonSourceMode;
         final AggregationSourceMode toParentSourceMode;
-
 
         private TestConfig(StructuredDescriptionAggregationConfiguration config) {
             withinTaxonSourceMode = config.getWithinTaxonSourceMode();
@@ -589,15 +586,15 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         verifyQuantitativeData(uuidFeatureLeafLength, count, min, max, avg, aggrDescLapsanaCommunisAlpina);
         //... sources
         int nWithinSources = isWithinNone ? 0 : 3+intLit+intDel;
-        Assert.assertEquals(nWithinSources, aggrDescLapsanaCommunisAlpina.getSources().size());
+        assertEquals(nWithinSources, aggrDescLapsanaCommunisAlpina.getSources().size());
         SpecimenOrObservationBase<?> specLcommunisAlpina1 = CdmBase.deproxy(occurrenceService.find(T_LAPSANA_COMMUNIS_ALPINA_SPEC1_UUID));
         int nCloned = isWithinNone ? 0 : 1;
-        Assert.assertEquals("Spec1 must have 2 descriptions now. The primary one and the cloned.", 1+nCloned, specLcommunisAlpina1.getSpecimenDescriptions().size());
-        Assert.assertEquals(nCloned, specLcommunisAlpina1.getSpecimenDescriptions().stream().filter(d->d.isCloneForSource()).count());
+        assertEquals(1+nCloned, specLcommunisAlpina1.getSpecimenDescriptions().size(), "Spec1 must have 2 descriptions now. The primary one and the cloned.");
+        assertEquals(nCloned, specLcommunisAlpina1.getSpecimenDescriptions().stream().filter(d->d.isCloneForSource()).count());
         if (nCloned > 0){
             DescriptionBase<?> clonedDesc = specLcommunisAlpina1.getDescriptions().stream().filter(d->d.isCloneForSource()).findFirst().get();
             DescriptionBase<?> sourceDescription = getSingleSpecimenDescriptionSource(aggrDescLapsanaCommunisAlpina, T_LAPSANA_COMMUNIS_ALPINA_SPEC1_UUID);
-            Assert.assertEquals(clonedDesc, sourceDescription);
+            assertEquals(clonedDesc, sourceDescription);
         }
 
         //L. communis adenophora
@@ -624,23 +621,23 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 new BigDecimal("10.0"), avg, aggrDescLapsanaCommunis);
         //... sources
         int nToParent = isToParentNone ? 0 : 2;
-        Assert.assertEquals(nToParent, aggrDescLapsanaCommunis.getSources().size());
+        assertEquals(nToParent, aggrDescLapsanaCommunis.getSources().size());
         Map<UUID, List<TaxonDescription>> taxonDescriptionMap = getSourceTaxonDescriptionMap(aggrDescLapsanaCommunis);
         int nToParentDescs = isToParentTaxon? 0 : nToParent;
-        Assert.assertEquals(nToParentDescs, taxonDescriptionMap.size());
+        assertEquals(nToParentDescs, taxonDescriptionMap.size());
         if (nToParentDescs > 0){
-            Assert.assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).size());
-            Assert.assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID).size());
+            assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).size());
+            assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID).size());
             if (cloneAggSourceDesc){
-                Assert.assertNotEquals(aggrDescLapsanaCommunisAlpina, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
+                assertNotEquals(aggrDescLapsanaCommunisAlpina, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
             }else{
-                Assert.assertEquals(aggrDescLapsanaCommunisAlpina, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
+                assertEquals(aggrDescLapsanaCommunisAlpina, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
             }
         }else if (isToParentTaxon){
             Map<UUID, List<Taxon>> taxonToTaxonSourceMap = getSourceTaxonMap(aggrDescLapsanaCommunis);
-            Assert.assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).size());
-            Assert.assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID).size());
-            Assert.assertEquals(taxLapsanaCommunisAlpina, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
+            assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).size());
+            assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID).size());
+            assertEquals(taxLapsanaCommunisAlpina, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_ALPINA_UUID).get(0));
         }
 
         //Lapsana
@@ -654,29 +651,28 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 new BigDecimal("10.0"), avg, aggrDescLapsana);
         //... sources
         nToParent = isToParentNone ? 0 : 1;
-        Assert.assertEquals(nToParent, aggrDescLapsana.getSources().size());
+        assertEquals(nToParent, aggrDescLapsana.getSources().size());
         nToParentDescs = isToParentTaxon? 0 : nToParent;
         taxonDescriptionMap = getSourceTaxonDescriptionMap(aggrDescLapsana);
-        Assert.assertEquals(nToParentDescs, taxonDescriptionMap.size());
+        assertEquals(nToParentDescs, taxonDescriptionMap.size());
         if (nToParentDescs > 0){
-            Assert.assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).size());
+            assertEquals(1, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).size());
             if (cloneAggSourceDesc){
-                Assert.assertNotEquals(aggrDescLapsanaCommunis, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
+                assertNotEquals(aggrDescLapsanaCommunis, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
             }else{
-                Assert.assertEquals(aggrDescLapsanaCommunis, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
+                assertEquals(aggrDescLapsanaCommunis, taxonDescriptionMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
             }
 
         }else if (isToParentTaxon){
             Map<UUID, List<Taxon>> taxonToTaxonSourceMap = getSourceTaxonMap(aggrDescLapsana);
-            Assert.assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_UUID).size());
-            Assert.assertEquals(taxLapsanaCommunis, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
+            assertEquals(1, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_UUID).size());
+            assertEquals(taxLapsanaCommunis, taxonToTaxonSourceMap.get(T_LAPSANA_COMMUNIS_UUID).get(0));
         }
 
         //total description count
         nCloned = (isToParentNone || isToParentTaxon || !cloneAggSourceDesc ? 0 : 3) + (isWithinNone ? 0 : 4);
-        Assert.assertEquals("Should have 4 specimen desc, 1 literature desc, 2 individual association holder, "
-                + "4 aggregated descriptions, 4/0 cloned specimen descriptions, (3/4/0 cloned aggregated descriptions?) = 18/19",
-                11+nCloned+intLit+(intDel*2), descriptionService.count(null));
+        assertEquals(11+nCloned+intLit+(intDel*2), descriptionService.count(null), "Should have 4 specimen desc, 1 literature desc, 2 individual association holder, "
+                + "4 aggregated descriptions, 4/0 cloned specimen descriptions, (3/4/0 cloned aggregated descriptions?) = 18/19");
 
     }
 
@@ -699,7 +695,6 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
             .collect(Collectors.groupingBy(t->t.getUuid()));
     }
 
-
     private DescriptionBase<?> getSingleSpecimenDescriptionSource(
             TaxonDescription aggrDescLapsanaCommunisAlpina, UUID specimenUuid) {
 
@@ -707,7 +702,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
             .map(src->(DescriptionBase<?>)src.getCdmSource())
             .filter(o-> o != null)
             .collect(Collectors.groupingBy(fDescToDescribedUuid));
-        Assert.assertEquals(1, map.get(specimenUuid).size());
+        assertEquals(1, map.get(specimenUuid).size());
         return map.get(specimenUuid).get(0);
 
     }
@@ -754,7 +749,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         addCategoricalData(specDescAdenophora, uuidFeatureLeafColor, uuidLeafColorYellow);
 
         TaxonNode tnLapsana = taxonNodeService.find(TN_LAPSANA_UUID);
-        Assert.assertNotNull(tnLapsana);
+        assertNotNull(tnLapsana);
         dataSet.addTaxonSubtree(tnLapsana);
 
         @SuppressWarnings("unchecked")
@@ -771,10 +766,10 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 .filter(desc->!desc.getTypes().contains(DescriptionType.CLONE_FOR_SOURCE))
                 .collect(Collectors.toList());
 
-        Assert.assertEquals(1, aggrNonCloneTaxonDescriptions.size());
+        assertEquals(1, aggrNonCloneTaxonDescriptions.size());
         TaxonDescription aggrDesc = aggrNonCloneTaxonDescriptions.iterator().next();
         Set<DescriptionElementBase> elements = aggrDesc.getElements();
-        Assert.assertEquals(elementCount, elements.size());
+        assertEquals(elementCount, elements.size());
         return aggrDesc;
     }
 
@@ -782,7 +777,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         long n = taxon.getDescriptions().stream()
             .filter(desc->desc.getTypes().contains(DescriptionType.AGGREGATED_STRUC_DESC))
             .filter(desc->!desc.getTypes().contains(DescriptionType.CLONE_FOR_SOURCE)).count();
-        Assert.assertEquals(descriptionCount, n);
+        assertEquals(descriptionCount, n);
     }
 
     private void verifyNumberDescriptionElements(DescriptionBase<?> description, UUID featureUuid, long elementCount){
@@ -790,7 +785,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 .filter(element->element.getFeature().getUuid().equals(featureUuid))
                 .map(catData->CdmBase.deproxy(catData, CategoricalData.class))
                 .count();
-        Assert.assertEquals(elementCount, n);
+        assertEquals(elementCount, n);
     }
 
     private void verifyQuantitativeData(UUID featureUuid, BigDecimal sampleSize, BigDecimal min,
@@ -799,16 +794,15 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 .filter(element->element.getFeature().getUuid().equals(featureUuid))
                 .map(catData->CdmBase.deproxy(catData, QuantitativeData.class))
                 .collect(Collectors.toList());
-        Assert.assertEquals(1, quantitativeDatas.size());
+        assertEquals(1, quantitativeDatas.size());
         QuantitativeData leafLength = quantitativeDatas.iterator().next();
-        Assert.assertEquals(sampleSize, leafLength.getSampleSize());
-        Assert.assertEquals(min, leafLength.getMin());
-        Assert.assertEquals(max, leafLength.getMax());
-        Assert.assertEquals(avg, leafLength.getAverage());
-        Assert.assertEquals(MeasurementUnit.METER(), leafLength.getUnit());
-        Assert.assertNotNull(leafLength.getUnit());
+        assertEquals(sampleSize, leafLength.getSampleSize());
+        assertEquals(min, leafLength.getMin());
+        assertEquals(max, leafLength.getMax());
+        assertEquals(avg, leafLength.getAverage());
+        assertEquals(MeasurementUnit.METER(), leafLength.getUnit());
+        assertNotNull(leafLength.getUnit());
     }
-
 
     private List<StateData> verifyCategoricalData(UUID featureUuid, int stateDataCount, TaxonDescription taxonDescription, boolean withAddedData) {
         List<CategoricalData> categoricalDatas = taxonDescription.getElements().stream()
@@ -816,7 +810,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 .map(catData->CdmBase.deproxy(catData, CategoricalData.class))
                 .collect(Collectors.toList());
         int nCD = withAddedData ? 2 : 1;
-        Assert.assertEquals(nCD, categoricalDatas.size());
+        assertEquals(nCD, categoricalDatas.size());
         CategoricalData categoricalData;
         if (withAddedData){
             categoricalData = categoricalDatas.stream().filter(cd->cd.getStateData().get(0).getCount() != null ).findFirst().get();
@@ -824,7 +818,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
             categoricalData = categoricalDatas.iterator().next(); // categoricalDatas.stream().filter(cd->cd.getStateData().size() != 1).collect(Collectors.toList());
         }
         List<StateData> stateDatas = categoricalData.getStateData();
-        Assert.assertEquals(stateDataCount, stateDatas.size());
+        assertEquals(stateDataCount, stateDatas.size());
         return stateDatas;
     }
 
@@ -834,13 +828,13 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 .collect(Collectors.toList());
         if(stateDataCount==0){
             // non-existence test
-            Assert.assertEquals(0, filteredStateDatas.size());
+            assertEquals(0, filteredStateDatas.size());
             return;
         }
-        Assert.assertEquals(1, filteredStateDatas.size());
+        assertEquals(1, filteredStateDatas.size());
         StateData stateData = filteredStateDatas.iterator().next();
-        Assert.assertEquals(stateDataCount, stateData.getCount());
-        Assert.assertEquals(stateUuid, stateData.getState().getUuid());
+        assertEquals(stateDataCount, stateData.getCount());
+        assertEquals(stateUuid, stateData.getState().getUuid());
     }
 
     private void addQuantitativeData(DescriptionBase<?> desc, UUID uuidFeature, StatisticalMeasure type, BigDecimal value) {
@@ -848,7 +842,7 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         QuantitativeData qd = save(QuantitativeData.NewInstance(feature));
         StatisticalMeasurementValue smv = StatisticalMeasurementValue.NewInstance(type, value);
         qd.addStatisticalValue(smv);
-        Assert.assertNotNull(MeasurementUnit.METER());
+        assertNotNull(MeasurementUnit.METER());
         qd.setUnit(MeasurementUnit.METER());
         desc.addElement(qd);
     }
@@ -984,7 +978,6 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         referenceService.save(sec);
         referenceService.save(nomRef);
 
-
         // --- Taxa --- //
         //  Lapsana
         //        L. communis
@@ -998,31 +991,31 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         n_lapsana.setTitleCache("Lapsana", true);
         Taxon t_lapsana = Taxon.NewInstance(n_lapsana, sec);
         t_lapsana.setUuid(T_LAPSANA_UUID);
-        taxonService.saveOrUpdate(t_lapsana);
+        taxonService.save(t_lapsana);
 
         IBotanicalName n_lapsana_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         n_lapsana_communis.setTitleCache("L. communis", true);
         Taxon t_lapsana_communis = Taxon.NewInstance(n_lapsana_communis, sec);
         t_lapsana_communis.setUuid(T_LAPSANA_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis);
+        taxonService.save(t_lapsana_communis);
 
         IBotanicalName n_lapsana_communis_communis = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_communis.setTitleCache("L. communis subsp. communis", true);
         Taxon t_lapsana_communis_communis = Taxon.NewInstance(n_lapsana_communis_communis, sec);
         t_lapsana_communis_communis.setUuid(T_LAPSANA_COMMUNIS_COMMUNIS_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_communis);
+        taxonService.save(t_lapsana_communis_communis);
 
         IBotanicalName n_lapsana_communis_adenophora = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_adenophora.setTitleCache("L. communis subsp. adenophora", true);
         Taxon t_lapsana_communis_adenophora = Taxon.NewInstance(n_lapsana_communis_adenophora, sec);
         t_lapsana_communis_adenophora.setUuid(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_adenophora);
+        taxonService.save(t_lapsana_communis_adenophora);
 
         IBotanicalName n_lapsana_communis_alpina = TaxonNameFactory.NewBotanicalInstance(Rank.SUBSPECIES());
         n_lapsana_communis_alpina.setTitleCache("L. communis subsp. alpina", true);
         Taxon t_lapsana_communis_alpina = Taxon.NewInstance(n_lapsana_communis_alpina, sec);
         t_lapsana_communis_alpina.setUuid(T_LAPSANA_COMMUNIS_ALPINA_UUID);
-        taxonService.saveOrUpdate(t_lapsana_communis_alpina);
+        taxonService.save(t_lapsana_communis_alpina);
 
         // --- Classification --- //
         Classification classification = Classification.NewInstance("TestClassification");
@@ -1034,7 +1027,6 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_communis, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_adenophora, sec, null);
         node_lapsana_communis.addChildTaxon(t_lapsana_communis_alpina, sec, null);
-        classificationService.saveOrUpdate(classification);
 
         commitAndStartNewTransaction(null);
 
@@ -1046,6 +1038,5 @@ public class StructuredDescriptionAggregationTest extends CdmTransactionalIntegr
                 "HIBERNATE_SEQUENCES"
          });
     }
-
 
 }

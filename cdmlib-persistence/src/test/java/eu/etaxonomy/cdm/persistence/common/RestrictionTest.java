@@ -8,15 +8,15 @@
 */
 package eu.etaxonomy.cdm.persistence.common;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.api.filter.Restriction;
@@ -25,16 +25,15 @@ import eu.etaxonomy.cdm.model.reference.Reference;
 import eu.etaxonomy.cdm.model.reference.ReferenceFactory;
 import eu.etaxonomy.cdm.model.reference.ReferenceType;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author muellera
  * @since 18.05.2026
  */
-public class RestrictionTest extends CdmTransactionalIntegrationTest {
+public class RestrictionTest extends CdmTransactionalSpringIntegrationTest {
 
-
-    @SpringBeanByType
+    @Autowired
     private IReferenceDao referenceDao;
 
     @Test
@@ -55,7 +54,7 @@ public class RestrictionTest extends CdmTransactionalIntegrationTest {
                 restrictions,
                 null, null,
                 null, null);
-        assertEquals("countMembers should return 2", 2, references.size());
+        assertEquals(2, references.size(), "countMembers should return 2");
 
         restrictions.add(new Restriction<>("type", Operator.AND, null, EnumSet.of(ReferenceType.Section, ReferenceType.Journal)));
         references = referenceDao.findByTitleWithRestrictions(
@@ -63,12 +62,9 @@ public class RestrictionTest extends CdmTransactionalIntegrationTest {
                 restrictions,
                 null, null,
                 null, null);
-        assertEquals("Filtered references size should be 1", 1, references.size());
-
+        assertEquals(1, references.size(), "Filtered references size should be 1");
     }
 
     @Override
     public void createTestDataSet() throws FileNotFoundException {}
-
-
 }

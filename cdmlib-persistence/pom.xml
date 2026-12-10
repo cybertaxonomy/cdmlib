@@ -3,7 +3,7 @@
   <parent>
     <groupId>eu.etaxonomy</groupId>
     <artifactId>cdmlib-parent</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
@@ -43,7 +43,7 @@
       <artifactId>hibernate-commons-annotations</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-core</artifactId>
     </dependency>
     <dependency>
@@ -52,20 +52,20 @@
     </dependency>
     <dependency>
       <groupId>org.hibernate.search</groupId>
-      <artifactId>hibernate-search-backend-lucene</artifactId>
+      <artifactId>hibernate-search-backend-lucene-next</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-envers</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-c3p0</artifactId>
-      <!-- only needed as long as hibernate-c3p0 is still dependend on c3p0/c3p0/0.9.1 -->
+      <!-- exclude transitive c3p0 so cdmlib-db / ${c3p0.version} wins -->
       <exclusions>
         <exclusion>
             <groupId>com.mchange</groupId>
-            <artifactId>c3p0</artifactId>  
+            <artifactId>c3p0</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -81,11 +81,7 @@
     </dependency>
     <dependency>
       <groupId>org.apache.lucene</groupId>
-      <artifactId>lucene-analyzers-common</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.lucene</groupId>
-      <artifactId>lucene-suggest</artifactId>
+      <artifactId>lucene-analysis-common</artifactId>
     </dependency>
     <dependency>
         <groupId>org.apache.lucene</groupId>
@@ -95,17 +91,6 @@
         <!-- used by Abstract... and AdvancedBeanInitializer -->
         <groupId>commons-beanutils</groupId>
         <artifactId>commons-beanutils</artifactId>
-    </dependency>
-    <dependency>
-        <!-- used for class LocalH2 (base class is from commons-dbcp) -->
-        <!-- TODO we should try to remove this dependency -->
-        <groupId>commons-dbcp</groupId>
-        <artifactId>commons-dbcp</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>org.unitils</groupId>
-        <artifactId>unitils-core</artifactId>
-        <!-- <scope>test</scope> unscoped since we need this dependency at compile time for H2DbSupport.java -->
     </dependency>
     <dependency>
       <groupId>jakarta.annotation</groupId>
@@ -145,6 +130,10 @@
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-access</artifactId>
     </dependency>
 
     <!-- ******* DATABASES DRIVER ******* -->

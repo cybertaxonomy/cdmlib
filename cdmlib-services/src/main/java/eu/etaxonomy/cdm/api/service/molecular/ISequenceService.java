@@ -28,19 +28,10 @@ public interface ISequenceService extends IAnnotatableService<Sequence>{
 
     /**
      * Moves the given {@link SingleRead} from one {@link Sequence} to another.
-     * @param from the Sequence from which the SingleRead will be removed
-     * @param to the Sequence to which the SingleRead will be added
-     * @param singleRead the SingleRead to move
+     * @param fromUuid the Sequence from which the SingleRead will be removed
+     * @param toUuid the Sequence to which the SingleRead will be added
+     * @param singleReadUuid the SingleRead to move
      * @return <code>true</code> if successfully moved, <code>false</code> otherwise
-     */
-    public UpdateResult moveSingleRead(Sequence from, Sequence to, SingleRead singleRead);
-
-
-    /**
-     * @param fromUuid
-     * @param toUuid
-     * @param singleReadUuid
-     * @return
      */
     public UpdateResult moveSingleRead(UUID fromUuid, UUID toUuid, UUID singleReadUuid);
 

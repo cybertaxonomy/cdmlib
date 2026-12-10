@@ -8,11 +8,11 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.term;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -23,13 +23,10 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.Hibernate;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.DataSets;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.model.common.ExtensionType;
@@ -47,15 +44,15 @@ import eu.etaxonomy.cdm.persistence.dao.term.IDefinedTermDao;
 import eu.etaxonomy.cdm.persistence.dao.term.ITermVocabularyDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.persistence.query.OrderHint.SortOrder;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
-import eu.etaxonomy.cdm.test.unitils.CleanSweepInsertLoadStrategy;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
-public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
+public class DefinedTermDaoImplTest extends CdmTransactionalSpringIntegrationTest {
 
-	@SpringBeanByType
+	@Autowired
 	private IDefinedTermDao dao;
 
-	@SpringBeanByType
+	@Autowired
     private ITermVocabularyDao vocabularyDao;
 
 	private UUID uuid;
@@ -66,7 +63,7 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 	private Set<NamedArea> namedAreas;
 	private AuditEvent auditEvent;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		uuid = UUID.fromString("910307f1-dc3c-452c-a6dd-af5ac7cd365c");
 		armUuid = UUID.fromString("7a0fde13-26e9-4382-a5c9-5640fc2b3334");
@@ -80,7 +77,7 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 		AuditEventContextHolder.clearContext();
 	}
 
-	@After
+	@AfterEach
 	public void cleantUp() {
 		AuditEventContextHolder.clearContext();
 	}
@@ -88,50 +85,50 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 	@Test
 	public void testFindByTitle() throws Exception {
 		List<DefinedTermBase> terms = dao.findByTitle("Diagnosis");
-		assertNotNull("findByTitle should return a List", terms);
-		assertEquals("findByTitle should return one term ",terms.size(),1);
-		assertEquals("findByTitle should return Feature.DIAGNOSIS",terms.get(0),Feature.DIAGNOSIS());
+		assertNotNull(terms, "findByTitle should return a List");
+		assertEquals(terms.size(), 1, "findByTitle should return one term ");
+		assertEquals(terms.get(0), Feature.DIAGNOSIS(), "findByTitle should return Feature.DIAGNOSIS");
 	}
 
 	@Test
 	public void testFindByUuid() {
 		DefinedTermBase<?> term = dao.findByUuid(uuid);
-		assertNotNull("findByUuid should return a term",term);
-		assertEquals("findByUuid should return Feature.UNKNOWN",Feature.UNKNOWN(),term);
+		assertNotNull(term, "findByUuid should return a term");
+		assertEquals(Feature.UNKNOWN(), term, "findByUuid should return Feature.UNKNOWN");
 	}
 
 	@Test
 	public void testFindLanguageByIso2() {
 		Language lang = dao.findLanguageByIso("arm");
 		assertNotNull(lang);
-		assertEquals("getLanguageByIso should return the correct Language instance",lang.getUuid(), armUuid);
+		assertEquals(lang.getUuid(), armUuid, "getLanguageByIso should return the correct Language instance");
 	}
 
 	@Test
 	public void testFindLanguageByIso1() {
 		Language lang = dao.findLanguageByIso("hy");
 		assertNotNull(lang);
-		assertEquals("getLanguageByIso should return the correct Language instance",lang.getUuid(), armUuid);
+		assertEquals(lang.getUuid(), armUuid, "getLanguageByIso should return the correct Language instance");
 	}
 
 	@Test
 	public void testFindLanguageByMalformedIso1() {
 		Language lang = dao.findLanguageByIso("a");
-		assertNull("getLanguageByIso should return null for this malformed Iso \'a\'",lang);
+		assertNull(lang, "getLanguageByIso should return null for this malformed Iso \'a\'");
 	}
 
 	@Test
 	public void testFindLanguageByMalformedIso2() {
 		Language lang = dao.findLanguageByIso("abcd");
-		assertNull("getLanguageByIso should return null for this malformed Iso \'abcd\'",lang);
+		assertNull(lang, "getLanguageByIso should return null for this malformed Iso \'abcd\'");
 	}
 
 	@Test
 	public void testListByIdInVocabulary(){
 		UUID tdwgVocUuid = NamedArea.uuidTdwgAreaVocabulary;
 		List<NamedArea> list = dao.listByIdInVocabulary("GER", tdwgVocUuid, NamedArea.class, null, null);
-		assertNotNull("Method should return a result", list);
-		assertEquals("Method should return exactly 1 area", 1, list.size());
+		assertNotNull(list, "Method should return a result");
+		assertEquals(1, list.size(), "Method should return exactly 1 area");
 		NamedArea area = list.get(0);
 		assertEquals("GER", area.getIdInVocabulary());
 		assertEquals(tdwgVocUuid, area.getVocabulary().getUuid());
@@ -148,10 +145,10 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 
 		List<NamedArea> includes = dao.listIncludes(namedAreas, null, null, propertyPaths);
 
-		assertNotNull("getIncludes should return a List",includes);
-		assertFalse("The list should not be empty",includes.isEmpty());
-		assertEquals("getIncludes should return 9 NamedArea entities",9,includes.size());
-		assertTrue("NamedArea.level should be initialized",Hibernate.isInitialized(includes.get(0).getLevel()));
+		assertNotNull(includes, "getIncludes should return a List");
+		assertFalse(includes.isEmpty(), "The list should not be empty");
+		assertEquals(9, includes.size(), "getIncludes should return 9 NamedArea entities");
+		assertTrue(Hibernate.isInitialized(includes.get(0).getLevel()), "NamedArea.level should be initialized");
 	}
 
 	@Test
@@ -161,7 +158,7 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 		namedAreas.add(northernEurope);
 
 		long numberOfIncludes = dao.countIncludes(namedAreas);
-		assertEquals("countIncludes should return 9",9, numberOfIncludes);
+		assertEquals(9, numberOfIncludes, "countIncludes should return 9");
 	}
 
 	@Test
@@ -181,10 +178,10 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 
 		List<NamedArea> partOf = dao.listPartOf(namedAreas, null, null, propertyPaths);
 
-		assertNotNull("getPartOf should return a List",partOf);
-		assertFalse("The list should not be empty",partOf.isEmpty());
-		assertEquals("getPartOf should return 2 NamedArea entities",2,partOf.size());
-		assertTrue("NamedArea.level should be initialized",Hibernate.isInitialized(partOf.get(0).getLevel()));
+		assertNotNull(partOf, "getPartOf should return a List");
+		assertFalse(partOf.isEmpty(), "The list should not be empty");
+		assertEquals(2, partOf.size(), "getPartOf should return 2 NamedArea entities");
+		assertTrue(Hibernate.isInitialized(partOf.get(0).getLevel()), "NamedArea.level should be initialized");
 	}
 
 	@Test
@@ -201,7 +198,7 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 		namedAreas.add(westTropicalAfrica);
 
 		long numberOfPartOf = dao.countPartOf(namedAreas);
-		assertEquals("countPartOf should return 2",2,numberOfPartOf);
+		assertEquals(2, numberOfPartOf, "countPartOf should return 2");
 	}
 
 	@Test
@@ -246,36 +243,36 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
         //only English
 	    newModifier.setProtectedTitleCache(false);
 	    newModifier.setProtectedTitleCache(true);
-        Assert.assertEquals("English Label should be the title cache", "English Modifier", newModifier.getTitleCache());
+        assertEquals("English Modifier", newModifier.getTitleCache(), "English Label should be the title cache");
 
         //Change English label
         newModifier.setProtectedTitleCache(false);
         newModifier.setLabel("New English label");
-        dao.saveOrUpdate(newModifier);
+        newModifier = dao.merge(newModifier);   //test titleCache generation with merge (for save see below)
         newModifier.setProtectedTitleCache(true);
-        Assert.assertEquals("English (default language) label should still be the title cache", "New English label", newModifier.getTitleCache());
+        assertEquals("New English label", newModifier.getTitleCache(), "English (default language) label should still be the title cache");
 
         //Add German
         newModifier.setProtectedTitleCache(false);
         Representation newRepresentation = Representation.NewInstance("Beschreibung", "Deutscher Modifier", "Abk.", Language.GERMAN());
         newModifier.addRepresentation(newRepresentation);
-        dao.saveOrUpdate(newModifier);
+        newModifier = (DefinedTerm)dao.save(newModifier); //test titleCache generation with save
         newModifier.setProtectedTitleCache(true);
-        Assert.assertEquals("English (default language) label should still be the title cache", "New English label", newModifier.getTitleCache());
+        assertEquals("New English label", newModifier.getTitleCache(), "English (default language) label should still be the title cache");
 
         //Remove English
         newModifier.setProtectedTitleCache(false);
         newModifier.removeRepresentation(englishRepresentation);
-        dao.saveOrUpdate(newModifier);
+        newModifier = (DefinedTerm)dao.save(newModifier);
         newVoc.setProtectedTitleCache(true);
-        Assert.assertEquals("German Label should be the new title cache again as English representation is not there anymore", "Deutscher Modifier", newModifier.getTitleCache());
+        assertEquals("Deutscher Modifier", newModifier.getTitleCache(), "German Label should be the new title cache again as English representation is not there anymore");
     }
 
 	@Test
-	@DataSets({
-	        @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-	        @DataSet("/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml")}
-	)
+	@CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
 	public void testListByTermType(){
 
 	    TermType termType = TermType.Modifier;
@@ -298,47 +295,47 @@ public class DefinedTermDaoImplTest extends CdmTransactionalIntegrationTest {
 
         //assert 1 more
         int nNow = this.dao.listByTermType(termType, null, null, null, null).size();
-        Assert.assertEquals("There should be exactly 1 more term now", nExisting + 1 , nNow);
+        assertEquals(nExisting + 1, nNow, "There should be exactly 1 more term now");
         int nTermsNow = this.dao.list(DefinedTerm.class, null, null, null, null).size();
-        Assert.assertEquals("There should be exactly 1 more term now", nExistingTerms + 1 , nTermsNow);
+        assertEquals(nExistingTerms + 1, nTermsNow, "There should be exactly 1 more term now");
         this.commitAndStartNewTransaction(null);
 
-        //Add German representation
+        // Add German representation in a fresh session: reload the managed term first.
+        newModifier = (DefinedTerm) this.dao.findByUuid(termUuid);
         Representation newRepresentation = Representation.NewInstance("Beschreibung", "Deutscher Modifier", "Abk.", Language.GERMAN());
         newModifier.addRepresentation(newRepresentation);
-        dao.saveOrUpdate(newModifier);
         this.commitAndStartNewTransaction(null);
 
         nNow = this.dao.listByTermType(termType, null, null, null, null).size();
-        Assert.assertEquals("There should still be only one more term (but with 2 representations)", nExisting + 1 , nNow);
+        assertEquals(nExisting + 1, nNow, "There should still be only one more term (but with 2 representations)");
         nTermsNow = this.dao.list(DefinedTerm.class, null, null, null, null).size();
-        Assert.assertEquals("There should be exactly 1 more term now", nExistingTerms + 1 , nTermsNow);
+        assertEquals(nExistingTerms + 1, nTermsNow, "There should be exactly 1 more term now");
 
         List<DefinedTerm> languages = this.dao.listByTermType(TermType.Language, null, null, null, null);
-        Assert.assertNotNull(languages);
-        Assert.assertEquals(485, languages.size());
+        assertNotNull(languages);
+        assertEquals(485, languages.size());
 	}
 
     @Test
-    @DataSets({
-            @DataSet(loadStrategy=CleanSweepInsertLoadStrategy.class, value="/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml"),
-            @DataSet("/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml")}
-    )
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
 	public void testListByVoc(){
         TermVocabulary<?> voc = this.vocabularyDao.findByUuid(NamedArea.uuidTdwgAreaVocabulary);
         List<NamedArea> namedAreas = this.dao.list(NamedArea.class, Arrays.asList(new TermVocabulary[]{voc}), null, null, "Deu", MatchMode.BEGINNING, null);
-        Assert.assertEquals("Expected no area", 0, namedAreas.size());
+        assertEquals(0, namedAreas.size(), "Expected no area");
 
         namedAreas = this.dao.list(NamedArea.class, Arrays.asList(new TermVocabulary[]{voc}), null, null, "Ger", MatchMode.BEGINNING, null);
-        Assert.assertEquals("Expected GER-OO, GER", 2, namedAreas.size());
+        assertEquals(2, namedAreas.size(), "Expected GER-OO, GER");
         namedAreas.get(0).addRepresentation(Representation.NewInstance("Deutschland", "Deutschland", "DE", Language.GERMAN()));
 
         namedAreas = this.dao.list(NamedArea.class, Arrays.asList(new TermVocabulary[]{voc}), null, null, "Deu", MatchMode.BEGINNING, null);
-        Assert.assertEquals("Expected 1 area for 'Deu'", 1, namedAreas.size());
+        assertEquals(1, namedAreas.size(), "Expected 1 area for 'Deu'");
 
         voc = this.vocabularyDao.findByUuid(NamedArea.uuidContinentVocabulary);
         namedAreas = this.dao.list(NamedArea.class, Arrays.asList(new TermVocabulary[]{voc}), null, null, "Deu", MatchMode.BEGINNING, null);
-        Assert.assertEquals("Expected no area", 0, namedAreas.size());
+        assertEquals(0, namedAreas.size(), "Expected no area");
 	}
 
     @Override

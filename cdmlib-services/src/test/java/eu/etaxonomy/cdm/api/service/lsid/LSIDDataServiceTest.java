@@ -8,34 +8,36 @@
 */
 package eu.etaxonomy.cdm.api.service.lsid;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.FileNotFoundException;
 
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.ibm.lsid.server.LSIDServerException;
 
 import eu.etaxonomy.cdm.api.service.lsid.impl.LsidRegistryImpl;
 import eu.etaxonomy.cdm.model.common.LSID;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesTransactionalSpringIntegrationTest;
 
-@DataSet("LSIDAuthorityServiceTest.testGetAvailableServices.xml")
-public class LSIDDataServiceTest extends CdmTransactionalIntegrationTest {
-	@SpringBeanByType
+@CdmDataSet("LSIDAuthorityServiceTest.testGetAvailableServices.xml")
+public class LSIDDataServiceTest extends CdmServicesTransactionalSpringIntegrationTest {
+
+    @Autowired
 	private LSIDDataService lsidDataService;
 
-	@SpringBeanByType
+	@Autowired
 	private LSIDRegistry lsidRegistry;
 
 	private LSID knownLsid;
 	private LSID unknownLsid;
 
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		unknownLsid = new LSID("fred.org", "dagg", "1", null);
 		knownLsid = new LSID("example.org", "taxonconcepts", "1", null);
@@ -44,19 +46,19 @@ public class LSIDDataServiceTest extends CdmTransactionalIntegrationTest {
 
 	@Test
 	public void testInit()	{
-		assertNotNull("lsidDataService should exist",lsidDataService);
+		assertNotNull(lsidDataService, "lsidDataService should exist");
 	}
 
 	@Test
 	public void testGetDataWithKnownLSID() throws Exception {
 		commitAndStartNewTransaction(null);
 		Object object = lsidDataService.getData(knownLsid);
-		assertNull("getData should return a null response",object);
+		assertNull(object, "getData should return a null response");
 	}
 
-	@Test(expected = LSIDServerException.class)
+	@Test
 	public void testGetDataUnknownLSID() throws Exception {
-		lsidDataService.getData(unknownLsid);
+		assertThrows(LSIDServerException.class, () -> lsidDataService.getData(unknownLsid));
 	}
 
     /* (non-Javadoc)

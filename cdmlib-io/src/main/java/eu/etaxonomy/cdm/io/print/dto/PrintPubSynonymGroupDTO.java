@@ -18,5 +18,12 @@ public class PrintPubSynonymGroupDTO {
 
     public List<PrintPubSynonymDTO> synonyms = new ArrayList<>();
 
-    public String typeSpecimenString;
+    /** Formatted specimen type designation(s) for this homotypic group. */
+    public String specimenTypeString;
+
+    /** Formatted name type designation(s) for this homotypic group. */
+    public String nameTypeString;
+
+    /** Formatted freetext / textual type designation(s) for this homotypic group. */
+    public String freetextTypeString;
 }

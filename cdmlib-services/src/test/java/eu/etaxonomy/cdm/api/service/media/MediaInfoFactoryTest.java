@@ -8,10 +8,10 @@
 */
 package eu.etaxonomy.cdm.api.service.media;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -21,24 +21,24 @@ import java.util.List;
 
 import org.apache.hc.core5.http.HttpException;
 import org.cybertaxonomy.media.info.model.MediaInfo;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.spring.annotation.SpringBeanByType;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.common.URI;
 import eu.etaxonomy.cdm.common.UriUtils;
 import eu.etaxonomy.cdm.common.media.CdmImageInfo;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmServicesSpringIntegrationTest;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * @author a.kohlbecker
  * @since May 17, 2021
  */
-public class MediaInfoFactoryTest extends CdmIntegrationTest {
+public class MediaInfoFactoryTest extends CdmServicesSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private MediaInfoFactory mediaInfoFactory;
 
     private URI transformableURI_ScalerAPI;
@@ -48,7 +48,7 @@ public class MediaInfoFactoryTest extends CdmIntegrationTest {
 
     private URI mediahubUri;
 
-    @Before
+    @BeforeEach
     public void initUris() throws URISyntaxException {
         transformableURI_ScalerAPI = new URI("https://pictures.bgbm.org/digilib/Scaler?fn=Cyprus/Sisymbrium_aegyptiacum_C1.jpg&mo=file");
         transformableURI_IIIF_API = new URI("https://pictures.bgbm.org/digilib/Scaler/IIIF/Cichorieae!Lactuca_serriola_Bc_08.jpg/full/full/0/default.jpg");
@@ -121,7 +121,7 @@ public class MediaInfoFactoryTest extends CdmIntegrationTest {
         assertEquals("https://image.bgbm.org/metadata/info?file=mediacloud/org1/1adb62d8-0b67-4128-927b-b713d164f98e/original", transformedUri.toString());
         if(UriUtils.isInternetAvailable(new URI("https://image.bgbm.org/"))){
             try (InputStream jsonStream = UriUtils.getInputStream(transformedUri)){
-                ObjectMapper mapper = new ObjectMapper();
+                ObjectMapper mapper = new JsonMapper();
                 MediaInfo mediaInfo = mapper.readValue(jsonStream, MediaInfo.class);
                 assertEquals(937, mediaInfo.getHeight());
                 assertEquals(1400, mediaInfo.getWidth());

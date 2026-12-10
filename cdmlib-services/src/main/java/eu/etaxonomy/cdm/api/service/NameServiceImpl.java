@@ -174,6 +174,7 @@ public class NameServiceImpl
     @Override
     @Transactional(readOnly = false)
     public DeleteResult delete(TaxonName name, NameDeletionConfigurator config) {
+
         DeleteResult result = new DeleteResult();
 
         if (name == null){
@@ -192,18 +193,15 @@ public class NameServiceImpl
             //remove references to this name
             removeNameRelationshipsByDeleteConfig(name, config);
 
-           //remove name from homotypical group
-            HomotypicalGroup homotypicalGroup = name.getHomotypicalGroup();
-            if (homotypicalGroup != null){
-                homotypicalGroup.removeTypifiedName(name, false);
-            }
+           // HomotypicalGroup cleanup is handled in TaxonNameDaoHibernateImpl.delete without
+           // lazy-loading typifiedNames (H6 EntityInitializerImpl AssertionError risk).
             //all type designation relationships are removed as they belong to the name
             deleteTypeDesignation(name, null);
             //if original spellings should be deleted, remove it from the nomenclatural source
             Set<TaxonName> namesToUpdate = new HashSet<>();
-            for (Object o: result.getRelatedObjects()){
-                if (o instanceof NomenclaturalSource && ((NomenclaturalSource)o).getNameUsedInSource() != null && ((NomenclaturalSource)o).getNameUsedInSource().equals(name)){
-                    NomenclaturalSource nomSource = (NomenclaturalSource)o;
+            for (Object relObj: result.getRelatedObjects()){
+                if (relObj instanceof NomenclaturalSource && ((NomenclaturalSource)relObj).getNameUsedInSource() != null && ((NomenclaturalSource)relObj).getNameUsedInSource().equals(name)){
+                    NomenclaturalSource nomSource = (NomenclaturalSource)relObj;
                     nomSource.setNameUsedInSource(null);
                     namesToUpdate.add(nomSource.getSourcedName());
                 }
@@ -211,7 +209,7 @@ public class NameServiceImpl
 
             try{
                 if (!namesToUpdate.isEmpty()){
-                    Map<UUID, TaxonName> updatedNames = dao.saveOrUpdateAll(namesToUpdate);
+                    Map<UUID, TaxonName> updatedNames = dao.saveOrMergeAll(namesToUpdate);
                     Set<TaxonName> names = new HashSet<>(updatedNames.values());
                     result.addUpdatedObjects(names);
                 }
@@ -266,7 +264,7 @@ public class NameServiceImpl
         typeDesignation.setTypeSpecimen(duplicate);
         typeDesignation.setTypeStatus(typeStatus);
         typeDesignation.getTypeSpecimen().setPreferredStableUri(preferredStableUri);
-        this.typeDesignationDao.saveOrUpdate(typeDesignation);
+        this.typeDesignationDao.save(typeDesignation);
 
         TaxonName name = load(nameUuid);
         name.getTypeDesignations().add(typeDesignation);
@@ -461,8 +459,8 @@ public class NameServiceImpl
      */
     @Override
     @Transactional(readOnly = false)
-    public Map<UUID, HomotypicalGroup> saveAllHomotypicalGroups(Collection<HomotypicalGroup> homotypicalGroups){
-        return homotypicalGroupDao.saveAll(homotypicalGroups);
+    public void saveHomotypicGroups(Collection<HomotypicalGroup> homotypicalGroups){
+        homotypicalGroupDao.saveOrMergeAll(homotypicalGroups);
     }
 
     /**
@@ -493,6 +491,7 @@ public class NameServiceImpl
 
 
     @Override
+    @Transactional(readOnly = false)
     public void saveTypeDesignation(TypeDesignationBase<?> typeDesignation){
         typeDesignationDao.save(typeDesignation);
     }
@@ -948,6 +947,7 @@ public class NameServiceImpl
     }
 
 
+    @Override
     public DeleteResult isDeletable(TaxonName name, DeleteConfiguratorBase config, UUID taxonUuid){
         DeleteResult result = new DeleteResult();
 
@@ -1067,24 +1067,16 @@ public class NameServiceImpl
 
     @Override
     public DeleteResult isDeletable(UUID nameUUID, DeleteConfiguratorBase config){
-        TaxonName name = this.load(nameUUID);
+        // Prefer managed: name may already be in the persistence context (e.g. via taxon).
+        TaxonName name = dao.findByUuidPreferManaged(nameUUID);
         return isDeletable(name, config, null);
     }
 
     @Override
     public DeleteResult isDeletable(UUID nameUUID, DeleteConfiguratorBase config, UUID taxonUuid){
-        TaxonName name = this.load(nameUUID);
+        // Prefer managed: name may already be in the persistence context (e.g. via taxon).
+        TaxonName name = dao.findByUuidPreferManaged(nameUUID);
         return isDeletable(name, config, taxonUuid);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public UpdateResult setAsGroupsBasionym(UUID nameUuid) {
-        TaxonName name = dao.load(nameUuid);
-        UpdateResult result = new UpdateResult();
-        name.setAsGroupsBasionym();
-        result.addUpdatedObject(name);
-        return result;
     }
 
     @Override

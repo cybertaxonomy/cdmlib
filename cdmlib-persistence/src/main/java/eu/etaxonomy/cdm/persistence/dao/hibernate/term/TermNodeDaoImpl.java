@@ -9,13 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-
 import org.hibernate.Session;
-import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.springframework.stereotype.Repository;
 
 import eu.etaxonomy.cdm.model.term.TermNode;
@@ -25,6 +20,10 @@ import eu.etaxonomy.cdm.persistence.dao.term.ITermNodeDao;
 import eu.etaxonomy.cdm.persistence.dto.SortableTaxonNodeQueryResult;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 /**
  * @author a.babadshanjan
@@ -59,7 +58,7 @@ public class TermNodeDaoImpl
           .where(predicateAnd(cb, predicates))
           .orderBy(ordersFrom(cb, root, orderHints));
 
-        List<TermNode> results = addLimitAndStart(getSession().createQuery(cq), limit, start)
+        List<TermNode> results = addLimitAndStart(getSession().createSelectionQuery(cq), limit, start)
                 .getResultList() ;
 
         defaultBeanInitializer.initializeAll(results, propertyPaths);
@@ -69,7 +68,7 @@ public class TermNodeDaoImpl
 	@Override
 	public List<UuidAndTitleCache<TermNode>> getUuidAndTitleCache(Integer limit, String pattern){
 	    Session session = getSession();
-        Query<SortableTaxonNodeQueryResult> query = session.createQuery(
+        SelectionQuery<SortableTaxonNodeQueryResult> query = session.createSelectionQuery(
                 "SELECT new " + SortableTaxonNodeQueryResult.class.getName()
                 + "       (uuid, id, titleCache) "
                 + " FROM TermNode node "
@@ -88,7 +87,7 @@ public class TermNodeDaoImpl
         return getUuidAndTitleCache(query);
 	}
 
-	protected List<UuidAndTitleCache<TermNode>> getUuidAndTitleCache(Query<SortableTaxonNodeQueryResult> query){
+	protected List<UuidAndTitleCache<TermNode>> getUuidAndTitleCache(SelectionQuery<SortableTaxonNodeQueryResult> query){
         List<UuidAndTitleCache<TermNode>> list = new ArrayList<>();
         List<SortableTaxonNodeQueryResult> result = query.list();
 

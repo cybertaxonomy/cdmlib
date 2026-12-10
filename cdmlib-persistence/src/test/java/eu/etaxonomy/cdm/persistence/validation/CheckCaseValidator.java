@@ -8,25 +8,23 @@
 */
 package eu.etaxonomy.cdm.persistence.validation;
 
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 
 /**
  * A Mock class for testing entity validation tasks. DO NOT MODIFY UNLESS YOU
  * ALSO MODIFY THE UNIT TESTS MAKING USE OF THIS CLASS!
  *
  * @author ayco_holleman
- *
  */
 public class CheckCaseValidator implements ConstraintValidator<CheckCase, String> {
-	private CaseMode caseMode;
 
+    private CaseMode caseMode;
 
 	@Override
     public void initialize(CheckCase constraintAnnotation){
 		this.caseMode = constraintAnnotation.value();
 	}
-
 
 	@Override
     public boolean isValid(String object, ConstraintValidatorContext constraintContext){

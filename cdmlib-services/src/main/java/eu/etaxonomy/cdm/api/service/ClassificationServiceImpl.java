@@ -22,8 +22,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.persistence.EntityNotFoundException;
-
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -81,6 +79,7 @@ import eu.etaxonomy.cdm.persistence.dto.compare.TaxonNodeDtoComparatorFactory;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.strategy.cache.common.IIdentifiableEntityCacheStrategy;
 import eu.etaxonomy.cdm.strategy.parser.NonViralNameParserImpl;
+import jakarta.persistence.EntityNotFoundException;
 
 /**
  * @author n.hoffmann
@@ -391,40 +390,6 @@ public class ClassificationServiceImpl
     }
 
     @Override
-    public UUID removeTreeNode(ITaxonTreeNode treeNode) {
-        if(treeNode instanceof Classification){
-            return dao.delete((Classification) treeNode);
-        }else if(treeNode instanceof TaxonNode){
-            return taxonNodeDao.delete((TaxonNode)treeNode);
-        }
-        return null;
-    }
-
-    @Override
-    public Map<UUID, TaxonNode> saveTaxonNodeAll(
-            Collection<TaxonNode> taxonNodeCollection) {
-        return taxonNodeDao.saveAll(taxonNodeCollection);
-    }
-
-    @Override
-    public UUID saveClassification(Classification classification) {
-
-       taxonNodeDao.saveOrUpdateAll(classification.getAllNodes());
-       UUID result =dao.saveOrUpdate(classification);
-       return result;
-    }
-
-    @Override
-    public UUID saveTreeNode(ITaxonTreeNode treeNode) {
-        if(treeNode instanceof Classification){
-            return dao.save((Classification) treeNode).getUuid();
-        }else if(treeNode instanceof TaxonNode){
-            return taxonNodeDao.save((TaxonNode)treeNode).getUuid();
-        }
-        return null;
-    }
-
-    @Override
     public List<TaxonNode> getAllNodes(){
         return taxonNodeDao.list(null,null);
     }
@@ -564,6 +529,7 @@ public class ClassificationServiceImpl
     	//TODO classification clone???
     	Classification newClassification = Classification.NewInstance(titleCache +" "+ APPENDIX);
     	newClassification.setReference(classification.getReference());
+        dao.save(newClassification);
 
     	for(Map.Entry<String, List<TaxonNode>> entry:map.entrySet()){
     		String genus = entry.getKey();
@@ -637,8 +603,7 @@ public class ClassificationServiceImpl
     			}
     		}
     	}
-    	dao.saveOrUpdate(newClassification);
-    	taxonNodeDao.saveOrUpdateAll(taxonNodesToSave);
+    	taxonNodeDao.saveOrMergeAll(taxonNodesToSave);
     	result.setCdmEntity(newClassification);
     	return result;
     }

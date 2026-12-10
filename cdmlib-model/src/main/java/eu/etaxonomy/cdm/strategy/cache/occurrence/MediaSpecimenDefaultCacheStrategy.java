@@ -8,8 +8,10 @@
 */
 package eu.etaxonomy.cdm.strategy.cache.occurrence;
 
+import java.util.SortedSet;
 import java.util.UUID;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -18,6 +20,7 @@ import eu.etaxonomy.cdm.format.reference.OriginalSourceFormatter;
 import eu.etaxonomy.cdm.model.common.IdentifiableSource;
 import eu.etaxonomy.cdm.model.common.LanguageString;
 import eu.etaxonomy.cdm.model.media.Media;
+import eu.etaxonomy.cdm.model.occurrence.FieldUnit;
 import eu.etaxonomy.cdm.model.occurrence.MediaSpecimen;
 import eu.etaxonomy.cdm.model.reference.OriginalSourceBase;
 import eu.etaxonomy.cdm.model.reference.Reference;
@@ -46,6 +49,9 @@ public class MediaSpecimenDefaultCacheStrategy
     private static final String SOURCE_SEPARATOR = ", ";
     private static final String icon = "[icon]";
 
+    private static final FieldUnitDefaultCacheStrategy fieldUnitCacheStrategy
+        = FieldUnitDefaultCacheStrategy.NewInstance(false, false);
+
     public static MediaSpecimenDefaultCacheStrategy NewInstance() {
         return new MediaSpecimenDefaultCacheStrategy();
     }
@@ -66,16 +72,18 @@ public class MediaSpecimenDefaultCacheStrategy
 		return uuid;
 	}
 
+	private boolean skipFieldUnit = false;
+
 	@Override
     protected String doGetTitleCache(MediaSpecimen specimen) {
 
-	    String result;
+	    String result = "";
 
 	    //add code if it exists
-        String collectionData = getCollectionAndAccession(specimen);
+        String collectionData = CdmUtils.Nz(getSpecimenLabel(specimen));
         Media media = specimen.getMediaSpecimen();
         if (media == null) {
-            result = collectionData;
+            result += collectionData;
         } else {
             //TODO the following is semantically mostly redundant with the implementation
             //     in TypeDesignationGroupContainerFormatter.buildTaggedTextForSpecimenTypeDesignation()
@@ -89,21 +97,35 @@ public class MediaSpecimenDefaultCacheStrategy
                 }
 
                 if (!withReference || media.getSources().isEmpty()) {
-                    result = mediaTitle;
+                    result += mediaTitle;
                 }else {
                     mediaTitle = media.getTitle() == null ? "" : media.getTitle().getText();
                     result = CdmUtils.concat(" ", mediaTitle, "in ");
                     result = addSources(result, media);
                 }
             }else{ //collection data exists
-                result = collectionData;
+                result += collectionData;
                 LanguageString titleLs = specimen.getMediaSpecimen().getTitle();
                 if (titleLs != null && isNotBlank(titleLs.getText())) {
                     result += " (" + titleLs.getText() +")";
                 }
             }
         }
-        return CdmUtils.concat(" ", icon, result);
+        result = CdmUtils.concat(" ", icon, result);
+
+        //TODO unify with DerivedUnitCacheStrategy
+        String fieldUnitResult = "";
+        SortedSet<FieldUnit> fieldUnits = getFieldUnits(specimen);
+        if(!skipFieldUnit){
+            for (FieldUnit fieldUnit : fieldUnits){
+                fieldUnitResult = CdmUtils.concat("; ", fieldUnitResult, fieldUnitCacheStrategy.getTitleCache(fieldUnit, true));
+            }
+        }
+
+        if (StringUtils.isNotBlank(fieldUnitResult)) {
+            result = fieldUnitResult + " (" + result + ")";
+        }
+        return result;
 	}
 
     private String addSources(String result, Media media) {

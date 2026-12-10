@@ -16,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.model.description.PolytomousKey;
 import eu.etaxonomy.cdm.model.description.PolytomousKeyNode;
 import eu.etaxonomy.cdm.persistence.dao.description.IPolytomousKeyDao;
@@ -46,7 +45,6 @@ public class PolytomousKeyNodeServiceImpl
 
 	    DeleteResult result = new DeleteResult();
         PolytomousKeyNode node = dao.findByUuid(nodeUUID);
-        node = HibernateProxyHelper.deproxy(node);
         if (node == null) {
            // result.addException(new Exception("The polytomouskey node was already deleted."));
             return result;
@@ -57,28 +55,26 @@ public class PolytomousKeyNodeServiceImpl
             children.add(child);
         }
         PolytomousKeyNode parent = node.getParent();
-        parent = HibernateProxyHelper.deproxy(parent);
         PolytomousKey key = null;
         if (parent == null){
             key = node.getKey();
-            key = HibernateProxyHelper.deproxy(key);
         }
 
         if(!deleteChildren){
             for (PolytomousKeyNode child: children){
                 if (!child.equals(node)){
                     parent.addChild(child);
-                    dao.saveOrUpdate(child);
+                    dao.save(child);
                     result.addUpdatedObject(child);
                 }
             }
 
-            dao.saveOrUpdate(node);
+            dao.save(node);
             result.addUpdatedObject(node);
         }
-        if (parent!= null){
+        if (parent != null){
             parent.removeChild(node);
-            dao.saveOrUpdate(parent);
+            dao.save(parent);
         }
         if (node.getKey() != null && key != null){
             key.setRoot(null);
@@ -92,10 +88,10 @@ public class PolytomousKeyNodeServiceImpl
             result.addDeletedObject(node);
         }
         if (parent != null){
-            dao.saveOrUpdate(parent);
+            dao.save(parent);
             result.addUpdatedObject(parent);
         } else{
-            keyDao.saveOrUpdate(key);
+            keyDao.save(key);
             result.addUpdatedObject(key);
         }
 

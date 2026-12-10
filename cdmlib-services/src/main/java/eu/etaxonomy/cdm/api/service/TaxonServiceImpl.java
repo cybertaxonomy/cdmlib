@@ -21,8 +21,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.persistence.EntityNotFoundException;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -83,8 +81,6 @@ import eu.etaxonomy.cdm.hibernate.search.AcceptedTaxonBridge;
 import eu.etaxonomy.cdm.hibernate.search.GroupByTaxonClassBridge;
 import eu.etaxonomy.cdm.hibernate.search.TaxonRelationshipClassBridge;
 import eu.etaxonomy.cdm.model.CdmBaseType;
-import eu.etaxonomy.cdm.model.common.Annotation;
-import eu.etaxonomy.cdm.model.common.AnnotationType;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.common.IdentifiableEntity;
 import eu.etaxonomy.cdm.model.common.IdentifiableSource;
@@ -142,6 +138,7 @@ import eu.etaxonomy.cdm.persistence.query.OrderHint;
 import eu.etaxonomy.cdm.persistence.query.TaxonTitleType;
 import eu.etaxonomy.cdm.strategy.cache.common.IIdentifiableEntityCacheStrategy;
 import eu.etaxonomy.cdm.strategy.cache.taxon.TaxonBaseDefaultCacheStrategy;
+import jakarta.persistence.EntityNotFoundException;
 
 /**
  * @author a.kohlbecker
@@ -340,7 +337,7 @@ public class TaxonServiceImpl
             }else if(toTaxon == oldAcceptedTaxon){
                fromTaxon.addTaxonRelation(newTaxon, taxonRelationship.getType(),
                         taxonRelationship.getCitation(), taxonRelationship.getCitationMicroReference());
-               saveOrUpdate(fromTaxon);
+               save(fromTaxon); //TODO test if save is really correct here (#11083)
 
             }else{
                 logger.warn("Taxon is not part of its own Taxonrelationship");
@@ -414,6 +411,7 @@ public class TaxonServiceImpl
     @Override
     @Transactional(readOnly = false)
     public UpdateResult changeSynonymToAcceptedTaxon(Synonym synonym, Taxon acceptedTaxon, Reference newSecRef, String microRef, SecReferenceHandlingEnum secHandling, boolean deleteSynonym) {
+
         UpdateResult result = new UpdateResult();
         TaxonName acceptedName = acceptedTaxon.getName();
         TaxonName synonymName = synonym.getName();
@@ -454,9 +452,9 @@ public class TaxonServiceImpl
             }
         }
         if (!sourcesToUpdate.isEmpty()) {
-            sourceDao.saveOrUpdateAll(sourcesToUpdate);
+            sourceDao.saveOrMergeAll(sourcesToUpdate);  //needed at all?
         }
-        dao.saveOrUpdate(acceptedTaxon);
+        dao.save(acceptedTaxon);
         dao.save(newAcceptedTaxon);
         result.addUpdatedObject(acceptedTaxon);
         if (deleteSynonym){
@@ -1203,11 +1201,10 @@ public class TaxonServiceImpl
     	DeleteResult result = new DeleteResult();
     	if (taxon == null){
     	    result.setAbort();
-    	    result.addException(new Exception ("The taxon was already deleted."));
+    	    result.addException(new Exception("The taxon was already deleted."));
     	    return result;
     	}
-    	taxon = HibernateProxyHelper.deproxy(taxon);
-    	Classification classification = HibernateProxyHelper.deproxy(classificationDao.load(classificationUuid), Classification.class);
+    	Classification classification = HibernateProxyHelper.deproxy(classificationDao.load(classificationUuid));
     	config.setClassificationUuid(classificationUuid);
         result = isDeletable(taxonUUID, config);
 
@@ -1346,7 +1343,6 @@ public class TaxonServiceImpl
              }
              TaxonName name = taxon.getName();
              taxon.setName(null);
-             this.saveOrUpdate(taxon);
 
              if ((taxon.getTaxonNodes() == null || taxon.getTaxonNodes().size()== 0)  && result.isOk()){
                  try{
@@ -1407,22 +1403,31 @@ public class TaxonServiceImpl
             config = new SynonymDeletionConfigurator();
         }
 
-        result = isDeletable(synonym.getUuid(), config);
+        // Resolve in the current session via Session.get: reuses a managed instance (H6-safe),
+        // or loads a fresh one if the caller passed a detached entity (e.g. after endTransaction).
+        Synonym managed = HibernateProxyHelper.deproxy(
+                dao.findByUuidPreferManaged(synonym.getUuid()), Synonym.class);
+        if (managed == null){
+            result.setAbort();
+            result.addException(new Exception("The synonym was already deleted."));
+            return result;
+        }
+        synonym = managed;
+
+        result = isDeletable(synonym, config);
 
         if (result.isOk()){
 
-            synonym = HibernateProxyHelper.deproxy(this.load(synonym.getUuid()), Synonym.class);
+            synonym = HibernateProxyHelper.deproxy(synonym);
 
             //remove synonym
             Taxon accTaxon = synonym.getAcceptedTaxon();
 
             if (accTaxon != null){
-                accTaxon = HibernateProxyHelper.deproxy(accTaxon, Taxon.class);
+                accTaxon = HibernateProxyHelper.deproxy(accTaxon);
                 accTaxon.removeSynonym(synonym, false);
-                this.saveOrUpdate(accTaxon);
                 result.addUpdatedObject(accTaxon);
             }
-            this.saveOrUpdate(synonym);
             //#6281
             dao.flush();
 
@@ -1584,37 +1589,7 @@ public class TaxonServiceImpl
             SynonymType newSynonymType, UUID newSecundumUuid, String newSecundumDetail,
             boolean keepSecundumIfUndefined) throws HomotypicalGroupChangeException {
 
-        UpdateResult result = new UpdateResult();
         Taxon newTaxon = CdmBase.deproxy(dao.load(newTaxonUUID), Taxon.class);
-        result = moveSynonymToAnotherTaxon(oldSynonym, newTaxon, moveHomotypicGroup, newSynonymType,
-                newSecundumUuid, newSecundumDetail, keepSecundumIfUndefined);
-
-        return result;
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public UpdateResult moveSynonymToAnotherTaxon(Synonym oldSynonym,
-            Taxon newTaxon,
-            boolean moveHomotypicGroup,
-            SynonymType newSynonymType) throws HomotypicalGroupChangeException {
-        return moveSynonymToAnotherTaxon(oldSynonym, newTaxon, moveHomotypicGroup,
-                newSynonymType,
-                oldSynonym.getSec()!= null? oldSynonym.getSec().getUuid(): null,
-                oldSynonym.getSecMicroReference(),
-                true);
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public UpdateResult moveSynonymToAnotherTaxon(Synonym oldSynonym,
-            Taxon newTaxon,
-            boolean moveHomotypicGroup,
-            SynonymType newSynonymType,
-            UUID newSecundumUuid,
-            String newSecundumDetail,
-            boolean keepSecundumIfUndefined) throws HomotypicalGroupChangeException {
-
         Synonym synonym = CdmBase.deproxy(dao.load(oldSynonym.getUuid()), Synonym.class);
         Taxon oldTaxon = CdmBase.deproxy(dao.load(synonym.getAcceptedTaxon().getUuid()), Taxon.class);
         //TODO what if there is no name ?? Concepts may be cached (e.g. via TCS import)
@@ -1654,8 +1629,7 @@ public class TaxonServiceImpl
         Reference newSecundum = referenceService.load(newSecundumUuid);
         for (Synonym synRelation: homotypicSynonyms){
 
-            newTaxon = HibernateProxyHelper.deproxy(newTaxon, Taxon.class);
-            oldTaxon = HibernateProxyHelper.deproxy(oldTaxon, Taxon.class);
+            newTaxon = HibernateProxyHelper.deproxy(newTaxon);
             oldTaxon.removeSynonym(synRelation, false);
             newTaxon.addSynonym(synRelation, newSynonymType);
 
@@ -1676,8 +1650,6 @@ public class TaxonServiceImpl
         result.addUpdatedObject(newTaxon);
         result.addUpdatedObject(homotypicGroup);
         result.addUpdatedObject(synonym);
-        saveOrUpdate(oldTaxon);
-        saveOrUpdate(newTaxon);
 
         return result;
     }
@@ -2540,6 +2512,7 @@ public class TaxonServiceImpl
     }
 
     @Override
+    @Transactional(readOnly=false)
     public List<Synonym> createInferredSynonyms(Taxon taxon, Classification classification,
             SynonymType inferredSynonymType, boolean doWithMisappliedNames){
 
@@ -2609,23 +2582,15 @@ public class TaxonServiceImpl
             UUID toTaxonUuid,
             TaxonRelationshipType oldRelationshipType,
             SynonymType synonymType) throws DataChangeNoRollbackException {
+
         UpdateResult result = new UpdateResult();
+
         Taxon fromTaxon = (Taxon) dao.load(fromTaxonUuid);
         Taxon toTaxon = (Taxon) dao.load(toTaxonUuid);
-        result = changeRelatedTaxonToSynonym(fromTaxon, toTaxon, oldRelationshipType, synonymType);
 
         result.addUpdatedObject(toTaxon);
         result.addUpdatedObject(result.getCdmEntity());
 
-        return result;
-    }
-
-    @Override
-    @Transactional(readOnly = false)
-    public UpdateResult changeRelatedTaxonToSynonym(Taxon fromTaxon, Taxon toTaxon, TaxonRelationshipType oldRelationshipType,
-            SynonymType synonymType) throws DataChangeNoRollbackException {
-
-        UpdateResult result = new UpdateResult();
         // Create new synonym using concept name
         TaxonName synonymName = fromTaxon.getName();
 
@@ -2643,8 +2608,7 @@ public class TaxonServiceImpl
         }
         //keep the publish flag
         synonym.setPublish(fromTaxon.isPublish());
-        this.saveOrUpdate(toTaxon);
-        this.saveOrUpdate(synonym);
+
         //TODO: configurator and classification
         TaxonDeletionConfigurator config = new TaxonDeletionConfigurator();
         config.setDeleteNameIfPossible(false);
@@ -2657,20 +2621,31 @@ public class TaxonServiceImpl
 
     @Override
     public DeleteResult isDeletable(UUID taxonBaseUuid, DeleteConfiguratorBase config){
+        // Prefer managed: entity may already be in the persistence context (e.g. deleteSynonym).
+        TaxonBase taxonBase = dao.findByUuidPreferManaged(taxonBaseUuid);
+        return isDeletable(taxonBase, config);
+    }
+
+    /**
+     * Prefer this overload when the entity is already attached; avoids UUID re-hydration
+     * that can fail under Hibernate 6 when the instance is already managed.
+     */
+    private DeleteResult isDeletable(TaxonBase taxonBase, DeleteConfiguratorBase config){
         DeleteResult result = new DeleteResult();
-        TaxonBase taxonBase = load(taxonBaseUuid);
+        if (taxonBase == null){
+            result.setAbort();
+            result.addException(new Exception("The taxon was already deleted."));
+            return result;
+        }
         Set<CdmBase> references = commonService.getReferencingObjectsForDeletion(taxonBase);
         if (taxonBase instanceof Taxon){
             TaxonDeletionConfigurator taxonConfig = (TaxonDeletionConfigurator) config;
-            List<String> propertyPaths = new ArrayList<>();
-            propertyPaths.add("taxonNodes");
-            Taxon taxon = (Taxon)load(taxonBaseUuid, propertyPaths);
 
             result = isDeletableForTaxon(references, taxonConfig );
 
             if (taxonConfig.isDeleteNameIfPossible()){
                 if (taxonBase.getName() != null){
-                    DeleteResult nameResult = nameService.isDeletable(taxonBase.getName().getUuid(), taxonConfig.getNameDeletionConfig(), taxon.getUuid());
+                    DeleteResult nameResult = nameService.isDeletable(taxonBase.getName(), taxonConfig.getNameDeletionConfig(), taxonBase.getUuid());
                     if (!nameResult.isOk()){
                         result.addExceptions(nameResult.getExceptions());
                     }
@@ -2681,7 +2656,7 @@ public class TaxonServiceImpl
             SynonymDeletionConfigurator synonymConfig = (SynonymDeletionConfigurator) config;
             result = isDeletableForSynonym(references, synonymConfig);
             if (synonymConfig.isDeleteNameIfPossible() && taxonBase.getName() != null){
-                DeleteResult nameResult = nameService.isDeletable(taxonBase.getName().getUuid(), synonymConfig.getNameDeletionConfig(), taxonBase.getUuid());
+                DeleteResult nameResult = nameService.isDeletable(taxonBase.getName(), synonymConfig.getNameDeletionConfig(), taxonBase.getUuid());
                 if (!nameResult.isOk()){
                     result.addExceptions(nameResult.getExceptions());
 
@@ -2969,38 +2944,6 @@ public class TaxonServiceImpl
         }
         return new DefaultPagerImpl<>(pageNumber, numberOfResults, pageSize, result);
     }
-
-    @Override
-	public UpdateResult moveFactualDateToAnotherTaxon(UUID fromTaxonUuid, UUID toTaxonUuid){
-		UpdateResult result = new UpdateResult();
-
-		Taxon fromTaxon = (Taxon)dao.load(fromTaxonUuid);
-		Taxon toTaxon = (Taxon) dao.load(toTaxonUuid);
-    	for(TaxonDescription description : fromTaxon.getDescriptions()){
-              //reload to avoid session conflicts
-              description = HibernateProxyHelper.deproxy(description, TaxonDescription.class);
-
-              String moveMessage = String.format("Description moved from %s", fromTaxon);
-              if(description.isProtectedTitleCache()){
-                  String separator = "";
-                  if(!StringUtils.isBlank(description.getTitleCache())){
-                      separator = " - ";
-                  }
-                  description.setTitleCache(description.getTitleCache() + separator + moveMessage, true);
-              }
-              Annotation annotation = Annotation.NewInstance(moveMessage, Language.getDefaultLanguage());
-              annotation.setAnnotationType(AnnotationType.INTERNAL());
-              description.addAnnotation(annotation);
-              toTaxon.addDescription(description);
-              dao.saveOrUpdate(toTaxon);
-              dao.saveOrUpdate(fromTaxon);
-              result.addUpdatedObject(toTaxon);
-              result.addUpdatedObject(fromTaxon);
-
-        }
-
-    	return result;
-	}
 
 	@Override
 	@Transactional(readOnly = false)

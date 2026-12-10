@@ -12,9 +12,6 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.UUID;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,15 +23,16 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import eu.etaxonomy.cdm.api.service.INameService;
 import eu.etaxonomy.cdm.model.name.NomenclaturalStatus;
 import eu.etaxonomy.cdm.model.name.TaxonName;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author a.kohlbecker
  * @since Oct 11, 2016
  */
 @Controller
-@Api("nomenclaturalStatus")
+@Tag(name = "nomenclaturalStatus")
 @RequestMapping(value = {"/nomenclaturalStatus/{uuid}"})
 public class NomenclaturalStatusController extends AbstractController<TaxonName, INameService> {
 

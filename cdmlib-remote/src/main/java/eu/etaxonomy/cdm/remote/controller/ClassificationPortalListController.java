@@ -12,9 +12,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,8 +37,9 @@ import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
 import eu.etaxonomy.cdm.persistence.dto.TaxonNodeDto;
 import eu.etaxonomy.cdm.remote.editor.RankPropertyEditor;
-
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * The ClassificationController class is a Spring MVC Controller.
@@ -49,7 +47,7 @@ import io.swagger.annotations.Api;
  * @since 20.03.2009
  */
 @Controller
-@Api("portal_classification")
+@Tag(name = "portal_classification")
 @RequestMapping(value="/portal/classification")
 public class ClassificationPortalListController extends AbstractIdentifiableListController<Classification,IClassificationService> {
 

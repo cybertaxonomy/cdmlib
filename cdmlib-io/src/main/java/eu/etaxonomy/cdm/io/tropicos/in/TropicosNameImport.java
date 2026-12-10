@@ -114,7 +114,7 @@ public class TropicosNameImport<STATE extends TropicosNameImportState>
         state.getDeduplicationHelper().replaceAuthorNamesAndNomRef(name);
 
         //
-        getNameService().saveOrUpdate(name);
+        getNameService().save(name);
         saveParsedName(name);
         state.getResult().addNewRecords(TaxonName.class.getSimpleName(), 1);
 
@@ -359,7 +359,7 @@ public class TropicosNameImport<STATE extends TropicosNameImportState>
                 }
             }
             addSourceReference(state, taxon);
-            this.getTaxonService().saveOrUpdate(taxon);
+            this.getTaxonService().save(taxon);
             state.getResult().addNewRecords(Taxon.class.getSimpleName(), 1);
         }
     }

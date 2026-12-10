@@ -8,8 +8,8 @@
 */
 package eu.etaxonomy.cdm.io.jaxb;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
 import java.io.InputStream;
@@ -25,24 +25,24 @@ import org.dbunit.dataset.FilteredDataSet;
 import org.dbunit.dataset.IDataSet;
 import org.dbunit.dataset.ReplacementDataSet;
 import org.dbunit.dataset.xml.FlatXmlDataSetBuilder;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.ExpectedDataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.common.URI;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmExpectedDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrationTest;
 
-public class CdmImporterTest extends CdmTransactionalIntegrationTest{
+public class CdmImporterTest extends CdmIoTransactionalSpringIntegrationTest{
 
-	@SpringBeanByType
-	JaxbImport jaxbImport;
+	@Autowired
+	private JaxbImport jaxbImport;
 
 	private JaxbImportConfigurator configurator;
 
-	@Before
+	@BeforeEach
 	public void setUp() throws URISyntaxException {
 		URL url = this.getClass().getResource("/eu/etaxonomy/cdm/io/jaxb/CdmImporterTest-input.xml");
 		configurator = JaxbImportConfigurator.NewInstance(URI.fromUrl(url),null);
@@ -50,7 +50,7 @@ public class CdmImporterTest extends CdmTransactionalIntegrationTest{
 
 	@Test
 	public void testInit() {
-		assertNotNull("jaxbImport should not be null",jaxbImport);
+		assertNotNull(jaxbImport, "jaxbImport should not be null");
 //		IncludeTableFilter filter = new IncludeTableFilter();
 //		filter.includeTable("T*");
 //		ExcludeTableFilter filter2 = new ExcludeTableFilter();
@@ -59,9 +59,9 @@ public class CdmImporterTest extends CdmTransactionalIntegrationTest{
 	}
 
 	@Test
-	@DataSet
-	@ExpectedDataSet("CdmImporterTest.testImport-result.xml")
-	@Ignore
+	@CdmDataSet
+	@CdmExpectedDataSet("CdmImporterTest.testImport-result.xml")
+	@Disabled
 	// 	     => create new dataset with void eu.etaxonomy.cdm.database.TestingTermInitializerTest.testPrintDataSet()
 	//		 this method has some problem though
 	/**

@@ -8,9 +8,10 @@
 */
 package eu.etaxonomy.cdm.remote.dto.assembler.lsid;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.withSettings;
 
 import java.io.Serializable;
@@ -29,17 +30,14 @@ import org.hibernate.engine.spi.SessionImplementor;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.proxy.LazyInitializer;
-import org.joda.time.DateTimeFieldType;
-import org.joda.time.Partial;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import eu.etaxonomy.cdm.model.common.Partial;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
-import org.unitils.UnitilsJUnit4;
-import org.unitils.spring.annotation.SpringApplicationContext;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import com.github.dozermapper.core.Mapper;
 import com.ibm.lsid.MalformedLSIDException;
@@ -83,10 +81,10 @@ import eu.etaxonomy.cdm.remote.dto.tdwg.voc.TaxonConcept;
 import eu.etaxonomy.cdm.remote.dto.tdwg.voc.TaxonRelationshipTerm;
 import eu.etaxonomy.cdm.remote.view.OaiPmhViewTest;
 
-@SpringApplicationContext("file:./target/test-classes/eu/etaxonomy/cdm/applicationContext-test.xml")
-public class AssemblerTest extends UnitilsJUnit4 {
+@SpringJUnitConfig(locations = "classpath:/eu/etaxonomy/cdm/applicationContext-test.xml")
+public class AssemblerTest {
 
-    @SpringBeanByType
+    @Autowired
     private Mapper mapper;
 
     private Taxon taxon;
@@ -98,13 +96,13 @@ public class AssemblerTest extends UnitilsJUnit4 {
     private LSID lsid;
     private TaxonDescription taxonDescription;
 
-    @BeforeClass
+    @BeforeAll
     public static void onSetUp() {
         DefaultTermInitializer defaultTermInitializer = new DefaultTermInitializer();
         defaultTermInitializer.initialize();
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         lsid = new LSID("urn:lsid:example.org:taxonconcepts:1");
 
@@ -164,7 +162,7 @@ public class AssemblerTest extends UnitilsJUnit4 {
         book.setTitle("Book.title");
         book.setAuthorship(authorship);
         book.setCreated(ZonedDateTime.of(2004, 12, 25, 12, 0, 0, 0, DateTimeUtil.BERLIN));
-        book.setDatePublished(VerbatimTimePeriod.NewVerbatimInstance(new Partial(DateTimeFieldType.year(), 1800)));
+        book.setDatePublished(VerbatimTimePeriod.NewVerbatimInstance(Partial.ofYear(1800)));
         book.setEdition("1st Edition");
         book.setIsbn("isbn");
         book.setPlacePublished("placePublished");
@@ -181,7 +179,7 @@ public class AssemblerTest extends UnitilsJUnit4 {
         bookSection.setTitle("BookSection.title");
         bookSection.setAuthorship(authorship);
         bookSection.setCreated(ZonedDateTime.of(2004, 12, 25, 12, 0, 0, 0, DateTimeUtil.BERLIN));
-        bookSection.setDatePublished(VerbatimTimePeriod.NewVerbatimInstance(new Partial(DateTimeFieldType.year(), 1800)));
+        bookSection.setDatePublished(VerbatimTimePeriod.NewVerbatimInstance(Partial.ofYear(1800)));
         bookSection.setReferenceAbstract("referenceAbstract");
         bookSection.setUri(new URI("http://persitent.books.foo/myBookSection"));
         bookSection.setUuid(UUID.randomUUID());
@@ -214,26 +212,25 @@ public class AssemblerTest extends UnitilsJUnit4 {
 
         TaxonConcept taxonConcept = mapper.map(taxon, TaxonConcept.class);
 
-        assertNotNull("map() should return an object", taxonConcept);
+        assertNotNull(taxonConcept, "map() should return an object");
 
-        assertEquals("IdentifiableEntity.titleCache should be copied into BaseThing.title",taxon.getTitleCache(),taxonConcept.getTitle());
-        assertEquals("IdentifiableEntity.lsid should be copied into BaseThing.identifier",taxon.getLsid().toString(),taxonConcept.getIdentifier().toString());
-        assertEquals("BaseThing.sameAs should refer to the proxy version of the lsid","http://lsid.example.org/" + taxon.getLsid().toString(),taxonConcept.getSameAs());
-        assertEquals("CdmBase.created should be copied into BaseThing.created", ZonedDateTime.of(2004, 12, 25, 12, 0, 0, 0, DateTimeUtil.BERLIN),taxonConcept.getCreated());
-        assertNotNull("TaxonBase.sec should be mapped into BaseThing.publishedInCitation",taxonConcept.getPublishedInCitation());
-        assertEquals("TaxonBase.sec.titleCache should be mapped into BaseThing.publishedInCitation.title",sec.getTitleCache(),taxonConcept.getPublishedInCitation().getTitle());
-        assertNotNull("TaxonBase.sec.authorship should be mapped into TaxonConcept.accordingTo",taxonConcept.getAccordingTo());
-        assertEquals("TaxonBase.sec.authorship.titleCache should be mapped into TaxonConcept.accordingTo.title",authorship.getTitleCache(),taxonConcept.getAccordingTo().getTitle());
-        assertNotNull("TaxonBase.name should be mapped to TaxonConcept.hasName",taxonConcept.getHasName());
-        assertEquals("NonViralName.nameCache should be mapped to TaxonName.nameComplete",name.getNameCache(),taxonConcept.getHasName().getNameComplete());
-        assertNotNull("Taxon.relationsToThisTaxon should be copied into TaxonConcept.hasRelationship",taxonConcept.getHasRelationship());
-        assertEquals("There should be 6 relations in TaxonConcept.hasRelationship",
-                6, taxonConcept.getHasRelationship().size());
+        assertEquals(taxon.getTitleCache(), taxonConcept.getTitle(), "IdentifiableEntity.titleCache should be copied into BaseThing.title");
+        assertEquals(taxon.getLsid().toString(), taxonConcept.getIdentifier().toString(), "IdentifiableEntity.lsid should be copied into BaseThing.identifier");
+        assertEquals("http://lsid.example.org/" + taxon.getLsid().toString(), taxonConcept.getSameAs(), "BaseThing.sameAs should refer to the proxy version of the lsid");
+        assertEquals(ZonedDateTime.of(2004, 12, 25, 12, 0, 0, 0, DateTimeUtil.BERLIN), taxonConcept.getCreated(), "CdmBase.created should be copied into BaseThing.created");
+        assertNotNull(taxonConcept.getPublishedInCitation(), "TaxonBase.sec should be mapped into BaseThing.publishedInCitation");
+        assertEquals(sec.getTitleCache(), taxonConcept.getPublishedInCitation().getTitle(), "TaxonBase.sec.titleCache should be mapped into BaseThing.publishedInCitation.title");
+        assertNotNull(taxonConcept.getAccordingTo(), "TaxonBase.sec.authorship should be mapped into TaxonConcept.accordingTo");
+        assertEquals(authorship.getTitleCache(), taxonConcept.getAccordingTo().getTitle(), "TaxonBase.sec.authorship.titleCache should be mapped into TaxonConcept.accordingTo.title");
+        assertNotNull(taxonConcept.getHasName(), "TaxonBase.name should be mapped to TaxonConcept.hasName");
+        assertEquals(name.getNameCache(), taxonConcept.getHasName().getNameComplete(), "NonViralName.nameCache should be mapped to TaxonName.nameComplete");
+        assertNotNull(taxonConcept.getHasRelationship(), "Taxon.relationsToThisTaxon should be copied into TaxonConcept.hasRelationship");
+        assertEquals(6, taxonConcept.getHasRelationship().size(), "There should be 6 relations in TaxonConcept.hasRelationship");
         int nSynonyms = 0;
         int nIncludedInTaxa = 0;
         int pnParentTaxa = 0;
         for (Relationship rel : taxonConcept.getHasRelationship()){
-            Assert.assertNotNull(rel.getFromTaxon());
+            assertNotNull(rel.getFromTaxon());
 //            System.out.println(rel.getFromTaxon().getIdentifier().toString());
             if (rel.getFromTaxon().getIdentifier().toString().startsWith("urn:lsid:example.org:synyonms:")){
                 nSynonyms++;
@@ -241,14 +238,14 @@ public class AssemblerTest extends UnitilsJUnit4 {
                 nIncludedInTaxa++;
             }else if (rel.getFromTaxon().getIdentifier().toString().startsWith("urn:lsid:example.org:taxonconcepts:p")){
                 TaxonRelationshipTerm category = rel.getRelationshipCategory();
-                Assert.assertEquals("is taxonomically included in", category.getTitle());
+                assertEquals("is taxonomically included in", category.getTitle());
                 pnParentTaxa++;
             }
 //            System.out.println(rel);
         }
-        Assert.assertEquals(3, nSynonyms);
-        Assert.assertEquals(1, nIncludedInTaxa);
-        Assert.assertEquals(2, pnParentTaxa);
+        assertEquals(3, nSynonyms);
+        assertEquals(1, nIncludedInTaxa);
+        assertEquals(2, pnParentTaxa);
     }
 
     @Test
@@ -266,10 +263,8 @@ public class AssemblerTest extends UnitilsJUnit4 {
         secField.set(source, proxy);
 
         TaxonConcept taxonConcept = mapper.map(taxon, TaxonConcept.class);
-        assertNull("TaxonBase.sec was uninitialized, so TaxonConcept.publishedInCitation should be null",
-                taxonConcept.getPublishedInCitation());
-        assertNull("TaxonBase.sec was uninitialized, so TaxonConcept.accordingTo should be null",
-                taxonConcept.getAccordingTo());
+        assertNull(taxonConcept.getPublishedInCitation(), "TaxonBase.sec was uninitialized, so TaxonConcept.publishedInCitation should be null");
+        assertNull(taxonConcept.getAccordingTo(), "TaxonBase.sec was uninitialized, so TaxonConcept.accordingTo should be null");
     }
 
     @Test
@@ -288,8 +283,7 @@ public class AssemblerTest extends UnitilsJUnit4 {
         relationsToThisTaxonField.set(taxon, proxy);
 
         TaxonConcept taxonConcept = mapper.map(taxon, TaxonConcept.class);
-        Assert.assertTrue("TaxonBase.relationsToThisTaxon was uninitialized, so TaxonConcept.hasRelationship should be null",
-                taxonConcept.getHasRelationship() == null || taxonConcept.getHasRelationship().isEmpty()); //with taxonNode mapping included this results in null, otherwise empty, not yet checked why
+        assertTrue(taxonConcept.getHasRelationship() == null || taxonConcept.getHasRelationship().isEmpty(), "TaxonBase.relationsToThisTaxon was uninitialized, so TaxonConcept.hasRelationship should be null"); //with taxonNode mapping included this results in null, otherwise empty, not yet checked why
     }
 
     @Test
@@ -361,7 +355,6 @@ public class AssemblerTest extends UnitilsJUnit4 {
         };
 
         // Create the mock with the PersistentCollection interface and the default behavior applied
-        @SuppressWarnings("unchecked")
         T proxy = (T) Mockito.mock(clazz, withSettings()
                 .extraInterfaces(PersistentCollection.class)
                 .defaultAnswer(defaultBehavior));
@@ -378,6 +371,11 @@ public class AssemblerTest extends UnitilsJUnit4 {
             // Handle explicit exceptions allowed by the proxy
             if ("getHibernateLazyInitializer".equals(methodName)) {
                 return new UninitializedLazyInitializer();
+            } else if ("asHibernateProxy".equals(methodName)) {
+                // Hibernate 6: Hibernate.isInitialized() uses asHibernateProxy()
+                return invocation.getMock();
+            } else if ("writeReplace".equals(methodName)) {
+                return invocation.getMock();
             } else if ("toString".equals(methodName)) {
                 return wrappedClass.toString();
             } else if ("hashCode".equals(methodName)) {
@@ -405,101 +403,65 @@ public class AssemblerTest extends UnitilsJUnit4 {
     class UninitializedLazyInitializer implements LazyInitializer {
 
         @Override
-        public  boolean isUninitialized() {
-            return true;
-        }
+        public  boolean isUninitialized() {return true;}
 
         @Override
-        public String getEntityName() {
-            // TODO Auto-generated method stub
-            return null;
-        }
+        public String getEntityName() {return null;}
 
         @Override
-        public Serializable getIdentifier() {
-            // TODO Auto-generated method stub
-            return null;
-        }
+        public Serializable getIdentifier() {return null;}
 
         @Override
-        public Object getImplementation() {
-            // TODO Auto-generated method stub
-            return null;
-        }
+        public Object getImplementation() {return null;}
 
         @Override
-        public Class<?> getPersistentClass() {
-            // TODO Auto-generated method stub
-            return null;
-        }
+        public Class<?> getPersistentClass() {return null;}
 
         @Override
-        public SessionImplementor getSession() {
-            // TODO Auto-generated method stub
-            return null;
-        }
+        public SessionImplementor getSession() {return null;}
 
         @Override
-        public void initialize() throws HibernateException {
-            // TODO Auto-generated method stub
-        }
+        public void initialize() throws HibernateException {}
 
         @Override
-        public boolean isUnwrap() {
-            // TODO Auto-generated method stub
-            return false;
-        }
+        public boolean isUnwrap() {return false;}
 
         @Override
-        public void setIdentifier(Serializable arg0) {
-            // TODO Auto-generated method stub
-        }
+        public void setImplementation(Object arg0) {}
 
         @Override
-        public void setImplementation(Object arg0) {
-            // TODO Auto-generated method stub
-        }
-
-        @Override
-        public void setUnwrap(boolean arg0) {
-            // TODO Auto-generated method stub
-        }
+        public void setUnwrap(boolean arg0) {}
 
 		@Override
 		public Object getImplementation(
 		        SharedSessionContractImplementor session)
-				throws HibernateException {
-			// TODO Auto-generated method stub
-			return null;
-		}
+				throws HibernateException {return null;}
 
 		@Override
-		public boolean isReadOnlySettingAvailable() {
-			// TODO Auto-generated method stub
-			return false;
-		}
+		public boolean isReadOnlySettingAvailable() {return false;}
 
 		@Override
-		public boolean isReadOnly() {
-			// TODO Auto-generated method stub
-			return false;
-		}
+		public boolean isReadOnly() {return false;}
 
 		@Override
-		public void setReadOnly(boolean readOnly) {
-			// TODO Auto-generated method stub
-		}
+		public void setReadOnly(boolean readOnly) {}
 
 		@Override
 		public void setSession(
 		        SharedSessionContractImplementor session)
-				throws HibernateException {
-			// TODO Auto-generated method stub
-		}
+				throws HibernateException {}
 
 		@Override
-		public void unsetSession() {
-			// TODO Auto-generated method stub
-		}
+		public void unsetSession() {}
+
+        @Override
+        public void setIdentifier(Object id) {}
+
+        // Hibernate 6.3+: required by LazyInitializer
+        @Override
+        public Class<?> getImplementationClass() {return null;}
+
+        @Override
+        public String getImplementationEntityName() {return null;}
     }
 }

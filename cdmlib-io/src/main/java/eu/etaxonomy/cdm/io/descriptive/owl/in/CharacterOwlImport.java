@@ -8,7 +8,7 @@
 */
 package eu.etaxonomy.cdm.io.descriptive.owl.in;
 
-import java.util.Arrays;
+import java.util.List;
 
 import org.apache.jena.rdf.model.ResIterator;
 import org.apache.jena.rdf.model.Resource;
@@ -30,13 +30,8 @@ public class CharacterOwlImport
         extends CdmImportBase<StructureTreeOwlImportConfigurator, StructureTreeOwlImportState> {
 
     private static final long serialVersionUID = -3659780404413458511L;
+    @SuppressWarnings("unused")
     private static final Logger logger = LogManager.getLogger();
-
-    @Override
-    protected boolean doCheck(StructureTreeOwlImportState state) {
-        logger.warn("Checking not yet implemented for " + this.getClass().getSimpleName());
-        return true;
-    }
 
     @Override
     public void doInvoke(StructureTreeOwlImportState state) {
@@ -46,7 +41,7 @@ public class CharacterOwlImport
         while(iterator.hasNext()){
             Resource characterResource = iterator.next();
             Character character = OwlImportUtil.findTerm(Character.class, characterResource, this, state.getModel(), state);
-            character = (Character) getTermService().load(character.getUuid(), Arrays.asList(new String[] {
+            character = (Character) getTermService().load(character.getUuid(), List.of(
                     "structure",
                     "structure.term",
                     "property",
@@ -56,16 +51,19 @@ public class CharacterOwlImport
                     "recommendedModifierEnumeration",
                     "recommendedStatisticalMeasures",
                     "recommendedMeasurementUnits",
-                    "supportedCategoricalEnumerations",
-                    }));
+                    "supportedCategoricalEnumerations"
+                    ));
             OwlImportUtil.addCharacterProperties(character, characterResource, this, state.getModel(), state);
-            getTermService().saveOrUpdate(character);
         }
+    }
+
+    @Override
+    protected boolean doCheck(StructureTreeOwlImportState state) {
+        return true;
     }
 
     @Override
     protected boolean isIgnore(StructureTreeOwlImportState state) {
         return false;
     }
-
 }

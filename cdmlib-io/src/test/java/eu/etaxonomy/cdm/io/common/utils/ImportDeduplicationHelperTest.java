@@ -8,7 +8,7 @@
 */
 package eu.etaxonomy.cdm.io.common.utils;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author a.mueller
@@ -20,5 +20,4 @@ public class ImportDeduplicationHelperTest {
     public void test() {
         System.out.println("ImportDeduplicationHelperTest not yet implemented");
     }
-
 }

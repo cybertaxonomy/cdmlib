@@ -8,7 +8,8 @@
 */
 package eu.etaxonomy.cdm.persistence.hibernate;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.List;
@@ -16,12 +17,9 @@ import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.dbunit.annotation.ExpectedDataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.model.agent.Institution;
 import eu.etaxonomy.cdm.model.agent.Person;
@@ -46,34 +44,36 @@ import eu.etaxonomy.cdm.persistence.dao.name.ITaxonNameDao;
 import eu.etaxonomy.cdm.persistence.dao.reference.IReferenceDao;
 import eu.etaxonomy.cdm.persistence.dao.term.IDefinedTermDao;
 import eu.etaxonomy.cdm.strategy.parser.TimePeriodParser;
-import eu.etaxonomy.cdm.test.integration.CdmTransactionalIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmExpectedDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmTransactionalSpringIntegrationTest;
 
 /**
  * @author a.mueller
  * @since 18.03.2009
  */
-public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest {
+public class CacheStrategyGeneratorTest extends CdmTransactionalSpringIntegrationTest {
 
 	private static final Logger logger = LogManager.getLogger();
 
 	private TaxonBase cdmBase;
 
-	@SpringBeanByType
+	@Autowired
 	private ITaxonNameDao cdmEntityDaoBase;
 
-	@SpringBeanByType
+	@Autowired
 	private IAgentDao agentDao;
 
-	@SpringBeanByType
+	@Autowired
 	private IReferenceDao referenceDao;
 
-	@SpringBeanByType
+	@Autowired
 	private IAmplificationDao amplificationDao;
 
-	@SpringBeanByType
+	@Autowired
 	private IDefinedTermDao termDao;
 
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		cdmBase = Taxon.NewInstance(null, null);
 		cdmBase.setUuid(UUID.fromString("e463b270-c76b-11dd-ad8b-0800200c9a66"));
@@ -81,14 +81,14 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 
 	@Test
 	public void testDaos() throws Exception {
-		assertNotNull("cdmEntityDaoBase should exist",cdmEntityDaoBase);
-		assertNotNull("agentDao should exist",agentDao);
+		assertNotNull(cdmEntityDaoBase, "cdmEntityDaoBase should exist");
+		assertNotNull(agentDao, "agentDao should exist");
 	}
 
 	@Test
-	@DataSet("CacheStrategyGeneratorTest.xml")
-	@ExpectedDataSet
-	public void testOnSaveOrUpdateNames() {
+	@CdmDataSet(cleanSweep = true, value = "CacheStrategyGeneratorTest.xml")
+	@CdmExpectedDataSet
+	public void testOnSaveNames() {
 
 	    //names
 	    TaxonName name =  cdmEntityDaoBase.findByUuid(UUID.fromString("a49a3963-c4ea-4047-8588-2f8f15352730"));
@@ -96,12 +96,17 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 		name.setNameCache(null, false);
 		name.setGenusOrUninomial("Abies");
 		name.setAuthorshipCache("Mill.", true);
-		cdmEntityDaoBase.saveOrUpdate(name);
+		cdmEntityDaoBase.save(name);
 
 		TaxonName name2 =  cdmEntityDaoBase.findByUuid(UUID.fromString("05a438d6-065f-49ef-84db-c7dc2c259975"));
+		// Clear caches explicitly so CacheStrategyGenerator must regenerate them
+		// (PropertyChangeAspect also nulls them on epithet changes when weaving is active).
 		name2.setProtectedFullTitleCache(false);
 		name2.setProtectedTitleCache(false);
 		name2.setProtectedNameCache(false);
+		name2.setNameCache(null, false);
+		name2.setTitleCache(null, false);
+		name2.setFullTitleCache(null, false);
 		name2.setGenusOrUninomial("Abies");
 		name2.setSpecificEpithet("alba");
 		name2.setAuthorshipCache("Mill.", true);
@@ -111,33 +116,34 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 		name2.setNomenclaturalReference(ref);
 		name2.setNomenclaturalMicroReference("44");
 
-		cdmEntityDaoBase.saveOrUpdate(name2);
+		cdmEntityDaoBase.save(name2);
 
-		Assert.assertEquals(name, cdmEntityDaoBase.findByUuid(name.getUuid()));
-		IBotanicalName nameTest = cdmEntityDaoBase.findByUuid(name.getUuid());
+		assertEquals(name, cdmEntityDaoBase.findByUuid(name.getUuid()));
 
-		Assert.assertEquals(name2, cdmEntityDaoBase.findByUuid(name2.getUuid()));
+		assertEquals(name2, cdmEntityDaoBase.findByUuid(name2.getUuid()));
 		logger.debug("FulltitleCache: "+ cdmEntityDaoBase.findByUuid(name2.getUuid()).getFullTitleCache());
 		logger.debug("updated: " + cdmEntityDaoBase.findByUuid(name2.getUuid()).getUpdated());
 		TaxonName name3 = TaxonNameFactory.NewBotanicalInstance(Rank.GENUS());
 		name3.setFullTitleCache("Test: MyBook");
 		name3.setTitleCache("Test", true);
-		cdmEntityDaoBase.saveOrUpdate(name3);
+		cdmEntityDaoBase.save(name3);
 		List<TaxonName> taxa = cdmEntityDaoBase.findByTitle("Test");
 
 		TaxonName nameBase = taxa.get (0);
 		IBotanicalName botName = nameBase;
 
-		logger.debug("created "+botName.getCreated());
-		logger.debug("updated: " +botName.getUpdated());
+		logger.debug("created " + botName.getCreated());
+		logger.debug("updated: " + botName.getUpdated());
 //		IBotanicalName name3 =  (IBotanicalName)cdmEntityDaoBase.findByUuid(UUID.fromString("049a3963-c4ea-4047-8588-2f8f15352730"));
 //		printDataSet(System.err, new String[]{"TaxonName", "Reference"});
+
+		commit();
 	}
 
 	@Test
-	@DataSet("CacheStrategyGeneratorTest.xml")
-	@ExpectedDataSet
-	public void testOnSaveOrUpdateAgents() {
+	@CdmDataSet(cleanSweep = true, value = "CacheStrategyGeneratorTest.xml")
+	@CdmExpectedDataSet
+	public void testOnSaveAgents() {
 
 		//person
 		Person person1;
@@ -158,20 +164,22 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 //		System.out.println(person3.getTitleCache());
 //		System.out.println(person3.getNomenclaturalTitle());
 
-		agentDao.saveOrUpdate(person1);
-		agentDao.saveOrUpdate(person2);
-		agentDao.saveOrUpdate(person3);
+		agentDao.save(person1);
+		agentDao.save(person2);
+		agentDao.save(person3);
 
 		//Teams
 		Team team1 = Team.NewInstance();
 		team1.addTeamMember(person1);
 		team1.setUuid(UUID.fromString("db957a0a-1494-49bb-8d17-d3eaa2076573"));
-		agentDao.saveOrUpdate(team1);
+		agentDao.save(team1);
 
 		Person person4 = (Person)agentDao.findByUuid(UUID.fromString("4c4e15e3-3a4f-4505-900a-fae2555ac9e4"));
-		Assert.assertEquals(person3, person4);
+		assertEquals(person3, person4);
 		Team team2 = (Team) agentDao.findByUuid(UUID.fromString("db957a0a-1494-49bb-8d17-d3eaa2076573"));
-		Assert.assertEquals(team1, team2);
+		assertEquals(team1, team2);
+
+		commit();
 	}
 
 	private Person makePerson1() {
@@ -198,10 +206,10 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 	}
 
 	@Test
-	@DataSet("CacheStrategyGeneratorTest.xml")
-	@ExpectedDataSet
+	@CdmDataSet(cleanSweep = true, value = "CacheStrategyGeneratorTest.xml")
+	@CdmExpectedDataSet
 	//TODO correct abbrevTitleCache for article still unclear (open question: with or without article title ?)
-	public void testOnSaveOrUpdateReferences() {
+	public void testOnSaveReferences() {
 		//References
 		IJournal journal1 = ReferenceFactory.newJournal();
 		Person journalAuthor = makePerson1();
@@ -223,21 +231,19 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 		article1.setAuthorship(articleAuthor);
 		article1.getAbbrevTitleCache();
 		agentDao.save(articleAuthor);
-		referenceDao.saveOrUpdate((Reference)article1);
+		referenceDao.save((Reference)article1);
 
 		commit();
 	}
 
 	@Test
-//	@DataSet("CacheStrategyGeneratorTest.xml")
-//	@ExpectedDataSet
-	public void testOnSaveOrUpdateAmplification() {
+	public void testOnSaveAmplification() {
 		Amplification amplification = Amplification.NewInstance();
 		UUID amplUuid = UUID.fromString("11e6b2d5-3eb5-4434-9c56-5bb4c1102147");
 		amplification.setUuid(amplUuid);
 
 		amplificationDao.save(amplification);
-		Assert.assertEquals("<Amplification:11e6b2d5-3eb5-4434-9c56-5bb4c1102147>", amplification.getLabelCache());
+		assertEquals("<Amplification:11e6b2d5-3eb5-4434-9c56-5bb4c1102147>", amplification.getLabelCache());
 
 		Person author = Person.NewTitledInstance("Person");
 		Institution institution = Institution.NewInstance();
@@ -250,8 +256,8 @@ public class CacheStrategyGeneratorTest extends CdmTransactionalIntegrationTest 
 		amplification.setInstitution(institution);
 
 		termDao.save(marker);
-		amplificationDao.saveOrUpdate(amplification);
-		Assert.assertEquals("My institute_Person_marker_2008", amplification.getLabelCache());
+		amplificationDao.save(amplification);
+		assertEquals("My institute_Person_marker_2008", amplification.getLabelCache());
 	}
 
 	@Override

@@ -132,28 +132,6 @@ public interface ICommonService /*extends IService<OriginalSourceBase>*/{
 	 */
 	public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, IMergeStrategy mergeStrategy) throws MergeException;
 
-    /**
-     * Merges mergeSecond into mergeFirst. All references to mergeSecond will be replaced by references
-     * to merge first, using a merge strategy defined by the given class.
-     *
-     * @param mergeFirst
-     * @param mergeSecond
-     * @param clazz
-     * @throws MergeException
-     */
-    public <T extends IMergable> void merge(T mergeFirst, T mergeSecond, Class<? extends CdmBase> clazz) throws MergeException;
-
-
-    /**
-     * Merges mergeSecond into mergeFirst. All references to mergeSecond will be replaced by references
-     * to merge first, using a merge strategy defined by the mergeFirst type.
-     * @param mergeFirst
-     * @param mergeSecond
-     * @throws MergeException
-     */
-    public <T extends IMergable> void merge(T mergeFirst, T mergeSecond) throws MergeException;
-
-
 	/**
 	 * Returns all objects that match the object to match according to the given match strategy.
 	 * If no match strategy is defined the default match strategy is taken.
@@ -165,11 +143,9 @@ public interface ICommonService /*extends IService<OriginalSourceBase>*/{
 	 */
 	public <T extends IMatchable> List<T> findMatching(T objectToMatch, IMatchStrategy matchStrategy) throws MatchException;
 
-
 	public <T extends IMatchable> List<T> findMatching(T objectToMatch, MatchStrategyConfigurator.MatchStrategy strategy) throws MatchException;
 
 	public <T extends CdmBase> T findWithUpdate(Class<T> clazz, int id);
-
 
 	/**
 	 * A generic method to retrieve any CdmBase object by its id and class.<BR>
@@ -373,27 +349,12 @@ public interface ICommonService /*extends IService<OriginalSourceBase>*/{
     public CdmBase save(CdmBase newInstance);
 
     /**
-     * Save or update a new entity
-     * @param entity the entity to be persisted
-     * @return The UUID of the persistent entity
-     */
-    public UUID saveOrUpdate(CdmBase entity);
-
-    /**
      * Save a collection containing new entities (persists the entities)
      * @param newInstances the new entities to be persisted
      * @return A Map containing the new entities, keyed using the generated UUID's
      *         of those entities
      */
-    public <T extends CdmBase> Map<UUID,T> save(Collection<T> newInstances);
-
-    /**
-     * Save or update a collection containing entities
-     * @param entities the entities to be persisted
-     * @return A Map containing the new entities, keyed using the UUID's
-     *         of those entities
-     */
-    public <T extends CdmBase> Map<UUID,T> saveOrUpdate(Collection<T> entities);
+    public <T extends CdmBase> Map<UUID,T> saveOrMergeAll(Collection<T> newInstances);
 
     /**
      * @param instance
@@ -401,17 +362,7 @@ public interface ICommonService /*extends IService<OriginalSourceBase>*/{
      */
     public UUID delete(CdmBase instance);
 
-    /**
-     * @param mergeFirstId
-     * @param mergeSecondId
-     * @param clazz
-     * @throws MergeException
-     * @Deprecated the preferred method is to use uuids {@link #merge(UUID, UUID, Class)}
-     */
-    @Deprecated
-    public <T extends IMergable> void merge(int mergeFirstId, int mergeSecondId, Class<? extends CdmBase> clazz) throws MergeException;
-
-    /**
+   /**
      * @param mergeFirstUuid uuid of the first object to merge
      * @param mergeSecondUuid UUID of the second object to merge
      * @param clazz

@@ -8,18 +8,17 @@
 */
 package eu.etaxonomy.cdm.persistence.dao.hibernate.common;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.Before;
-import org.junit.Test;
-import org.unitils.dbunit.annotation.DataSet;
-import org.unitils.spring.annotation.SpringBeanByType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.api.filter.MatchMode;
 import eu.etaxonomy.cdm.model.common.Credit;
@@ -28,20 +27,21 @@ import eu.etaxonomy.cdm.model.common.LSID;
 import eu.etaxonomy.cdm.model.taxon.TaxonBase;
 import eu.etaxonomy.cdm.persistence.dao.hibernate.taxon.TaxonDaoHibernateImpl;
 import eu.etaxonomy.cdm.persistence.dto.UuidAndTitleCache;
-import eu.etaxonomy.cdm.test.integration.CdmIntegrationTest;
+import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
+import eu.etaxonomy.cdm.test.integration.spring.CdmSpringIntegrationTest;
 
 /**
  * @author a.mueller
  */
-@DataSet
-public class IdentifiableDaoBaseTest extends CdmIntegrationTest {
+@CdmDataSet
+public class IdentifiableDaoBaseTest extends CdmSpringIntegrationTest {
 
-    @SpringBeanByType
+    @Autowired
     private  TaxonDaoHibernateImpl identifiableDao;
 
     private UUID uuid;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         uuid = UUID.fromString("496b1325-be50-4b0a-9aa2-3ecd610215f2");
     }
@@ -56,28 +56,28 @@ public class IdentifiableDaoBaseTest extends CdmIntegrationTest {
     @Test
     public void testFindByTitle() {
         List<TaxonBase> results = identifiableDao.findByTitle("Lorem");
-        assertNotNull("findByTitle should return a list",results);
-        assertEquals("findByTitle should return one entity", 1, results.size());
-        assertEquals("findByTitle should return an entity with uuid " + uuid, uuid, results.get(0).getUuid());
+        assertNotNull(results, "findByTitle should return a list");
+        assertEquals(1, results.size(), "findByTitle should return one entity");
+        assertEquals(uuid, results.get(0).getUuid(), "findByTitle should return an entity with uuid " + uuid);
     }
 
     @Test
     public void testCountByTitle() {
         long result = identifiableDao.countByTitle("%");
-        assertNotNull("findByTitle should return an integer",result);
-        assertEquals("findByTitle should return 2", 2, result);
+        assertNotNull(result, "findByTitle should return an integer");
+        assertEquals(2, result, "findByTitle should return 2");
 
         result = identifiableDao.countByTitle("%", MatchMode.ANYWHERE, null);
-        assertNotNull("findByTitle should return an integer",result);
-        assertEquals("findByTitle should return 2", 2, result);
+        assertNotNull(result, "findByTitle should return an integer");
+        assertEquals(2, result, "findByTitle should return 2");
 
         result = identifiableDao.countByTitle("Lorem");
-        assertNotNull("findByTitle should return an integer",result);
-        assertEquals("findByTitle should return 1", 1, result);
+        assertNotNull(result, "findByTitle should return an integer");
+        assertEquals(1, result, "findByTitle should return 1");
 
         result = identifiableDao.countByTitle("Lorem", MatchMode.ANYWHERE, null);
-        assertNotNull("findByTitle should return an integer",result);
-        assertEquals("findByTitle should return 1", 1, result);
+        assertNotNull(result, "findByTitle should return an integer");
+        assertEquals(1, result, "findByTitle should return 1");
     }
 
     @Test
@@ -88,9 +88,9 @@ public class IdentifiableDaoBaseTest extends CdmIntegrationTest {
 
         List<Credit> credits = identifiableDao.getCredits(taxon, null, null);
 
-        assertNotNull("getCredits should return a List",credits);
-        assertFalse("the list should not be empty",credits.isEmpty());
-        assertEquals("getCredits should return 3 Credit instances",3,credits.size());
+        assertNotNull(credits, "getCredits should return a List");
+        assertFalse(credits.isEmpty(), "the list should not be empty");
+        assertEquals(3, credits.size(), "getCredits should return 3 Credit instances");
     }
 
     @Test
@@ -99,9 +99,9 @@ public class IdentifiableDaoBaseTest extends CdmIntegrationTest {
         assert taxon != null : "IdentifiableEntity must exist";
         List<Credit> credits = taxon.getCredits();
 
-        assertNotNull("getCredits should return a List",credits);
-        assertFalse("the list should not be empty",credits.isEmpty());
-        assertEquals("getCredits should return 3 Credit instances",3,credits.size());
+        assertNotNull(credits, "getCredits should return a List");
+        assertFalse(credits.isEmpty(), "the list should not be empty");
+        assertEquals(3, credits.size(), "getCredits should return 3 Credit instances");
         assertEquals("My first credit", credits.get(0).getText());
         assertEquals("My second credit", credits.get(1).getText());
         assertEquals("My third credit", credits.get(2).getText());
@@ -114,9 +114,9 @@ public class IdentifiableDaoBaseTest extends CdmIntegrationTest {
 
         List<IdentifiableSource> sources = identifiableDao.getSources(taxon, null, null, null);
 
-        assertNotNull("getSources should return a List", sources);
-        assertFalse("the list should not be empty", sources.isEmpty());
-        assertEquals("getSources should return 2 OriginalSource instances",2, sources.size());
+        assertNotNull(sources, "getSources should return a List");
+        assertFalse(sources.isEmpty(), "the list should not be empty");
+        assertEquals(2, sources.size(), "getSources should return 2 OriginalSource instances");
     }
 
     @Test

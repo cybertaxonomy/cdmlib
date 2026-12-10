@@ -11,11 +11,6 @@ package eu.etaxonomy.cdm.persistence.dao.hibernate.common;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-
 import org.springframework.stereotype.Repository;
 
 import eu.etaxonomy.cdm.model.agent.Person;
@@ -23,6 +18,10 @@ import eu.etaxonomy.cdm.model.common.Annotation;
 import eu.etaxonomy.cdm.model.permission.User;
 import eu.etaxonomy.cdm.persistence.dao.common.IAnnotationDao;
 import eu.etaxonomy.cdm.persistence.query.OrderHint;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 @Repository
 public class AnnotationDaoImpl
@@ -51,7 +50,7 @@ public class AnnotationDaoImpl
 	    cq.select(cb.countDistinct(root.get("id")))
 	      .where(predicateAnd(cb, predicates));
 
-	    return getSession().createQuery(cq).getSingleResult();
+	    return getSession().createSelectionQuery(cq).getSingleResult();
 	}
 
 	@Override
@@ -76,7 +75,7 @@ public class AnnotationDaoImpl
           .orderBy(ordersFrom(cb, root, orderHints));
 
 		List<Annotation> results = addPageSizeAndNumber(
-		         getSession().createQuery(cq), pageSize, pageNumber)
+		         getSession().createSelectionQuery(cq), pageSize, pageNumber)
 		        .getResultList();
 		defaultBeanInitializer.initializeAll(results, propertyPaths);
 		return results;
@@ -100,7 +99,7 @@ public class AnnotationDaoImpl
         cq.select(cb.countDistinct(root))
            .where(predicateAnd(cb, predicates));
 
-        return getSession().createQuery(cq).getSingleResult();
+        return getSession().createSelectionQuery(cq).getSingleResult();
 	}
 
 	@Override
@@ -123,7 +122,7 @@ public class AnnotationDaoImpl
         cq.orderBy(ordersFrom(cb, root, orderHints));
 
         List<Annotation> results = addPageSizeAndNumber(
-                 getSession().createQuery(cq), pageSize, pageNumber)
+                 getSession().createSelectionQuery(cq), pageSize, pageNumber)
                 .getResultList();
         defaultBeanInitializer.initializeAll(results, propertyPaths);
         return results;
