@@ -62,6 +62,7 @@ import eu.etaxonomy.cdm.ref.TypedEntityReferenceFactory;
 import eu.etaxonomy.cdm.strategy.cache.occurrence.DerivedUnitDefaultCacheStrategy;
 import eu.etaxonomy.cdm.strategy.cache.occurrence.DnaSampleDefaultCacheStrategy;
 import eu.etaxonomy.cdm.strategy.cache.occurrence.MediaSpecimenDefaultCacheStrategy;
+import eu.etaxonomy.cdm.strategy.cache.occurrence.OccurrenceCacheStrategyBase;
 import jakarta.persistence.Transient;
 
 /**
@@ -2150,10 +2151,12 @@ public class DerivedUnitFacade {
 	 */
 	public String getSpecimenLabel() {
 	    if(checkDerivedUnit()){
-	        if(derivedUnit.cacheStrategy() instanceof DerivedUnitDefaultCacheStrategy){
-	            return ((DerivedUnitDefaultCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
+	        if(derivedUnit.cacheStrategy() instanceof OccurrenceCacheStrategyBase){
+	            return ((OccurrenceCacheStrategyBase<?>)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
 	        }else if (derivedUnit.cacheStrategy() instanceof DerivedUnitFacadeCacheStrategy){
                 return ((DerivedUnitFacadeCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this);
+            }else if (derivedUnit.cacheStrategy() instanceof MediaSpecimenDefaultCacheStrategy) {
+                return ((MediaSpecimenDefaultCacheStrategy)derivedUnit.cacheStrategy()).getSpecimenLabel(this.innerDerivedUnit());
             }
 	    }
 	    return null;
