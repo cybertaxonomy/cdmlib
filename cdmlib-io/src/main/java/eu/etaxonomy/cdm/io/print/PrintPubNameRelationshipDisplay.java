@@ -18,29 +18,39 @@ import eu.etaxonomy.cdm.model.common.RelationshipBase.Direction;
 import eu.etaxonomy.cdm.model.name.NameRelationshipType;
 
 /**
- * Rule for appending a related name after a printed taxon name, e.g.
- * {@code (non Earlier name Author)}.
+ * Rule for appending related names after a printed taxon name.
  * <p>
- * {@link #annotatedSide} selects which end of the relationship receives the
- * annotation; the opposite name is shown after {@link #label}.
- * For later / treated-as-later homonyms the later name is {@code relatedFrom},
- * so the default is {@link Direction#relatedFrom} with label {@code "non"}.
+ * Related names that share the same {@link #label} /
+ * {@link #continuationLabel} phrase are rendered in one parenthesis, e.g.
+ * {@code (non A nec B nec C)}. {@link #annotatedSide} selects which end of the
+ * relationship receives the annotation; the opposite name is listed.
+ * For later / treated-as-later homonyms the later name is {@code relatedFrom}.
  */
 public class PrintPubNameRelationshipDisplay implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    public static final String DEFAULT_LABEL = "non";
+    public static final String DEFAULT_CONTINUATION_LABEL = "nec";
+
     private UUID relationshipTypeUuid;
     private Direction annotatedSide = Direction.relatedFrom;
-    private String label = "non";
+    private String label = DEFAULT_LABEL;
+    private String continuationLabel = DEFAULT_CONTINUATION_LABEL;
 
     public PrintPubNameRelationshipDisplay() {
     }
 
     public PrintPubNameRelationshipDisplay(UUID relationshipTypeUuid, Direction annotatedSide, String label) {
+        this(relationshipTypeUuid, annotatedSide, label, DEFAULT_CONTINUATION_LABEL);
+    }
+
+    public PrintPubNameRelationshipDisplay(UUID relationshipTypeUuid, Direction annotatedSide, String label,
+            String continuationLabel) {
         this.relationshipTypeUuid = relationshipTypeUuid;
         this.annotatedSide = annotatedSide == null ? Direction.relatedFrom : annotatedSide;
-        this.label = label == null || label.isBlank() ? "non" : label.trim();
+        this.label = normalizeLabel(label, DEFAULT_LABEL);
+        this.continuationLabel = normalizeLabel(continuationLabel, DEFAULT_CONTINUATION_LABEL);
     }
 
     public static PrintPubNameRelationshipDisplay of(UUID relationshipTypeUuid, Direction annotatedSide,
@@ -49,13 +59,13 @@ public class PrintPubNameRelationshipDisplay implements Serializable {
     }
 
     /**
-     * Default PrintPub rules: later homonym and treated-as-later homonym shown as
-     * {@code (non …)} on the later / treated-as-later name.
+     * Default PrintPub rules: later homonym and treated-as-later homonym share
+     * one {@code (non … nec …)} annotation on the later / treated-as-later name.
      */
     public static List<PrintPubNameRelationshipDisplay> defaultHomonymDisplays() {
         List<PrintPubNameRelationshipDisplay> defaults = new ArrayList<>(2);
-        defaults.add(of(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom, "non"));
-        defaults.add(of(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom, "non"));
+        defaults.add(of(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom, DEFAULT_LABEL));
+        defaults.add(of(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom, DEFAULT_LABEL));
         return defaults;
     }
 
@@ -76,11 +86,27 @@ public class PrintPubNameRelationshipDisplay implements Serializable {
     }
 
     public String getLabel() {
-        return label == null || label.isBlank() ? "non" : label;
+        return normalizeLabel(label, DEFAULT_LABEL);
     }
 
     public void setLabel(String label) {
-        this.label = label == null || label.isBlank() ? "non" : label.trim();
+        this.label = normalizeLabel(label, DEFAULT_LABEL);
+    }
+
+    /**
+     * Connector between the second and further related names inside the same
+     * parenthesis (default {@code nec}).
+     */
+    public String getContinuationLabel() {
+        return normalizeLabel(continuationLabel, DEFAULT_CONTINUATION_LABEL);
+    }
+
+    public void setContinuationLabel(String continuationLabel) {
+        this.continuationLabel = normalizeLabel(continuationLabel, DEFAULT_CONTINUATION_LABEL);
+    }
+
+    private static String normalizeLabel(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
     }
 
     @Override
@@ -94,11 +120,12 @@ public class PrintPubNameRelationshipDisplay implements Serializable {
         PrintPubNameRelationshipDisplay other = (PrintPubNameRelationshipDisplay) obj;
         return Objects.equals(relationshipTypeUuid, other.relationshipTypeUuid)
                 && getAnnotatedSide() == other.getAnnotatedSide()
-                && Objects.equals(getLabel(), other.getLabel());
+                && Objects.equals(getLabel(), other.getLabel())
+                && Objects.equals(getContinuationLabel(), other.getContinuationLabel());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(relationshipTypeUuid, getAnnotatedSide(), getLabel());
+        return Objects.hash(relationshipTypeUuid, getAnnotatedSide(), getLabel(), getContinuationLabel());
     }
 }

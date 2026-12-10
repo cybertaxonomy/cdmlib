@@ -48,9 +48,10 @@ public class PrintPubExportConfigurator
     private boolean includeSynonymConceptReference = false; // "Secundum" for synonyms
     private boolean oneLinePerHomotypicGroup = true;
     /**
-     * Name relationships appended after a printed name (e.g. later homonym as
-     * {@code (non …)}). Empty list disables the feature; defaults cover later
-     * and treated-as-later homonyms.
+     * Name relationships appended after a printed name. Matching relations that
+     * share the {@code non}/{@code nec} phrase are listed in one parenthesis
+     * ({@code (non A nec B)}). Empty list disables the feature; defaults cover
+     * later and treated-as-later homonyms.
      */
     private List<PrintPubNameRelationshipDisplay> nameRelationshipDisplays =
             PrintPubNameRelationshipDisplay.defaultHomonymDisplays();
@@ -455,24 +456,27 @@ public class PrintPubExportConfigurator
                 : new ArrayList<>(nameRelationshipDisplays);
     }
 
-    /** Later homonym shown as {@code (non …)} on the later name (default on). */
+    /** Later homonym included in the shared {@code (non … nec …)} annotation (default on). */
     public boolean isDisplayLaterHomonym() {
         return hasNameRelationshipDisplay(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom);
     }
 
     public void setDisplayLaterHomonym(boolean displayLaterHomonym) {
-        setNameRelationshipDisplayEnabled(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom, "non",
-                displayLaterHomonym);
+        setNameRelationshipDisplayEnabled(NameRelationshipType.uuidLaterHomonym, Direction.relatedFrom,
+                PrintPubNameRelationshipDisplay.DEFAULT_LABEL, displayLaterHomonym);
     }
 
-    /** Treated-as-later homonym shown as {@code (non …)} (default on). */
+    /**
+     * Treated-as-later (shown as earlier) homonym included in the shared
+     * {@code (non … nec …)} annotation (default on).
+     */
     public boolean isDisplayTreatedAsLaterHomonym() {
         return hasNameRelationshipDisplay(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom);
     }
 
     public void setDisplayTreatedAsLaterHomonym(boolean displayTreatedAsLaterHomonym) {
         setNameRelationshipDisplayEnabled(NameRelationshipType.uuidTreatedAsLaterHomonym, Direction.relatedFrom,
-                "non", displayTreatedAsLaterHomonym);
+                PrintPubNameRelationshipDisplay.DEFAULT_LABEL, displayTreatedAsLaterHomonym);
     }
 
     private boolean hasNameRelationshipDisplay(UUID typeUuid, Direction annotatedSide) {

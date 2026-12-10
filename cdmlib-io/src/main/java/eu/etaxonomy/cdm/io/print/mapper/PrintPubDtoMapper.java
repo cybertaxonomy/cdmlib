@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -548,8 +549,10 @@ public class PrintPubDtoMapper {
     }
 
     /**
-     * Appends configured name-relationship annotations (e.g. {@code (non …)}) for
-     * body rendering. Index / scientificName stay free of these suffixes.
+     * Appends configured name-relationship annotations for body rendering.
+     * Related names that share the same {@code non}/{@code nec} phrase (e.g.
+     * later and treated-as-later homonyms) are listed in one parenthesis:
+     * {@code (non A nec B)}. Index / scientificName stay free of these suffixes.
      */
     private void appendNameRelationshipAnnotations(PrintPubExportState state, TaxonName name,
             PrintPubNameDTO nameDto) {
@@ -569,12 +572,18 @@ public class PrintPubDtoMapper {
             nameDto.nameRelationshipAnnotations = annotations;
         }
 
+        // Phrase key (label|continuation) → related names in encounter order
+        Map<String, List<TaxonName>> relatedByPhrase = new LinkedHashMap<>();
+        Map<String, PrintPubNameRelationshipDisplay> displayByPhrase = new LinkedHashMap<>();
         Set<UUID> alreadyShown = new HashSet<>();
 
         for (PrintPubNameRelationshipDisplay display : displays) {
             if (display == null || display.getRelationshipTypeUuid() == null) {
                 continue;
             }
+
+            String phraseKey = display.getLabel() + "|" + display.getContinuationLabel();
+            displayByPhrase.putIfAbsent(phraseKey, display);
 
             Direction annotatedSide = display.getAnnotatedSide();
             boolean annotateFromSide = annotatedSide == Direction.relatedFrom;
@@ -585,6 +594,8 @@ public class PrintPubDtoMapper {
             if (relationships == null || relationships.isEmpty()) {
                 continue;
             }
+
+            List<TaxonName> relatedNames = relatedByPhrase.computeIfAbsent(phraseKey, key -> new ArrayList<>());
 
             for (NameRelationship relationship : relationships) {
                 if (relationship == null || relationship.getType() == null) {
@@ -603,17 +614,41 @@ public class PrintPubDtoMapper {
                 if (!alreadyShown.add(related.getUuid())) {
                     continue;
                 }
+                relatedNames.add(related);
+            }
+        }
 
-                annotations.add(TaggedText.NewSeparatorInstance(" ("));
-                annotations.add(TaggedText.NewSeparatorInstance(display.getLabel() + " "));
+        for (Map.Entry<String, List<TaxonName>> entry : relatedByPhrase.entrySet()) {
+            List<TaxonName> relatedNames = entry.getValue();
+            if (relatedNames.isEmpty()) {
+                continue;
+            }
+            // Stable order within a phrase group
+            relatedNames.sort(Comparator.comparing(
+                    related -> StringUtils.defaultString(related.getTitleCache()),
+                    String.CASE_INSENSITIVE_ORDER));
+
+            PrintPubNameRelationshipDisplay display = displayByPhrase.get(entry.getKey());
+            String firstLabel = display.getLabel();
+            String continuation = display.getContinuationLabel();
+
+            annotations.add(TaggedText.NewSeparatorInstance(" ("));
+            boolean first = true;
+            for (TaxonName related : relatedNames) {
+                if (first) {
+                    annotations.add(TaggedText.NewSeparatorInstance(firstLabel + " "));
+                    first = false;
+                } else {
+                    annotations.add(TaggedText.NewSeparatorInstance(" " + continuation + " "));
+                }
                 List<TaggedText> relatedTagged = related.getTaggedName();
-                if (relatedTagged != null) {
+                if (relatedTagged != null && !relatedTagged.isEmpty()) {
                     annotations.addAll(relatedTagged);
                 } else if (StringUtils.isNotBlank(related.getTitleCache())) {
                     annotations.add(TaggedText.NewInstance(TagEnum.name, related.getTitleCache()));
                 }
-                annotations.add(TaggedText.NewSeparatorInstance(")"));
             }
+            annotations.add(TaggedText.NewSeparatorInstance(")"));
         }
     }
 

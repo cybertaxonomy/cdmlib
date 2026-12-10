@@ -31,7 +31,7 @@ public class PrintPubNameDTO {
 
     /**
      * Configured name-relationship annotations appended after the printed name
-     * in the body (e.g. {@code (non Earlier name Author)}), not in the index.
+     * in the body (e.g. {@code (non A nec B)}), not in the index.
      */
     public List<TaggedText> nameRelationshipAnnotations = new ArrayList<>();
 
