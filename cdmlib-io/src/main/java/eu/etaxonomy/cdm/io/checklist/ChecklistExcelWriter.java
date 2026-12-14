@@ -30,11 +30,11 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 public class ChecklistExcelWriter {
 
     public byte[] write(List<ChecklistTableData> tables, ChecklistExportConfigurator config) throws IOException {
-        List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config);
         try (XSSFWorkbook workbook = new XSSFWorkbook();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             CellStyle headerStyle = createHeaderStyle(workbook);
             for (ChecklistTableData table : tables) {
+                List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table.getTable());
                 Sheet sheet = workbook.createSheet(table.getTable().getSheetName());
                 int rowIndex = 0;
                 if (config.isIncludeHeaderLines()) {

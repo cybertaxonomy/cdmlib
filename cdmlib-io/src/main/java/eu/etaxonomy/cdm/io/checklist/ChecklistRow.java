@@ -23,6 +23,8 @@ public class ChecklistRow {
     private String nameCache;
     private String authorship;
     private String family;
+    private String area;
+    private String distributionStatus;
     private ChecklistRecordType recordType;
     private UUID acceptedTaxonUuid;
     private String taxonStatus;
@@ -73,6 +75,22 @@ public class ChecklistRow {
 
     public void setFamily(String family) {
         this.family = family;
+    }
+
+    public String getArea() {
+        return area;
+    }
+
+    public void setArea(String area) {
+        this.area = area;
+    }
+
+    public String getDistributionStatus() {
+        return distributionStatus;
+    }
+
+    public void setDistributionStatus(String distributionStatus) {
+        this.distributionStatus = distributionStatus;
     }
 
     public ChecklistRecordType getRecordType() {

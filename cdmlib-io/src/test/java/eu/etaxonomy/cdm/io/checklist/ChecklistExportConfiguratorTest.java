@@ -38,6 +38,7 @@ public class ChecklistExportConfiguratorTest {
         assertFalse(config.isIncludeNomenclaturalStatus());
         assertFalse(config.isIncludeHybridInfo());
         assertFalse(config.isIncludeFamily());
+        assertFalse(config.isIncludeDistributions());
         assertTrue(config.isIncludeHeaderLines());
         assertTrue(config.isCreateZipFile());
         assertEquals(ChecklistOutputFormat.XLSX, config.getOutputFormat());

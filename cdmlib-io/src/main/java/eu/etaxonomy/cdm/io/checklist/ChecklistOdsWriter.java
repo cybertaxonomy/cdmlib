@@ -34,12 +34,12 @@ public class ChecklistOdsWriter {
     private static final String HEADER_BACKGROUND = "#D9D9D9";
 
     public byte[] write(List<ChecklistTableData> tables, ChecklistExportConfigurator config) throws Exception {
-        List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config);
         OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument();
         OdfStyle headerStyle = createHeaderStyle(document);
 
         for (int t = 0; t < tables.size(); t++) {
             ChecklistTableData tableData = tables.get(t);
+            List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, tableData.getTable());
             OdfTable table;
             if (t == 0) {
                 table = document.getTableList().get(0);

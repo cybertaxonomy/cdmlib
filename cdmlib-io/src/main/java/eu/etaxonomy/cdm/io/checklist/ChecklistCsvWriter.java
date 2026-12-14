@@ -29,9 +29,9 @@ public class ChecklistCsvWriter {
 
     public Map<String, byte[]> writeTables(List<ChecklistTableData> tables, ChecklistExportConfigurator config)
             throws IOException {
-        List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config);
         Map<String, byte[]> result = new LinkedHashMap<>();
         for (ChecklistTableData table : tables) {
+            List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table.getTable());
             result.put(table.getTable().csvFileName(), writeSingleTable(table, columns, config));
         }
         return result;

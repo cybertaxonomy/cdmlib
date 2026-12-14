@@ -119,6 +119,12 @@ public class ChecklistExportResultProcessor {
             tables.add(related);
         }
 
+        if (config.needsDistributionTable()) {
+            ChecklistTableData distributions = new ChecklistTableData(ChecklistTable.DISTRIBUTIONS);
+            distributions.addAll(state.getDistributionRows());
+            tables.add(distributions);
+        }
+
         return tables;
     }
 

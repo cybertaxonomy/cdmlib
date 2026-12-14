@@ -9,6 +9,7 @@
 package eu.etaxonomy.cdm.io.checklist;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
@@ -58,7 +59,7 @@ public class ChecklistClassificationExport
             TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner =
                     TaxonNodeOutStreamPartitioner.NewInstance(
                             this, state, config.getTaxonNodeFilter(),
-                            100, monitor, TICKS_DATA);
+                            100, monitor, TICKS_DATA, propertyPaths(config));
 
             TaxonNode node = partitioner.next();
             int nodesProcessed = 0;
@@ -134,6 +135,22 @@ public class ChecklistClassificationExport
         for (ChecklistRow related : separateRelated) {
             state.addRelatedName(related);
         }
+
+        if (config.isIncludeDistributions()) {
+            state.addDistributions(rowFactory.createDistributionRows(taxon, config));
+        }
+    }
+
+    private static List<String> propertyPaths(ChecklistExportConfigurator config) {
+        List<String> paths = new ArrayList<>(Arrays.asList("taxon", "taxon.name"));
+        if (config.isIncludeDistributions()) {
+            paths.addAll(Arrays.asList(
+                    "taxon.descriptions",
+                    "taxon.descriptions.elements",
+                    "taxon.descriptions.elements.area",
+                    "taxon.descriptions.elements.status"));
+        }
+        return paths;
     }
 
     private static void applyFamily(String family, ChecklistRow accepted,

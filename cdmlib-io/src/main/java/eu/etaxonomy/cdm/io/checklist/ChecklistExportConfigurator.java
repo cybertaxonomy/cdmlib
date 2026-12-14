@@ -40,6 +40,7 @@ public class ChecklistExportConfigurator
     private boolean includeNomenclaturalStatus = false;
     private boolean includeHybridInfo = false;
     private boolean includeFamily = false;
+    private boolean includeDistributions = false;
     private boolean includeHeaderLines = true;
 
     /**
@@ -111,7 +112,11 @@ public class ChecklistExportConfigurator
     }
 
     public boolean hasMultipleTables() {
-        return needsSynonymTable() || needsRelatedNameTable();
+        return needsSynonymTable() || needsRelatedNameTable() || needsDistributionTable();
+    }
+
+    public boolean needsDistributionTable() {
+        return includeDistributions;
     }
 
     public boolean needsSynonymTable() {
@@ -251,6 +256,15 @@ public class ChecklistExportConfigurator
 
     public void setIncludeFamily(boolean includeFamily) {
         this.includeFamily = includeFamily;
+    }
+
+    public boolean isIncludeDistributions() {
+        return includeDistributions;
+    }
+
+    public void setIncludeDistributions(boolean includeDistributions) {
+        this.includeDistributions = includeDistributions;
+        refreshResultType();
     }
 
     public boolean isIncludeHeaderLines() {

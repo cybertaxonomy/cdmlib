@@ -35,7 +35,9 @@ public enum ChecklistColumn {
     NOMENCLATURAL_STATUS("NomenclaturalStatus", ChecklistRow::getNomenclaturalStatus),
     HYBRID("Hybrid", row -> bool(row.getHybrid())),
     HYBRID_FORMULA("HybridFormula", row -> bool(row.getHybridFormula())),
-    HYBRID_NAME("HybridName", row -> bool(row.getHybridName()));
+    HYBRID_NAME("HybridName", row -> bool(row.getHybridName())),
+    AREA("Area", ChecklistRow::getArea),
+    DISTRIBUTION_STATUS("Status", ChecklistRow::getDistributionStatus);
 
     private final String header;
     private final Function<ChecklistRow, String> extractor;
@@ -55,6 +57,19 @@ public enum ChecklistColumn {
     }
 
     public static List<ChecklistColumn> activeColumns(ChecklistExportConfigurator config) {
+        return activeColumns(config, null);
+    }
+
+    public static List<ChecklistColumn> activeColumns(ChecklistExportConfigurator config, ChecklistTable table) {
+        if (table == ChecklistTable.DISTRIBUTIONS) {
+            List<ChecklistColumn> columns = new ArrayList<>();
+            columns.add(TAXON_UUID);
+            columns.add(FULL_NAME);
+            columns.add(AREA);
+            columns.add(DISTRIBUTION_STATUS);
+            return columns;
+        }
+
         List<ChecklistColumn> columns = new ArrayList<>();
         columns.add(TAXON_UUID);
         columns.add(FULL_NAME);

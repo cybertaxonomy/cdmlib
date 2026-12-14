@@ -31,6 +31,7 @@ public class ChecklistExportState
     private final List<ChecklistRow> acceptedRows = new ArrayList<>();
     private final List<ChecklistRow> synonymRows = new ArrayList<>();
     private final List<ChecklistRow> relatedNameRows = new ArrayList<>();
+    private final List<ChecklistRow> distributionRows = new ArrayList<>();
 
     /** Synonym/related rows postponed until after the accepted list (BELOW_TAXON_LIST). */
     private final List<ChecklistRow> deferredTrailingRows = new ArrayList<>();
@@ -65,6 +66,10 @@ public class ChecklistExportState
         return relatedNameRows;
     }
 
+    public List<ChecklistRow> getDistributionRows() {
+        return distributionRows;
+    }
+
     public List<ChecklistRow> getDeferredTrailingRows() {
         return deferredTrailingRows;
     }
@@ -84,6 +89,18 @@ public class ChecklistExportState
     public void addRelatedName(ChecklistRow row) {
         if (row != null) {
             relatedNameRows.add(row);
+        }
+    }
+
+    public void addDistribution(ChecklistRow row) {
+        if (row != null) {
+            distributionRows.add(row);
+        }
+    }
+
+    public void addDistributions(List<ChecklistRow> rows) {
+        if (rows != null) {
+            distributionRows.addAll(rows);
         }
     }
 

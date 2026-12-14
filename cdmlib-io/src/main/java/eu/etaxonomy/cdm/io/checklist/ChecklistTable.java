@@ -19,7 +19,8 @@ public enum ChecklistTable {
     CHECKLIST("checklist", "Checklist"),
     TAXA("taxa", "Taxa"),
     SYNONYMS("synonyms", "Synonyms"),
-    RELATED_NAMES("relatedNames", "RelatedNames");
+    RELATED_NAMES("relatedNames", "RelatedNames"),
+    DISTRIBUTIONS("distributions", "Distributions");
 
     private final String fileBaseName;
     private final String sheetName;
