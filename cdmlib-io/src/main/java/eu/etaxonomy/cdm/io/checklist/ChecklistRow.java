@@ -22,6 +22,7 @@ public class ChecklistRow {
     private String fullName;
     private String nameCache;
     private String authorship;
+    private String family;
     private ChecklistRecordType recordType;
     private UUID acceptedTaxonUuid;
     private String taxonStatus;
@@ -64,6 +65,14 @@ public class ChecklistRow {
 
     public void setAuthorship(String authorship) {
         this.authorship = authorship;
+    }
+
+    public String getFamily() {
+        return family;
+    }
+
+    public void setFamily(String family) {
+        this.family = family;
     }
 
     public ChecklistRecordType getRecordType() {

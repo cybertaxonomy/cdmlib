@@ -11,8 +11,13 @@ package eu.etaxonomy.cdm.io.checklist;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
+import eu.etaxonomy.cdm.model.name.Rank;
+import eu.etaxonomy.cdm.model.name.TaxonName;
+import eu.etaxonomy.cdm.model.taxon.Taxon;
+import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 
 /**
  * State for {@link ChecklistClassificationExport}.
@@ -31,6 +36,12 @@ public class ChecklistExportState
     private final List<ChecklistRow> deferredTrailingRows = new ArrayList<>();
 
     private final ChecklistExportResultProcessor processor;
+
+    /**
+     * Family name remembered while walking the classification in tree / rank order.
+     * Cleared when a taxon with rank higher than family is encountered.
+     */
+    private String currentFamilyName;
 
     public ChecklistExportState(ChecklistExportConfigurator config) {
         super(config);
@@ -80,5 +91,62 @@ public class ChecklistExportState
         if (rows != null) {
             deferredTrailingRows.addAll(rows);
         }
+    }
+
+    /**
+     * Updates the remembered family for tree-ordered traversal and returns the family
+     * value for the given node (empty for ranks higher than family).
+     * <p>
+     * When the stream has not yet seen a family node (e.g. subtree export), falls back
+     * to {@link TaxonNode#getAncestorOfRank(Rank)}.
+     */
+    public String resolveFamily(TaxonNode node) {
+        Rank rank = rankOf(node);
+        if (rank != null) {
+            if (rank.isHigher(Rank.FAMILY())) {
+                currentFamilyName = null;
+                return null;
+            }
+            if (rank.equals(Rank.FAMILY())) {
+                currentFamilyName = familyNameOf(node);
+                return currentFamilyName;
+            }
+        }
+        if (currentFamilyName == null) {
+            TaxonNode familyNode = node == null ? null : node.getAncestorOfRank(Rank.FAMILY());
+            currentFamilyName = familyNameOf(familyNode);
+        }
+        return currentFamilyName;
+    }
+
+    String getCurrentFamilyName() {
+        return currentFamilyName;
+    }
+
+    private static Rank rankOf(TaxonNode node) {
+        TaxonName name = nameOf(node);
+        return name == null ? null : name.getRank();
+    }
+
+    private static String familyNameOf(TaxonNode node) {
+        TaxonName name = nameOf(node);
+        if (name == null) {
+            return null;
+        }
+        if (name.getNameCache() != null && !name.getNameCache().isBlank()) {
+            return name.getNameCache();
+        }
+        return name.getTitleCache();
+    }
+
+    private static TaxonName nameOf(TaxonNode node) {
+        if (node == null) {
+            return null;
+        }
+        Taxon taxon = HibernateProxyHelper.deproxy(node.getTaxon(), Taxon.class);
+        if (taxon == null) {
+            return null;
+        }
+        return HibernateProxyHelper.deproxy(taxon.getName(), TaxonName.class);
     }
 }

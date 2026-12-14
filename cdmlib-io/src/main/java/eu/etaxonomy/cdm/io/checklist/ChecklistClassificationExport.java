@@ -91,6 +91,11 @@ public class ChecklistClassificationExport
         Taxon taxon = node.getTaxon();
         List<ChecklistRow> synonymRows = rowFactory.createSynonymRows(taxon, config);
         List<ChecklistRow> relatedRows = rowFactory.createRelatedNameRows(taxon, config);
+
+        if (config.isIncludeFamily()) {
+            applyFamily(state.resolveFamily(node), accepted, synonymRows, relatedRows);
+        }
+
         List<ChecklistRow> withSynonymLayoutRelated = new ArrayList<>();
         List<ChecklistRow> separateRelated = new ArrayList<>();
 
@@ -128,6 +133,18 @@ public class ChecklistClassificationExport
 
         for (ChecklistRow related : separateRelated) {
             state.addRelatedName(related);
+        }
+    }
+
+    private static void applyFamily(String family, ChecklistRow accepted,
+            List<ChecklistRow> synonymRows, List<ChecklistRow> relatedRows) {
+        String value = family == null ? "" : family;
+        accepted.setFamily(value);
+        for (ChecklistRow row : synonymRows) {
+            row.setFamily(value);
+        }
+        for (ChecklistRow row : relatedRows) {
+            row.setFamily(value);
         }
     }
 

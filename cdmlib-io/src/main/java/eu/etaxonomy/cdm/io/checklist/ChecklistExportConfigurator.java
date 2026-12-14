@@ -39,6 +39,7 @@ public class ChecklistExportConfigurator
     private boolean includeNomenclaturalReference = false;
     private boolean includeNomenclaturalStatus = false;
     private boolean includeHybridInfo = false;
+    private boolean includeFamily = false;
     private boolean includeHeaderLines = true;
 
     /**
@@ -242,6 +243,14 @@ public class ChecklistExportConfigurator
 
     public void setIncludeHybridInfo(boolean includeHybridInfo) {
         this.includeHybridInfo = includeHybridInfo;
+    }
+
+    public boolean isIncludeFamily() {
+        return includeFamily;
+    }
+
+    public void setIncludeFamily(boolean includeFamily) {
+        this.includeFamily = includeFamily;
     }
 
     public boolean isIncludeHeaderLines() {
