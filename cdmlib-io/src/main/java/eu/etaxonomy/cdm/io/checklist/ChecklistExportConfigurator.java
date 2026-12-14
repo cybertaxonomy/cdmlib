@@ -41,6 +41,8 @@ public class ChecklistExportConfigurator
     private boolean includeHybridInfo = false;
     private boolean includeFamily = false;
     private boolean includeDistributions = false;
+    /** When distributions are exported, include computed/aggregated distribution descriptions (default {@code true}). */
+    private boolean includeComputedDistributions = true;
     private boolean includeHeaderLines = true;
 
     /**
@@ -265,6 +267,14 @@ public class ChecklistExportConfigurator
     public void setIncludeDistributions(boolean includeDistributions) {
         this.includeDistributions = includeDistributions;
         refreshResultType();
+    }
+
+    public boolean isIncludeComputedDistributions() {
+        return includeComputedDistributions;
+    }
+
+    public void setIncludeComputedDistributions(boolean includeComputedDistributions) {
+        this.includeComputedDistributions = includeComputedDistributions;
     }
 
     public boolean isIncludeHeaderLines() {

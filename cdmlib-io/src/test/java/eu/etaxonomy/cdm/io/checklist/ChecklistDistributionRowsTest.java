@@ -69,6 +69,27 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
     }
 
     @Test
+    public void testComputedDistributionsOptional() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        TaxonDescription computed = TaxonDescription.NewInstance(taxon);
+        computed.setTypes(java.util.EnumSet.of(
+                eu.etaxonomy.cdm.model.description.DescriptionType.AGGREGATED_DISTRIBUTION));
+        computed.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.NATIVE()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeDistributions(true);
+        assertEquals(1, factory.createDistributionRows(taxon, config).size());
+
+        config.setIncludeComputedDistributions(false);
+        assertEquals(0, factory.createDistributionRows(taxon, config).size());
+    }
+
+    @Test
     public void testDistributionColumnsAndConfig() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         assertTrue(!config.needsDistributionTable());

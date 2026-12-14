@@ -94,7 +94,10 @@ public class ChecklistRowFactory {
         Map<UUID, NamedArea> areaByUuid = new LinkedHashMap<>();
 
         for (TaxonDescription description : taxon.getDescriptions()) {
-            if (description == null || description.isImageGallery() || description.isComputed()) {
+            if (description == null || description.isImageGallery()) {
+                continue;
+            }
+            if (description.isComputed() && !config.isIncludeComputedDistributions()) {
                 continue;
             }
             if (!(description.isPublish() || config.getTaxonNodeFilter().isIncludeUnpublished())) {
