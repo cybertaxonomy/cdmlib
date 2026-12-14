@@ -74,7 +74,7 @@ public class ProgressMonitorController {
      * preserved in order to not to break the content type negotiation.
      *
      * @param request
-     *            the request for which to create he path for. The file
+     *            the request for which to create the path for. The file
      *            extension will be read from the servlet path and is appended
      *            to the resulting path.
      * @param uuid
