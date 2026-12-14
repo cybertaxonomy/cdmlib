@@ -1,0 +1,88 @@
+/**
+* Copyright (C) 2026 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
+package eu.etaxonomy.cdm.io.checklist;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
+import eu.etaxonomy.cdm.io.common.ExportResultType;
+
+/**
+ * @author muellera
+ * @since 14.12.2026
+ */
+public class ChecklistExportConfiguratorTest {
+
+    @Test
+    public void testDefaults() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+
+        assertFalse(config.isDoSynonyms());
+        assertFalse(config.isIncludeNameCacheAndAuthorship());
+        assertFalse(config.isIncludeMisappliedNames());
+        assertFalse(config.isIncludeProParteSynonyms());
+        assertFalse(config.isIncludeRevisionStatus());
+        assertTrue(config.isIncludeTaxonStatus());
+        assertFalse(config.isIncludePlacementStatus());
+        assertFalse(config.isIncludeNomenclaturalReference());
+        assertFalse(config.isIncludeNomenclaturalStatus());
+        assertFalse(config.isIncludeHybridInfo());
+        assertTrue(config.isIncludeHeaderLines());
+        assertTrue(config.isCreateZipFile());
+        assertEquals(ChecklistOutputFormat.CSV, config.getOutputFormat());
+        assertEquals(ChecklistSynonymLayout.BELOW_TAXON, config.getSynonymLayout());
+        assertEquals(ChecklistRelatedNameTableMode.WITH_SYNONYMS, config.getRelatedNameTableMode());
+        assertEquals(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK, config.getTaxonNodeFilter().getSortMode());
+        assertEquals(ExportResultType.BYTE_ARRAY, config.getResultType());
+        assertEquals("UTF-8", config.getEncoding());
+        assertEquals(";", config.getFieldsTerminatedBy());
+    }
+
+    @Test
+    public void testResultTypeForMultiCsvWithoutZip() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setDoSynonyms(true);
+        config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
+        config.setCreateZipFile(false);
+
+        assertEquals(ExportResultType.MAP_BYTE_ARRAY, config.getResultType());
+        assertTrue(config.hasMultipleCsvFiles());
+    }
+
+    @Test
+    public void testResultTypeForMultiCsvWithZip() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setDoSynonyms(true);
+        config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
+        config.setCreateZipFile(true);
+
+        assertEquals(ExportResultType.BYTE_ARRAY, config.getResultType());
+    }
+
+    @Test
+    public void testActiveColumnsMinimumAndOptional() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        assertEquals(3, ChecklistColumn.activeColumns(config).size()); // UUID, Fullname, TaxonStatus
+
+        config.setIncludeNameCacheAndAuthorship(true);
+        config.setDoSynonyms(true);
+        config.setIncludeHybridInfo(true);
+        config.setIncludePlacementStatus(true);
+        config.setIncludeRevisionStatus(true);
+        config.setIncludeNomenclaturalReference(true);
+        config.setIncludeNomenclaturalStatus(true);
+
+        assertTrue(ChecklistColumn.activeColumns(config).size() > 10);
+        assertTrue(config.needsRecordTypeColumn());
+    }
+}

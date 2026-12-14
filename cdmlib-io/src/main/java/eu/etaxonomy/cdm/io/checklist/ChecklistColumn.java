@@ -1,0 +1,118 @@
+/**
+* Copyright (C) 2026 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
+package eu.etaxonomy.cdm.io.checklist;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Configurable checklist columns with header labels and value extractors.
+ *
+ * @author muellera
+ * @since 14.12.2026
+ */
+public enum ChecklistColumn {
+
+    TAXON_UUID("TaxonUUID", row -> uuid(row.getTaxonUuid())),
+    FULL_NAME("Fullname", ChecklistRow::getFullName),
+    NAME_CACHE("NameCache", ChecklistRow::getNameCache),
+    AUTHORSHIP("Authorship", ChecklistRow::getAuthorship),
+    RECORD_TYPE("RecordType", row -> row.getRecordType() == null ? null : row.getRecordType().getLabel()),
+    ACCEPTED_TAXON_UUID("AcceptedTaxonUUID", row -> uuid(row.getAcceptedTaxonUuid())),
+    TAXON_STATUS("TaxonStatus", ChecklistRow::getTaxonStatus),
+    PLACEMENT_STATUS("PlacementStatus", ChecklistRow::getPlacementStatus),
+    PLACEMENT_STATUS_COMMENT("PlacementStatusComment", ChecklistRow::getPlacementStatusComment),
+    REVISION_STATUS("RevisionStatus", ChecklistRow::getRevisionStatus),
+    NOMENCLATURAL_REFERENCE("NomenclaturalReference", ChecklistRow::getNomenclaturalReference),
+    NOMENCLATURAL_STATUS("NomenclaturalStatus", ChecklistRow::getNomenclaturalStatus),
+    HYBRID("Hybrid", row -> bool(row.getHybrid())),
+    HYBRID_FORMULA("HybridFormula", row -> bool(row.getHybridFormula())),
+    HYBRID_NAME("HybridName", row -> bool(row.getHybridName()));
+
+    private final String header;
+    private final Function<ChecklistRow, String> extractor;
+
+    private ChecklistColumn(String header, Function<ChecklistRow, String> extractor) {
+        this.header = header;
+        this.extractor = extractor;
+    }
+
+    public String getHeader() {
+        return header;
+    }
+
+    public String valueOf(ChecklistRow row) {
+        String value = extractor.apply(row);
+        return value == null ? "" : value;
+    }
+
+    public static List<ChecklistColumn> activeColumns(ChecklistExportConfigurator config) {
+        List<ChecklistColumn> columns = new ArrayList<>();
+        columns.add(TAXON_UUID);
+        columns.add(FULL_NAME);
+        if (config.isIncludeNameCacheAndAuthorship()) {
+            columns.add(NAME_CACHE);
+            columns.add(AUTHORSHIP);
+        }
+        if (config.needsRecordTypeColumn()) {
+            columns.add(RECORD_TYPE);
+            columns.add(ACCEPTED_TAXON_UUID);
+        }
+        if (config.isIncludeTaxonStatus()) {
+            columns.add(TAXON_STATUS);
+        }
+        if (config.isIncludePlacementStatus()) {
+            columns.add(PLACEMENT_STATUS);
+            columns.add(PLACEMENT_STATUS_COMMENT);
+        }
+        if (config.isIncludeRevisionStatus()) {
+            columns.add(REVISION_STATUS);
+        }
+        if (config.isIncludeNomenclaturalReference()) {
+            columns.add(NOMENCLATURAL_REFERENCE);
+        }
+        if (config.isIncludeNomenclaturalStatus()) {
+            columns.add(NOMENCLATURAL_STATUS);
+        }
+        if (config.isIncludeHybridInfo()) {
+            columns.add(HYBRID);
+            columns.add(HYBRID_FORMULA);
+            columns.add(HYBRID_NAME);
+        }
+        return columns;
+    }
+
+    public static String[] headers(List<ChecklistColumn> columns) {
+        String[] headers = new String[columns.size()];
+        for (int i = 0; i < columns.size(); i++) {
+            headers[i] = columns.get(i).getHeader();
+        }
+        return headers;
+    }
+
+    public static String[] values(List<ChecklistColumn> columns, ChecklistRow row) {
+        String[] values = new String[columns.size()];
+        for (int i = 0; i < columns.size(); i++) {
+            values[i] = columns.get(i).valueOf(row);
+        }
+        return values;
+    }
+
+    private static String uuid(java.util.UUID uuid) {
+        return uuid == null ? "" : uuid.toString();
+    }
+
+    private static String bool(Boolean value) {
+        if (value == null) {
+            return "";
+        }
+        return value.booleanValue() ? "1" : "0";
+    }
+}

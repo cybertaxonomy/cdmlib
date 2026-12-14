@@ -1,0 +1,294 @@
+/**
+* Copyright (C) 2026 EDIT
+* European Distributed Institute of Taxonomy
+* http://www.e-taxonomy.eu
+*
+* The contents of this file are subject to the Mozilla Public License Version 1.1
+* See LICENSE.TXT at the top of this package for the full license terms.
+*/
+package eu.etaxonomy.cdm.io.checklist;
+
+import eu.etaxonomy.cdm.database.ICdmDataSource;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
+import eu.etaxonomy.cdm.io.common.CsvIOConfigurator;
+import eu.etaxonomy.cdm.io.common.ExportResultType;
+import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportConfiguratorBase;
+
+/**
+ * Configuration for {@link ChecklistClassificationExport}.
+ *
+ * @author muellera
+ * @since 14.12.2026
+ */
+public class ChecklistExportConfigurator
+        extends TaxonNodeFilterExportConfiguratorBase<ChecklistExportState, ChecklistExportConfigurator> {
+
+    private static final long serialVersionUID = -4182917741055221841L;
+
+    private ChecklistOutputFormat outputFormat = ChecklistOutputFormat.CSV;
+    private ChecklistSynonymLayout synonymLayout = ChecklistSynonymLayout.BELOW_TAXON;
+    private ChecklistRelatedNameTableMode relatedNameTableMode = ChecklistRelatedNameTableMode.WITH_SYNONYMS;
+
+    private boolean includeNameCacheAndAuthorship = false;
+    private boolean includeMisappliedNames = false;
+    private boolean includeProParteSynonyms = false;
+    private boolean includeRevisionStatus = false;
+    private boolean includeTaxonStatus = true;
+    private boolean includePlacementStatus = false;
+    private boolean includeNomenclaturalReference = false;
+    private boolean includeNomenclaturalStatus = false;
+    private boolean includeHybridInfo = false;
+    private boolean includeHeaderLines = true;
+
+    /**
+     * When CSV is combined with at least one extra table, wrap the CSV files in a ZIP
+     * archive (default {@code true}).
+     */
+    private boolean createZipFile = true;
+
+    private CsvIOConfigurator csvConfig = CsvIOConfigurator.NewInstance();
+
+    public static ChecklistExportConfigurator NewInstance() {
+        return new ChecklistExportConfigurator(null);
+    }
+
+    public static ChecklistExportConfigurator NewInstance(ICdmDataSource source) {
+        ChecklistExportConfigurator result = new ChecklistExportConfigurator(null);
+        result.setSource(source);
+        return result;
+    }
+
+    private ChecklistExportConfigurator(IExportTransformer transformer) {
+        super(transformer);
+        setDoSynonyms(false);
+        setUserFriendlyIOName("Checklist Export");
+        setTarget(TARGET.EXPORT_DATA);
+        getTaxonNodeFilter().setSortMode(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK);
+        csvConfig.setEncoding("UTF-8");
+        csvConfig.setIncludeHeaderLines(true);
+        refreshResultType();
+    }
+
+    @Override
+    public ChecklistExportState getNewState() {
+        refreshResultType();
+        return new ChecklistExportState(this);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    protected void makeIoClassList() {
+        ioClassList = new Class[] { ChecklistClassificationExport.class };
+    }
+
+    @Override
+    public String getDestinationNameString() {
+        if (getDestination() != null) {
+            return getDestination().getName();
+        }
+        return null;
+    }
+
+    /**
+     * Adapts {@link #getResultType()} to the current format / multi-table / ZIP settings.
+     */
+    public void refreshResultType() {
+        if (outputFormat.isSpreadsheet()) {
+            this.resultType = ExportResultType.BYTE_ARRAY;
+        } else if (hasMultipleCsvFiles() && createZipFile) {
+            this.resultType = ExportResultType.BYTE_ARRAY;
+        } else if (hasMultipleCsvFiles()) {
+            this.resultType = ExportResultType.MAP_BYTE_ARRAY;
+        } else {
+            this.resultType = ExportResultType.BYTE_ARRAY;
+        }
+    }
+
+    public boolean hasMultipleCsvFiles() {
+        return outputFormat == ChecklistOutputFormat.CSV && hasMultipleTables();
+    }
+
+    public boolean hasMultipleTables() {
+        return needsSynonymTable() || needsRelatedNameTable();
+    }
+
+    public boolean needsSynonymTable() {
+        if (synonymLayout != ChecklistSynonymLayout.SEPARATE_TABLE) {
+            return false;
+        }
+        // Related names may follow the synonym layout even when ordinary synonyms are off.
+        return isDoSynonyms() || relatedNamesFollowSynonymLayout();
+    }
+
+    public boolean needsRelatedNameTable() {
+        return exportsRelatedNames()
+                && relatedNameTableMode == ChecklistRelatedNameTableMode.SEPARATE_TABLE;
+    }
+
+    public boolean exportsRelatedNames() {
+        return includeMisappliedNames || includeProParteSynonyms;
+    }
+
+    public boolean needsRecordTypeColumn() {
+        return isDoSynonyms() || exportsRelatedNames();
+    }
+
+    public boolean relatedNamesFollowSynonymLayout() {
+        return exportsRelatedNames()
+                && relatedNameTableMode == ChecklistRelatedNameTableMode.WITH_SYNONYMS;
+    }
+
+    // --- getters / setters ---
+
+    public ChecklistOutputFormat getOutputFormat() {
+        return outputFormat;
+    }
+
+    public void setOutputFormat(ChecklistOutputFormat outputFormat) {
+        this.outputFormat = outputFormat == null ? ChecklistOutputFormat.CSV : outputFormat;
+        refreshResultType();
+    }
+
+    public ChecklistSynonymLayout getSynonymLayout() {
+        return synonymLayout;
+    }
+
+    public void setSynonymLayout(ChecklistSynonymLayout synonymLayout) {
+        this.synonymLayout = synonymLayout == null ? ChecklistSynonymLayout.BELOW_TAXON : synonymLayout;
+        refreshResultType();
+    }
+
+    public ChecklistRelatedNameTableMode getRelatedNameTableMode() {
+        return relatedNameTableMode;
+    }
+
+    public void setRelatedNameTableMode(ChecklistRelatedNameTableMode relatedNameTableMode) {
+        this.relatedNameTableMode = relatedNameTableMode == null
+                ? ChecklistRelatedNameTableMode.WITH_SYNONYMS
+                : relatedNameTableMode;
+        refreshResultType();
+    }
+
+    public boolean isIncludeNameCacheAndAuthorship() {
+        return includeNameCacheAndAuthorship;
+    }
+
+    public void setIncludeNameCacheAndAuthorship(boolean includeNameCacheAndAuthorship) {
+        this.includeNameCacheAndAuthorship = includeNameCacheAndAuthorship;
+    }
+
+    public boolean isIncludeMisappliedNames() {
+        return includeMisappliedNames;
+    }
+
+    public void setIncludeMisappliedNames(boolean includeMisappliedNames) {
+        this.includeMisappliedNames = includeMisappliedNames;
+        refreshResultType();
+    }
+
+    public boolean isIncludeProParteSynonyms() {
+        return includeProParteSynonyms;
+    }
+
+    public void setIncludeProParteSynonyms(boolean includeProParteSynonyms) {
+        this.includeProParteSynonyms = includeProParteSynonyms;
+        refreshResultType();
+    }
+
+    public boolean isIncludeRevisionStatus() {
+        return includeRevisionStatus;
+    }
+
+    public void setIncludeRevisionStatus(boolean includeRevisionStatus) {
+        this.includeRevisionStatus = includeRevisionStatus;
+    }
+
+    public boolean isIncludeTaxonStatus() {
+        return includeTaxonStatus;
+    }
+
+    public void setIncludeTaxonStatus(boolean includeTaxonStatus) {
+        this.includeTaxonStatus = includeTaxonStatus;
+    }
+
+    public boolean isIncludePlacementStatus() {
+        return includePlacementStatus;
+    }
+
+    public void setIncludePlacementStatus(boolean includePlacementStatus) {
+        this.includePlacementStatus = includePlacementStatus;
+    }
+
+    public boolean isIncludeNomenclaturalReference() {
+        return includeNomenclaturalReference;
+    }
+
+    public void setIncludeNomenclaturalReference(boolean includeNomenclaturalReference) {
+        this.includeNomenclaturalReference = includeNomenclaturalReference;
+    }
+
+    public boolean isIncludeNomenclaturalStatus() {
+        return includeNomenclaturalStatus;
+    }
+
+    public void setIncludeNomenclaturalStatus(boolean includeNomenclaturalStatus) {
+        this.includeNomenclaturalStatus = includeNomenclaturalStatus;
+    }
+
+    public boolean isIncludeHybridInfo() {
+        return includeHybridInfo;
+    }
+
+    public void setIncludeHybridInfo(boolean includeHybridInfo) {
+        this.includeHybridInfo = includeHybridInfo;
+    }
+
+    public boolean isIncludeHeaderLines() {
+        return includeHeaderLines;
+    }
+
+    public void setIncludeHeaderLines(boolean includeHeaderLines) {
+        this.includeHeaderLines = includeHeaderLines;
+        csvConfig.setIncludeHeaderLines(includeHeaderLines);
+    }
+
+    public boolean isCreateZipFile() {
+        return createZipFile;
+    }
+
+    public void setCreateZipFile(boolean createZipFile) {
+        this.createZipFile = createZipFile;
+        refreshResultType();
+    }
+
+    public CsvIOConfigurator getCsvConfig() {
+        return csvConfig;
+    }
+
+    public void setCsvConfig(CsvIOConfigurator csvConfig) {
+        this.csvConfig = csvConfig == null ? CsvIOConfigurator.NewInstance() : csvConfig;
+    }
+
+    @Override
+    public void setDoSynonyms(boolean doSynonyms) {
+        super.setDoSynonyms(doSynonyms);
+        refreshResultType();
+    }
+
+    public String getFieldsTerminatedBy() {
+        return csvConfig.getFieldsTerminatedBy();
+    }
+
+    public String getFieldsEnclosedBy() {
+        return csvConfig.getFieldsEnclosedBy();
+    }
+
+    public String getLinesTerminatedBy() {
+        return csvConfig.getLinesTerminatedBy();
+    }
+
+    public String getEncoding() {
+        return csvConfig.getEncoding();
+    }
+}

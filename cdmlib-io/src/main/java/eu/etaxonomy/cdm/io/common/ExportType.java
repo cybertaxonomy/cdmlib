@@ -22,7 +22,8 @@ public enum ExportType {
         CSV,
         JAXB,
         SDD,
-        PRINT_PUBLICATION
+        PRINT_PUBLICATION,
+        CHECKLIST
         ;
 
 }
