@@ -26,7 +26,7 @@ public class ChecklistExportConfigurator
 
     private static final long serialVersionUID = -4182917741055221841L;
 
-    private ChecklistOutputFormat outputFormat = ChecklistOutputFormat.CSV;
+    private ChecklistOutputFormat outputFormat = ChecklistOutputFormat.XLSX;
     private ChecklistSynonymLayout synonymLayout = ChecklistSynonymLayout.BELOW_TAXON;
     private ChecklistRelatedNameTableMode relatedNameTableMode = ChecklistRelatedNameTableMode.WITH_SYNONYMS;
 
@@ -147,7 +147,7 @@ public class ChecklistExportConfigurator
     }
 
     public void setOutputFormat(ChecklistOutputFormat outputFormat) {
-        this.outputFormat = outputFormat == null ? ChecklistOutputFormat.CSV : outputFormat;
+        this.outputFormat = outputFormat == null ? ChecklistOutputFormat.XLSX : outputFormat;
         refreshResultType();
     }
 

@@ -40,7 +40,7 @@ public class ChecklistExportConfiguratorTest {
         assertFalse(config.isIncludeFamily());
         assertTrue(config.isIncludeHeaderLines());
         assertTrue(config.isCreateZipFile());
-        assertEquals(ChecklistOutputFormat.CSV, config.getOutputFormat());
+        assertEquals(ChecklistOutputFormat.XLSX, config.getOutputFormat());
         assertEquals(ChecklistSynonymLayout.BELOW_TAXON, config.getSynonymLayout());
         assertEquals(ChecklistRelatedNameTableMode.WITH_SYNONYMS, config.getRelatedNameTableMode());
         assertEquals(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK, config.getTaxonNodeFilter().getSortMode());
@@ -52,6 +52,7 @@ public class ChecklistExportConfiguratorTest {
     @Test
     public void testResultTypeForMultiCsvWithoutZip() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setOutputFormat(ChecklistOutputFormat.CSV);
         config.setDoSynonyms(true);
         config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
         config.setCreateZipFile(false);
@@ -63,6 +64,7 @@ public class ChecklistExportConfiguratorTest {
     @Test
     public void testResultTypeForMultiCsvWithZip() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setOutputFormat(ChecklistOutputFormat.CSV);
         config.setDoSynonyms(true);
         config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
         config.setCreateZipFile(true);
