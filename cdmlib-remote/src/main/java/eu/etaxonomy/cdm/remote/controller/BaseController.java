@@ -208,10 +208,10 @@ public abstract class BaseController<T extends CdmBase, SERVICE extends IService
 
     @SuppressWarnings("unchecked")
     protected final <SUB_T extends T> SUB_T getCdmBaseInstance(Class<SUB_T> clazz,
-            UUID uuid, HttpServletResponse response, List<String> pathProperties)
+            UUID uuid, HttpServletResponse response, List<String> propertyPath)
             throws IOException {
 
-        CdmBase cdmBaseObject = getCdmBaseInstance(uuid, response, pathProperties);
+        CdmBase cdmBaseObject = getCdmBaseInstance(uuid, response, propertyPath);
         if(!clazz.isAssignableFrom(cdmBaseObject.getClass())){
             HttpStatusMessage.UUID_REFERENCES_WRONG_TYPE.send(response);
             return null;

@@ -913,16 +913,22 @@ public class TaxonDaoHibernateImpl
         String selectStr = isCount? " count(rel) as n ":" rel ";
         String result = "SELECT " + selectStr + " FROM TaxonRelationship rel ";
         if(direction != null){
-            result += " WHERE rel."+direction+" = :relatedTaxon";
+            result += " WHERE rel." + direction + " = :relatedTaxon";
         } else {
+            //both directions
             result += " WHERE (rel.relatedFrom = :relatedTaxon OR rel.relatedTo = :relatedTaxon )";
         }
+
         if (types != null){
+            //relationship type filter
             result += " AND rel.type IN (:types) ";
         }
+
         if(! includeUnpublished) {
-            result += " AND rel."+direction.invers()+".publish = :publish";
+            //if any of both taxa is unpublished remove the relationship from the result
+            result += " AND rel.relatedTo.publish = :publish AND rel.relatedFrom.publish = :publish ";
         }
+
         return result;
     }
 
