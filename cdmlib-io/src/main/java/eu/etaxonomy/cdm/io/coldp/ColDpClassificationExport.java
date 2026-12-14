@@ -8,7 +8,6 @@
 */
 package eu.etaxonomy.cdm.io.coldp;
 
-import java.io.File;
 import java.time.chrono.ChronoLocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -36,10 +35,9 @@ import eu.etaxonomy.cdm.format.reference.OriginalSourceFormatter;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.io.cdmLight.OrderHelper;
 import eu.etaxonomy.cdm.io.coldp.ColDpExportTransformer.ColDpNameRelType;
-import eu.etaxonomy.cdm.io.common.CdmExportBase;
 import eu.etaxonomy.cdm.io.common.ExportResult.ExportResultState;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
-import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.model.agent.AgentBase;
 import eu.etaxonomy.cdm.model.agent.Person;
 import eu.etaxonomy.cdm.model.agent.Team;
@@ -108,7 +106,7 @@ import eu.etaxonomy.cdm.strategy.cache.reference.ReferenceDefaultCacheStrategy;
  */
 @Component
 public class ColDpClassificationExport
-        extends CdmExportBase<ColDpExportConfigurator,ColDpExportState,IExportTransformer,File>{
+        extends TaxonNodeFilterExportBase<ColDpExportConfigurator,ColDpExportState>{
 
     private static final long serialVersionUID = 4288364478648729869L;
 

@@ -16,14 +16,14 @@ import eu.etaxonomy.cdm.io.common.CsvIOConfigurator;
 import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.io.out.IFactExportConfigurator;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportConfiguratorBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportConfiguratorBase;
 
 /**
  * @author a.mueller
  * @since 2023-07-17
  */
 public class ColDpExportConfigurator
-        extends TaxonTreeExportConfiguratorBase<ColDpExportState,ColDpExportConfigurator>
+        extends TaxonNodeFilterExportConfiguratorBase<ColDpExportState,ColDpExportConfigurator>
         implements IFactExportConfigurator {
 
     private static final long serialVersionUID = -1562074221435082060L;

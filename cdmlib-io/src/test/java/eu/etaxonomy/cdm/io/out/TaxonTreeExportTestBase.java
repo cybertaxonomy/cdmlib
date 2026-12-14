@@ -96,7 +96,7 @@ import eu.etaxonomy.cdm.test.integration.spring.CdmIoTransactionalSpringIntegrat
  * @date 20.07.2023
  */
 public abstract class TaxonTreeExportTestBase
-            <CONFIG extends TaxonTreeExportConfiguratorBase<STATE,CONFIG>,STATE extends TaxonTreeExportStateBase<CONFIG,STATE>>
+            <CONFIG extends TaxonNodeFilterExportConfiguratorBase<STATE,CONFIG>,STATE extends TaxonNodeFilterExportStateBase<CONFIG,STATE>>
         extends CdmIoTransactionalSpringIntegrationTest{
 
     @SuppressWarnings("unused")

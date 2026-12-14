@@ -17,6 +17,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import eu.etaxonomy.cdm.database.ICdmDataSource;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.XmlExportConfiguratorBase;
 
@@ -35,6 +36,8 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
 	private String fieldsEnclosedBy = "\"";
 	private boolean hasHeaderLines = true;
 	private String fieldsTerminatedBy=",";
+
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
 
 	private boolean doTaxa = true;
 	private boolean doResourceRelation = true;
@@ -316,5 +319,12 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
     }
     public void setDoMisappliedNames(boolean doMisappliedNames) {
         this.doMisappliedNames = doMisappliedNames;
+    }
+
+    public TaxonNodeFilter getTaxonNodeFilter() {
+        return taxonNodeFilter;
+    }
+    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
+        this.taxonNodeFilter = taxonNodeFilter;
     }
 }

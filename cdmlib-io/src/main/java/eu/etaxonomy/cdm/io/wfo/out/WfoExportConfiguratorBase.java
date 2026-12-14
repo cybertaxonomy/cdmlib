@@ -9,14 +9,14 @@
 package eu.etaxonomy.cdm.io.wfo.out;
 
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportConfiguratorBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportConfiguratorBase;
 
 /**
  * @author muellera
  * @since 20.03.2024
  */
 public abstract class WfoExportConfiguratorBase<S extends WfoExportStateBase<C,S>,C extends WfoExportConfiguratorBase<S,C>>
-        extends TaxonTreeExportConfiguratorBase<S,C>  {
+        extends TaxonNodeFilterExportConfiguratorBase<S,C>  {
 
     private static final long serialVersionUID = 5162242403155621130L;
 

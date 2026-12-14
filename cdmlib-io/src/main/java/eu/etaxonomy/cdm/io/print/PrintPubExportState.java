@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import eu.etaxonomy.cdm.io.common.ExportResult;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportStateBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
 import eu.etaxonomy.cdm.io.print.docbuilder.PrintPubDocumentRequest;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubReferenceEntryDTO;
 import eu.etaxonomy.cdm.io.print.dto.PrintPubReferenceEntryDTO.PrintPubReferenceSourceType;
@@ -35,7 +35,7 @@ import eu.etaxonomy.cdm.model.taxon.TaxonBase;
  * evolving document model during export execution. Also coordinates
  * deduplication, citation disambiguation, and export result creation.
  */
-public class PrintPubExportState extends TaxonTreeExportStateBase<PrintPubExportConfigurator, PrintPubExportState> {
+public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPubExportConfigurator, PrintPubExportState> {
 
     // ======================
     // Collected export output (formerly PrintPubContext)

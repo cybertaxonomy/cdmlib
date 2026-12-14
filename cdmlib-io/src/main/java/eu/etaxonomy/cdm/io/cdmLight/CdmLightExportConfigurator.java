@@ -18,7 +18,7 @@ import eu.etaxonomy.cdm.io.common.CsvIOConfigurator;
 import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.io.out.IFactExportConfigurator;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportConfiguratorBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportConfiguratorBase;
 import eu.etaxonomy.cdm.model.common.Language;
 
 /**
@@ -28,7 +28,7 @@ import eu.etaxonomy.cdm.model.common.Language;
  * @since 15.03.2017
  */
 public class CdmLightExportConfigurator
-        extends TaxonTreeExportConfiguratorBase<CdmLightExportState,CdmLightExportConfigurator>
+        extends TaxonNodeFilterExportConfiguratorBase<CdmLightExportState,CdmLightExportConfigurator>
         implements IFactExportConfigurator {
 
     private static final long serialVersionUID = -1562074221435082060L;

@@ -5,6 +5,7 @@ import java.io.File;
 import java.util.UUID;
 
 import eu.etaxonomy.cdm.database.ICdmDataSource;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.CsvIOConfigurator;
 import eu.etaxonomy.cdm.io.common.XmlExportConfiguratorBase;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
@@ -20,6 +21,8 @@ public class CsvNameExportConfigurator extends XmlExportConfiguratorBase<CsvName
 	private boolean condensedDistribution = false;
 	private boolean invalidNamesQuoted = false;
 	private CsvIOConfigurator csvIOConfig = CsvIOConfigurator.NewInstance();
+
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
 
     private Rank rank = Rank.GENUS();
 
@@ -134,5 +137,12 @@ public class CsvNameExportConfigurator extends XmlExportConfiguratorBase<CsvName
     }
     public void setStatusTree(UUID statusTree) {
         this.statusTree = statusTree;
+    }
+
+    public TaxonNodeFilter getTaxonNodeFilter() {
+        return taxonNodeFilter;
+    }
+    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
+        this.taxonNodeFilter = taxonNodeFilter;
     }
 }

@@ -17,7 +17,7 @@ import java.util.UUID;
 import eu.etaxonomy.cdm.io.cdmLight.OrderHelper;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportResult.ExportResultState;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportStateBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
 import eu.etaxonomy.cdm.model.agent.TeamOrPersonBase;
 import eu.etaxonomy.cdm.model.name.HomotypicalGroup;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationBase;
@@ -31,7 +31,7 @@ import eu.etaxonomy.cdm.persistence.dto.TaxonNodeDto;
  * @date 29.06.2022
  */
 public class WordClassificationExportState
-        extends TaxonTreeExportStateBase<WordClassificationExportConfigurator, WordClassificationExportState>{
+        extends TaxonNodeFilterExportStateBase<WordClassificationExportConfigurator, WordClassificationExportState>{
 
     private ExportResult result;
 

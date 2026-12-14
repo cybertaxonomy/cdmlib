@@ -136,6 +136,16 @@ public class DwcaTaxonExport extends DwcaDataExportBase {
 		}
 	}
 
+    /**
+     * <code>true</code> if neither synonym has state publish nor
+     * taxon node filter includes unpublished taxa.
+     */
+    protected boolean isUnpublished(DwcaTaxExportConfigurator config, Synonym synonym) {
+        return ! (synonym.isPublish()
+                || config.getTaxonNodeFilter().isIncludeUnpublished());
+    }
+
+
 	private void handleMisapplication(DwcaTaxExportState state, Taxon taxon,
 	        DwcaTaxExportFile file, Classification classification, DwcaMetaDataRecord metaRecord) throws FileNotFoundException, UnsupportedEncodingException, IOException {
 

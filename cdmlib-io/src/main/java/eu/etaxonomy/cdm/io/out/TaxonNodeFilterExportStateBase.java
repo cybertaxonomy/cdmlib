@@ -17,12 +17,11 @@ import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
  * @author a.mueller
  * @date 20.07.2023
  */
-public class TaxonTreeExportStateBase
-            <CONFIG extends TaxonTreeExportConfiguratorBase<STATE,CONFIG>, STATE extends TaxonTreeExportStateBase<CONFIG, STATE>>
+public class TaxonNodeFilterExportStateBase
+            <CONFIG extends TaxonNodeFilterExportConfiguratorBase<STATE,CONFIG>, STATE extends TaxonNodeFilterExportStateBase<CONFIG, STATE>>
         extends ExportStateBase<CONFIG, IExportTransformer, File> {
 
-    protected TaxonTreeExportStateBase(CONFIG config) {
+    protected TaxonNodeFilterExportStateBase(CONFIG config) {
         super(config);
-//        result = ExportResult.NewInstance(config.getResultType());
     }
 }

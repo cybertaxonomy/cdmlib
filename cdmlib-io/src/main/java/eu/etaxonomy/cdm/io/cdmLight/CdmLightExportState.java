@@ -16,7 +16,7 @@ import java.util.UUID;
 
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportResult.ExportResultState;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportStateBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
 import eu.etaxonomy.cdm.model.agent.TeamOrPersonBase;
 import eu.etaxonomy.cdm.model.name.HomotypicalGroup;
 import eu.etaxonomy.cdm.model.occurrence.SpecimenOrObservationBase;
@@ -32,7 +32,7 @@ import eu.etaxonomy.cdm.persistence.dto.TaxonNodeDto;
  * @since 15.03.2017
  */
 public class CdmLightExportState
-        extends TaxonTreeExportStateBase<CdmLightExportConfigurator,CdmLightExportState>{
+        extends TaxonNodeFilterExportStateBase<CdmLightExportConfigurator,CdmLightExportState>{
 
     private ExportResult result;
 

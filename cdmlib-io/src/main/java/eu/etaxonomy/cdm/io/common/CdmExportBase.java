@@ -19,8 +19,6 @@ import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.common.Extension;
 import eu.etaxonomy.cdm.model.common.IdentifiableEntity;
-import eu.etaxonomy.cdm.model.taxon.Synonym;
-import eu.etaxonomy.cdm.model.taxon.Taxon;
 
 /**
  * @author a.mueller
@@ -70,26 +68,6 @@ public abstract class CdmExportBase<CONFIG extends ExportConfiguratorBase<STATE,
         logger.warn("Not yet implemented for export base class");
         return null;
     }
-
-    /**
-     * <code>true</code> if neither synonym has state publish nor
-     * taxon node filter includes unpublished taxa.
-     */
-    protected boolean isUnpublished(CONFIG config, Synonym synonym) {
-        return ! (synonym.isPublish()
-                || config.getTaxonNodeFilter().isIncludeUnpublished());
-    }
-
-
-    /**
-     * <code>true</code> if neither pro parte synonym or misapplied name has state publish nor
-     * taxon node filter includes unpublished taxa.
-     */
-    protected boolean isUnpublished(CONFIG config, Taxon relatedSynonymOrMisappliedName) {
-        return ! (relatedSynonymOrMisappliedName.isPublish()
-                || config.getTaxonNodeFilter().isIncludeUnpublished());
-    }
-
 
     protected static String getExtension(IdentifiableEntity identifiableEntity, UUID uuidExtensionType){
         String result = null;

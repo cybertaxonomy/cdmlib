@@ -8,14 +8,14 @@
 */
 package eu.etaxonomy.cdm.io.wfo.out;
 
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportStateBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
 
 /**
  * @author muellera
  * @since 20.03.2024
  */
 public abstract class WfoExportStateBase<C extends WfoExportConfiguratorBase<S,C>, S extends WfoExportStateBase<C,S>>
-        extends TaxonTreeExportStateBase<C,S>{
+        extends TaxonNodeFilterExportStateBase<C,S>{
 
     protected WfoExportStateBase(C config) {
         super(config);

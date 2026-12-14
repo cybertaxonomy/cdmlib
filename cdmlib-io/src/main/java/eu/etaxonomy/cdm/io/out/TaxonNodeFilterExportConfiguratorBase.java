@@ -10,6 +10,7 @@ package eu.etaxonomy.cdm.io.out;
 
 import java.io.File;
 
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportConfiguratorBase;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 
@@ -17,16 +18,29 @@ import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
  * @author a.mueller
  * @date 20.07.2023
  */
-public abstract class TaxonTreeExportConfiguratorBase<STATE extends TaxonTreeExportStateBase<CONFIG,STATE>, CONFIG extends TaxonTreeExportConfiguratorBase<STATE, CONFIG>>
+public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonNodeFilterExportStateBase<CONFIG,STATE>, CONFIG extends TaxonNodeFilterExportConfiguratorBase<STATE, CONFIG>>
         extends ExportConfiguratorBase<STATE, IExportTransformer, File> {
 
     private static final long serialVersionUID = 1663876643435871032L;
 
 
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
+
     private boolean doSynonyms = true;
 
-    protected TaxonTreeExportConfiguratorBase(IExportTransformer transformer) {
+    // ************************ CONSTRUCTOR ******************************/
+
+    protected TaxonNodeFilterExportConfiguratorBase(IExportTransformer transformer) {
         super(transformer);
+    }
+
+    // ******************* GETTER / SETTER ***********************************/
+
+    public TaxonNodeFilter getTaxonNodeFilter() {
+        return taxonNodeFilter;
+    }
+    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
+        this.taxonNodeFilter = taxonNodeFilter;
     }
 
     public boolean isDoSynonyms() {

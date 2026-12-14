@@ -17,7 +17,7 @@ import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
 import eu.etaxonomy.cdm.io.out.IFactExportConfigurator;
-import eu.etaxonomy.cdm.io.out.TaxonTreeExportConfiguratorBase;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportConfiguratorBase;
 import eu.etaxonomy.cdm.model.common.RelationshipBase.Direction;
 import eu.etaxonomy.cdm.model.name.NameRelationshipType;
 
@@ -30,7 +30,7 @@ import eu.etaxonomy.cdm.model.name.NameRelationshipType;
  * downstream mappers and builders.
  */
 public class PrintPubExportConfigurator
-        extends TaxonTreeExportConfiguratorBase<PrintPubExportState, PrintPubExportConfigurator>
+        extends TaxonNodeFilterExportConfiguratorBase<PrintPubExportState, PrintPubExportConfigurator>
         implements IFactExportConfigurator {
 
     private static final long serialVersionUID = -5958099339227666207L;

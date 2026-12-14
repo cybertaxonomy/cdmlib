@@ -8,7 +8,6 @@
 */
 package eu.etaxonomy.cdm.io.print;
 
-import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +20,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
-import eu.etaxonomy.cdm.io.common.CdmExportBase;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
-import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
+import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.io.print.compare.PrintPubFeatureOrderIndexService;
 import eu.etaxonomy.cdm.io.print.docbuilder.PrintPubDocumentBuilder;
 import eu.etaxonomy.cdm.io.print.docbuilder.PrintPubDocumentRequest;
@@ -43,7 +41,7 @@ import eu.etaxonomy.cdm.model.taxon.TaxonNode;
  */
 @Component
 public class PrintPubClassificationExport
-        extends CdmExportBase<PrintPubExportConfigurator, PrintPubExportState, IExportTransformer, File> {
+        extends TaxonNodeFilterExportBase<PrintPubExportConfigurator, PrintPubExportState> {
 
     private static final long serialVersionUID = -623958635483883990L;
     private static final Logger logger = LogManager.getLogger();
