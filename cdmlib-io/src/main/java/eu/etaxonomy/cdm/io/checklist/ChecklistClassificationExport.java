@@ -177,6 +177,11 @@ public class ChecklistClassificationExport
 
     private static List<String> propertyPaths(ChecklistExportConfigurator config) {
         List<String> paths = new ArrayList<>(Arrays.asList("taxon", "taxon.name"));
+        if (config.isDoSynonyms()) {
+            paths.addAll(Arrays.asList(
+                    "taxon.synonyms",
+                    "taxon.synonyms.name"));
+        }
         if (config.needsDistributionData()) {
             paths.addAll(Arrays.asList(
                     "taxon.descriptions",
