@@ -85,7 +85,7 @@ public class ChecklistRowFactory {
             if (isUnpublished(config, synonym)) {
                 continue;
             }
-            rows.add(createBaseRow(synonym, ChecklistRecordType.SYNONYM, accepted.getUuid(), config));
+            rows.add(createBaseRow(synonym, ChecklistRecordType.SYNONYM, accepted, config));
         }
         return rows;
     }
@@ -200,7 +200,7 @@ public class ChecklistRowFactory {
             if (fromTaxon == null || isUnpublished(config, fromTaxon)) {
                 continue;
             }
-            rows.add(createBaseRow(fromTaxon, recordType, accepted.getUuid(), config));
+            rows.add(createBaseRow(fromTaxon, recordType, accepted, config));
         }
         return rows;
     }
@@ -214,11 +214,16 @@ public class ChecklistRowFactory {
     }
 
     private ChecklistRow createBaseRow(TaxonBase taxonBase, ChecklistRecordType recordType,
-            UUID acceptedTaxonUuid, ChecklistExportConfigurator config) {
+            Taxon acceptedTaxon, ChecklistExportConfigurator config) {
         ChecklistRow row = new ChecklistRow();
         row.setTaxonUuid(taxonBase.getUuid());
         row.setRecordType(recordType);
-        row.setAcceptedTaxonUuid(acceptedTaxonUuid);
+        if (acceptedTaxon != null) {
+            row.setAcceptedTaxonUuid(acceptedTaxon.getUuid());
+            if (config.isIncludeAcceptedTaxonName()) {
+                row.setAcceptedTaxonName(fullNameOf(acceptedTaxon));
+            }
+        }
 
         TaxonName name = taxonBase.getName();
         if (name != null) {

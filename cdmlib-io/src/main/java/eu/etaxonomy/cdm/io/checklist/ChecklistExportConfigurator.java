@@ -45,6 +45,11 @@ public class ChecklistExportConfigurator
     private String filteredAreaLabel;
     private boolean includeMisappliedNames = false;
     private boolean includeProParteSynonyms = false;
+    /**
+     * When synonyms or related names are exported ({@link #needsRecordTypeColumn()}),
+     * optionally add the accepted taxon's name next to {@code AcceptedTaxonUUID}.
+     */
+    private boolean includeAcceptedTaxonName = false;
     private boolean includeRevisionStatus = false;
     private boolean includeTaxonStatus = true;
     private boolean includePlacementStatus = false;
@@ -311,6 +316,14 @@ public class ChecklistExportConfigurator
     public void setIncludeProParteSynonyms(boolean includeProParteSynonyms) {
         this.includeProParteSynonyms = includeProParteSynonyms;
         refreshResultType();
+    }
+
+    public boolean isIncludeAcceptedTaxonName() {
+        return includeAcceptedTaxonName && needsRecordTypeColumn();
+    }
+
+    public void setIncludeAcceptedTaxonName(boolean includeAcceptedTaxonName) {
+        this.includeAcceptedTaxonName = includeAcceptedTaxonName;
     }
 
     public boolean isIncludeRevisionStatus() {

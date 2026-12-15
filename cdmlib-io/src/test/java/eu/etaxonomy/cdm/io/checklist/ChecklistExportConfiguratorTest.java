@@ -103,6 +103,11 @@ public class ChecklistExportConfiguratorTest {
 
         assertTrue(ChecklistColumn.activeColumns(config).size() > 10);
         assertTrue(config.needsRecordTypeColumn());
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.ACCEPTED_TAXON_UUID));
+        assertFalse(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.ACCEPTED_TAXON_NAME));
+
+        config.setIncludeAcceptedTaxonName(true);
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.ACCEPTED_TAXON_NAME));
     }
 
     @Test

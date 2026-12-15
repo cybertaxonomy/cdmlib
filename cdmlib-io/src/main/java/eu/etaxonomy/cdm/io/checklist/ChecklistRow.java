@@ -33,6 +33,7 @@ public class ChecklistRow {
     private String filteredAreaStatus;
     private ChecklistRecordType recordType;
     private UUID acceptedTaxonUuid;
+    private String acceptedTaxonName;
     private String taxonStatus;
     private String placementStatus;
     private String placementStatusComment;
@@ -161,6 +162,14 @@ public class ChecklistRow {
 
     public void setAcceptedTaxonUuid(UUID acceptedTaxonUuid) {
         this.acceptedTaxonUuid = acceptedTaxonUuid;
+    }
+
+    public String getAcceptedTaxonName() {
+        return acceptedTaxonName;
+    }
+
+    public void setAcceptedTaxonName(String acceptedTaxonName) {
+        this.acceptedTaxonName = acceptedTaxonName;
     }
 
     public String getTaxonStatus() {

@@ -32,6 +32,7 @@ public enum ChecklistColumn {
     TREE_INDEX("TreeIndex", ChecklistRow::getTreeIndex),
     RECORD_TYPE("RecordType", row -> row.getRecordType() == null ? null : row.getRecordType().getLabel()),
     ACCEPTED_TAXON_UUID("AcceptedTaxonUUID", row -> uuid(row.getAcceptedTaxonUuid())),
+    ACCEPTED_TAXON_NAME("AcceptedTaxonName", ChecklistRow::getAcceptedTaxonName),
     TAXON_STATUS("TaxonStatus", ChecklistRow::getTaxonStatus),
     PLACEMENT_STATUS("PlacementStatus", ChecklistRow::getPlacementStatus),
     PLACEMENT_STATUS_COMMENT("PlacementStatusComment", ChecklistRow::getPlacementStatusComment),
@@ -110,6 +111,9 @@ public enum ChecklistColumn {
         if (config.needsRecordTypeColumn()) {
             columns.add(RECORD_TYPE);
             columns.add(ACCEPTED_TAXON_UUID);
+            if (config.isIncludeAcceptedTaxonName()) {
+                columns.add(ACCEPTED_TAXON_NAME);
+            }
         }
         if (config.isIncludeTaxonStatus()) {
             columns.add(TAXON_STATUS);

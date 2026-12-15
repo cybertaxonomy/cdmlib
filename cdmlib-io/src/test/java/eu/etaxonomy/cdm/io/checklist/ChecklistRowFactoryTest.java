@@ -97,16 +97,19 @@ public class ChecklistRowFactoryTest extends TermTestBase {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setDoSynonyms(true);
         config.setIncludeMisappliedNames(true);
+        config.setIncludeAcceptedTaxonName(true);
 
         List<ChecklistRow> synonyms = factory.createSynonymRows(accepted, config);
         assertEquals(1, synonyms.size());
         assertEquals(ChecklistRecordType.SYNONYM, synonyms.get(0).getRecordType());
         assertEquals(accepted.getUuid(), synonyms.get(0).getAcceptedTaxonUuid());
+        assertEquals(accepted.getName().getTitleCache(), synonyms.get(0).getAcceptedTaxonName());
 
         List<ChecklistRow> related = factory.createRelatedNameRows(accepted, config);
         assertEquals(1, related.size());
         assertEquals(ChecklistRecordType.MISAPPLIED_NAME, related.get(0).getRecordType());
         assertEquals(accepted.getUuid(), related.get(0).getAcceptedTaxonUuid());
+        assertEquals(accepted.getName().getTitleCache(), related.get(0).getAcceptedTaxonName());
     }
 
     private static String bool(Boolean value) {
