@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.io.common.ExportResult.ExportResultState;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.model.name.Rank;
@@ -95,40 +96,114 @@ public class ChecklistClassificationExport
         int taxonTicks = Math.max(countMatchingTaxa(state), 1);
         int filterTicks = filterTicksFor(taxonTicks);
         monitor.beginTask("Checklist Export", filterTicks + taxonTicks + TICKS_WRITE);
-        resolveDistributionTermFilters(config);
 
+        TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner = null;
         try {
-            TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner =
-                    TaxonNodeOutStreamPartitioner.NewInstance(
-                            this, state, config.getTaxonNodeFilter(),
-                            100, monitor, taxonTicks, propertyPaths(config));
+            resolveDistributionTermFilters(config);
+
+            partitioner = TaxonNodeOutStreamPartitioner.NewInstance(
+                    this, state, config.getTaxonNodeFilter(),
+                    100, monitor, taxonTicks, propertyPaths(config));
 
             monitor.subTask("Evaluating taxon node filter");
             partitioner.initialize();
             monitor.worked(filterTicks);
 
-            TaxonNode node = partitioner.next();
+            TaxonNode node = nextNode(partitioner, state, monitor, 0);
             int nodesProcessed = 0;
             String lastProgressSubTask = null;
             while (node != null) {
                 if (monitor.isCanceled()) {
+                    state.getResult().setState(ExportResultState.CANCELED);
                     logger.info("Checklist export cancelled after {} nodes", nodesProcessed);
-                    return;
+                    break;
                 }
                 nodesProcessed++;
-                lastProgressSubTask = updateProgressSubTask(monitor, state, node, lastProgressSubTask);
-                handleNode(node, state, config);
-                node = partitioner.next();
+                try {
+                    lastProgressSubTask = updateProgressSubTask(monitor, state, node, lastProgressSubTask);
+                    handleNode(node, state, config);
+                } catch (Exception e) {
+                    reportNodeError(state, monitor, node, e);
+                }
+                node = nextNode(partitioner, state, monitor, nodesProcessed);
             }
-            logger.info("Processed {} taxon nodes for checklist export", nodesProcessed);
+            if (state.getResult().getState() != ExportResultState.CANCELED) {
+                logger.info("Processed {} taxon nodes for checklist export", nodesProcessed);
+            }
         } catch (Exception e) {
-            state.getResult().addException(e, "Unhandled error during checklist export: " + e.getMessage());
-            monitor.warning("Export failed: " + e.getMessage(), e);
-            logger.error("Checklist export failed", e);
+            reportFatal(state, monitor, e, "Unhandled error during checklist export: " + e.getMessage());
         } finally {
-            state.getProcessor().createFinalResult(monitor, TICKS_WRITE);
+            closePartitionerQuietly(partitioner, state, monitor);
+            try {
+                state.getProcessor().createFinalResult(monitor, TICKS_WRITE);
+            } catch (Exception e) {
+                reportFatal(state, monitor, e, "Failed after streaming while creating export result: " + e.getMessage());
+            }
             monitor.done();
         }
+    }
+
+    /**
+     * Loads the next node from the stream. Partition/stream failures are fatal for further
+     * streaming but still leave a partial result via {@code finally}.
+     *
+     * @return next node, or {@code null} at end of stream or after a fatal stream error
+     */
+    private static TaxonNode nextNode(TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner,
+            ChecklistExportState state, IProgressMonitor monitor, int nodesProcessed) {
+        try {
+            return partitioner.next();
+        } catch (Exception e) {
+            String msg = nodesProcessed <= 0
+                    ? "Failed to read taxon stream: " + e.getMessage()
+                    : "Failed to load next partition after " + nodesProcessed + " nodes: " + e.getMessage();
+            reportFatal(state, monitor, e, msg);
+            return null;
+        }
+    }
+
+    private static void reportNodeError(ChecklistExportState state, IProgressMonitor monitor,
+            TaxonNode node, Exception e) {
+        String label = nodeLabel(node);
+        String msg = "Error exporting taxon node " + label + ": " + e.getMessage();
+        state.getResult().addException(e, msg);
+        if (monitor != null) {
+            monitor.warning(msg, e);
+        }
+        logger.error(msg, e);
+    }
+
+    private static void reportFatal(ChecklistExportState state, IProgressMonitor monitor,
+            Exception e, String msg) {
+        state.getResult().addException(e, msg);
+        if (monitor != null) {
+            monitor.warning(msg, e);
+        }
+        logger.error(msg, e);
+    }
+
+    private static void closePartitionerQuietly(
+            TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner,
+            ChecklistExportState state, IProgressMonitor monitor) {
+        if (partitioner == null) {
+            return;
+        }
+        try {
+            partitioner.close();
+        } catch (Exception e) {
+            reportFatal(state, monitor, e, "Error closing taxon stream: " + e.getMessage());
+        }
+    }
+
+    private static String nodeLabel(TaxonNode node) {
+        if (node == null) {
+            return "(null)";
+        }
+        TaxonName name = ChecklistExportState.nameOf(node);
+        if (name != null && name.getTitleCache() != null && !name.getTitleCache().isBlank()) {
+            return "'" + name.getTitleCache() + "' (uuid=" + node.getUuid() + ")";
+        }
+        return String.valueOf(node.getUuid());
     }
 
     private void handleNode(TaxonNode node, ChecklistExportState state, ChecklistExportConfigurator config) {
