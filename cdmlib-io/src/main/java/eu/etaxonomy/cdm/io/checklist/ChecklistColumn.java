@@ -24,6 +24,7 @@ public enum ChecklistColumn {
     FULL_NAME("Fullname", ChecklistRow::getFullName),
     NAME_CACHE("NameCache", ChecklistRow::getNameCache),
     AUTHORSHIP("Authorship", ChecklistRow::getAuthorship),
+    NAME_UUID("NameUUID", row -> uuid(row.getNameUuid())),
     FAMILY("Family", ChecklistRow::getFamily),
     RANK("Rank", ChecklistRow::getRank),
     TREE_INDEX("TreeIndex", ChecklistRow::getTreeIndex),
@@ -73,20 +74,29 @@ public enum ChecklistColumn {
         }
 
         List<ChecklistColumn> columns = new ArrayList<>();
-        columns.add(TAXON_UUID);
-        columns.add(FULL_NAME);
-        if (config.isIncludeNameCacheAndAuthorship()) {
+        if (config.isIncludeFamily()) {
+            columns.add(FAMILY);
+        }
+        if (config.isIncludeTaxonUuid()) {
+            columns.add(TAXON_UUID);
+        }
+        if (config.isIncludeFullName()) {
+            columns.add(FULL_NAME);
+        }
+        if (config.isIncludeNameCache()) {
             columns.add(NAME_CACHE);
+        }
+        if (config.isIncludeAuthorship()) {
             columns.add(AUTHORSHIP);
+        }
+        if (config.isIncludeNameUuid()) {
+            columns.add(NAME_UUID);
         }
         if (config.isIncludeRank()) {
             columns.add(RANK);
         }
         if (config.isIncludeTreeIndex()) {
             columns.add(TREE_INDEX);
-        }
-        if (config.isIncludeFamily()) {
-            columns.add(FAMILY);
         }
         if (config.needsRecordTypeColumn()) {
             columns.add(RECORD_TYPE);

@@ -19,6 +19,7 @@ import java.util.UUID;
 public class ChecklistRow {
 
     private UUID taxonUuid;
+    private UUID nameUuid;
     private String fullName;
     private String nameCache;
     private String authorship;
@@ -45,6 +46,14 @@ public class ChecklistRow {
 
     public void setTaxonUuid(UUID taxonUuid) {
         this.taxonUuid = taxonUuid;
+    }
+
+    public UUID getNameUuid() {
+        return nameUuid;
+    }
+
+    public void setNameUuid(UUID nameUuid) {
+        this.nameUuid = nameUuid;
     }
 
     public String getFullName() {

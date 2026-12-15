@@ -28,7 +28,12 @@ public class ChecklistExportConfiguratorTest {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
 
         assertFalse(config.isDoSynonyms());
-        assertFalse(config.isIncludeNameCacheAndAuthorship());
+        assertTrue(config.isIncludeTaxonUuid());
+        assertTrue(config.isIncludeFullName());
+        assertFalse(config.isIncludeNameCache());
+        assertFalse(config.isIncludeAuthorship());
+        assertFalse(config.isIncludeNameUuid());
+        assertTrue(config.hasNameIdentityColumn());
         assertFalse(config.isIncludeMisappliedNames());
         assertFalse(config.isIncludeProParteSynonyms());
         assertFalse(config.isIncludeRevisionStatus());
@@ -37,7 +42,7 @@ public class ChecklistExportConfiguratorTest {
         assertFalse(config.isIncludeNomenclaturalReference());
         assertFalse(config.isIncludeNomenclaturalStatus());
         assertFalse(config.isIncludeHybridInfo());
-        assertFalse(config.isIncludeFamily());
+        assertTrue(config.isIncludeFamily());
         assertTrue(config.isIncludeRank());
         assertFalse(config.isIncludeTreeIndex());
         assertFalse(config.isIncludeDistributions());
@@ -79,9 +84,13 @@ public class ChecklistExportConfiguratorTest {
     @Test
     public void testActiveColumnsMinimumAndOptional() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        assertEquals(4, ChecklistColumn.activeColumns(config).size()); // UUID, Fullname, Rank, TaxonStatus
+        // Family, TaxonUUID, Fullname, Rank, TaxonStatus
+        assertEquals(5, ChecklistColumn.activeColumns(config).size());
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.FAMILY));
 
-        config.setIncludeNameCacheAndAuthorship(true);
+        config.setIncludeNameCache(true);
+        config.setIncludeAuthorship(true);
+        config.setIncludeNameUuid(true);
         config.setDoSynonyms(true);
         config.setIncludeHybridInfo(true);
         config.setIncludePlacementStatus(true);
@@ -91,5 +100,18 @@ public class ChecklistExportConfiguratorTest {
 
         assertTrue(ChecklistColumn.activeColumns(config).size() > 10);
         assertTrue(config.needsRecordTypeColumn());
+    }
+
+    @Test
+    public void testHasNameIdentityColumn() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeTaxonUuid(false);
+        config.setIncludeFullName(false);
+        config.setIncludeNameCache(false);
+        config.setIncludeNameUuid(false);
+        assertFalse(config.hasNameIdentityColumn());
+
+        config.setIncludeNameCache(true);
+        assertTrue(config.hasNameIdentityColumn());
     }
 }

@@ -54,7 +54,8 @@ public class ChecklistRowFactoryTest extends TermTestBase {
         node.putPlacementNote(Language.DEFAULT(), "placement note");
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        config.setIncludeNameCacheAndAuthorship(true);
+        config.setIncludeNameCache(true);
+        config.setIncludeAuthorship(true);
         config.setIncludePlacementStatus(true);
         config.setIncludeHybridInfo(true);
         config.setIncludeNomenclaturalStatus(true);

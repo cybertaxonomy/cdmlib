@@ -30,7 +30,11 @@ public class ChecklistExportConfigurator
     private ChecklistSynonymLayout synonymLayout = ChecklistSynonymLayout.BELOW_TAXON;
     private ChecklistRelatedNameTableMode relatedNameTableMode = ChecklistRelatedNameTableMode.WITH_SYNONYMS;
 
-    private boolean includeNameCacheAndAuthorship = false;
+    private boolean includeTaxonUuid = true;
+    private boolean includeFullName = true;
+    private boolean includeNameCache = false;
+    private boolean includeAuthorship = false;
+    private boolean includeNameUuid = false;
     private boolean includeMisappliedNames = false;
     private boolean includeProParteSynonyms = false;
     private boolean includeRevisionStatus = false;
@@ -39,7 +43,7 @@ public class ChecklistExportConfigurator
     private boolean includeNomenclaturalReference = false;
     private boolean includeNomenclaturalStatus = false;
     private boolean includeHybridInfo = false;
-    private boolean includeFamily = false;
+    private boolean includeFamily = true;
     private boolean includeRank = true;
     private boolean includeTreeIndex = false;
     private boolean includeDistributions = false;
@@ -180,12 +184,51 @@ public class ChecklistExportConfigurator
         refreshResultType();
     }
 
-    public boolean isIncludeNameCacheAndAuthorship() {
-        return includeNameCacheAndAuthorship;
+    public boolean isIncludeTaxonUuid() {
+        return includeTaxonUuid;
     }
 
-    public void setIncludeNameCacheAndAuthorship(boolean includeNameCacheAndAuthorship) {
-        this.includeNameCacheAndAuthorship = includeNameCacheAndAuthorship;
+    public void setIncludeTaxonUuid(boolean includeTaxonUuid) {
+        this.includeTaxonUuid = includeTaxonUuid;
+    }
+
+    public boolean isIncludeFullName() {
+        return includeFullName;
+    }
+
+    public void setIncludeFullName(boolean includeFullName) {
+        this.includeFullName = includeFullName;
+    }
+
+    public boolean isIncludeNameCache() {
+        return includeNameCache;
+    }
+
+    public void setIncludeNameCache(boolean includeNameCache) {
+        this.includeNameCache = includeNameCache;
+    }
+
+    public boolean isIncludeAuthorship() {
+        return includeAuthorship;
+    }
+
+    public void setIncludeAuthorship(boolean includeAuthorship) {
+        this.includeAuthorship = includeAuthorship;
+    }
+
+    public boolean isIncludeNameUuid() {
+        return includeNameUuid;
+    }
+
+    public void setIncludeNameUuid(boolean includeNameUuid) {
+        this.includeNameUuid = includeNameUuid;
+    }
+
+    /**
+     * {@code true} if at least one of TaxonUUID, Fullname, NameCache or NameUUID is selected.
+     */
+    public boolean hasNameIdentityColumn() {
+        return includeTaxonUuid || includeFullName || includeNameCache || includeNameUuid;
     }
 
     public boolean isIncludeMisappliedNames() {

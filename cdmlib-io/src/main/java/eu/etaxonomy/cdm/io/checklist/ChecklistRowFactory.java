@@ -198,12 +198,17 @@ public class ChecklistRowFactory {
         TaxonName name = taxonBase.getName();
         if (name != null) {
             row.setFullName(name.getTitleCache());
+            if (config.isIncludeNameUuid()) {
+                row.setNameUuid(name.getUuid());
+            }
             if (config.isIncludeRank()) {
                 Rank rank = name.getRank();
                 row.setRank(rank == null ? "" : rank.getLabel());
             }
-            if (config.isIncludeNameCacheAndAuthorship()) {
+            if (config.isIncludeNameCache()) {
                 row.setNameCache(name.getNameCache());
+            }
+            if (config.isIncludeAuthorship()) {
                 row.setAuthorship(name.getAuthorshipCache());
             }
             if (config.isIncludeNomenclaturalReference()) {

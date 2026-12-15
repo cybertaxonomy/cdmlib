@@ -63,11 +63,11 @@ public class ChecklistFamilyResolveTest extends TermTestBase {
     @Test
     public void testFamilyColumnActive() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        assertEquals(4, ChecklistColumn.activeColumns(config).size());
-
-        config.setIncludeFamily(true);
         assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.FAMILY));
-        assertEquals(5, ChecklistColumn.activeColumns(config).size());
+        int withFamily = ChecklistColumn.activeColumns(config).size();
+
+        config.setIncludeFamily(false);
+        assertEquals(withFamily - 1, ChecklistColumn.activeColumns(config).size());
     }
 
     private static TaxonNode addTaxon(Classification classification, TaxonNode parent, Rank rank,
