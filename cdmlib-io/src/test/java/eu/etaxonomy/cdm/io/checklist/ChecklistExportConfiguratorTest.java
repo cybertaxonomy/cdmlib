@@ -32,7 +32,9 @@ public class ChecklistExportConfiguratorTest {
         assertTrue(config.isIncludeFullName());
         assertFalse(config.isIncludeNameCache());
         assertFalse(config.isIncludeAuthorship());
+        assertFalse(config.isIncludeNameWithReference());
         assertFalse(config.isIncludeNameUuid());
+        assertFalse(config.isIncludeTaxonSecReference());
         assertTrue(config.hasNameIdentityColumn());
         assertFalse(config.isIncludeMisappliedNames());
         assertFalse(config.isIncludeProParteSynonyms());

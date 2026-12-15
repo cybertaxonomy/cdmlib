@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import eu.etaxonomy.cdm.format.reference.NomenclaturalSourceFormatter;
+import eu.etaxonomy.cdm.format.reference.OriginalSourceFormatter;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.model.common.Language;
 import eu.etaxonomy.cdm.model.common.RevisionStatusInfo;
@@ -211,6 +212,9 @@ public class ChecklistRowFactory {
             if (config.isIncludeAuthorship()) {
                 row.setAuthorship(name.getAuthorshipCache());
             }
+            if (config.isIncludeNameWithReference()) {
+                row.setNameWithReference(name.getFullTitleCache());
+            }
             if (config.isIncludeNomenclaturalReference()) {
                 String formatted = NomenclaturalSourceFormatter.INSTANCE()
                         .format(name.getNomenclaturalSource());
@@ -228,6 +232,10 @@ public class ChecklistRowFactory {
             row.setFullName(taxonBase.getTitleCache());
         }
 
+        if (config.isIncludeTaxonSecReference()) {
+            String sec = OriginalSourceFormatter.INSTANCE.format(taxonBase.getSecSource());
+            row.setTaxonSecReference(sec == null ? "" : sec);
+        }
         if (config.isIncludeTaxonStatus()) {
             TaxonStatus status = taxonBase.getTaxonStatus();
             row.setTaxonStatus(status == null ? "" : status.getLabel());

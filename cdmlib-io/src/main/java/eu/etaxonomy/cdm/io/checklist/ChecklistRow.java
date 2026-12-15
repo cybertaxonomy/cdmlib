@@ -23,6 +23,8 @@ public class ChecklistRow {
     private String fullName;
     private String nameCache;
     private String authorship;
+    private String nameWithReference;
+    private String taxonSecReference;
     private String family;
     private String rank;
     private String treeIndex;
@@ -78,6 +80,22 @@ public class ChecklistRow {
 
     public void setAuthorship(String authorship) {
         this.authorship = authorship;
+    }
+
+    public String getNameWithReference() {
+        return nameWithReference;
+    }
+
+    public void setNameWithReference(String nameWithReference) {
+        this.nameWithReference = nameWithReference;
+    }
+
+    public String getTaxonSecReference() {
+        return taxonSecReference;
+    }
+
+    public void setTaxonSecReference(String taxonSecReference) {
+        this.taxonSecReference = taxonSecReference;
     }
 
     public String getFamily() {

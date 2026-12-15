@@ -34,7 +34,9 @@ public class ChecklistExportConfigurator
     private boolean includeFullName = true;
     private boolean includeNameCache = false;
     private boolean includeAuthorship = false;
+    private boolean includeNameWithReference = false;
     private boolean includeNameUuid = false;
+    private boolean includeTaxonSecReference = false;
     private boolean includeMisappliedNames = false;
     private boolean includeProParteSynonyms = false;
     private boolean includeRevisionStatus = false;
@@ -216,12 +218,28 @@ public class ChecklistExportConfigurator
         this.includeAuthorship = includeAuthorship;
     }
 
+    public boolean isIncludeNameWithReference() {
+        return includeNameWithReference;
+    }
+
+    public void setIncludeNameWithReference(boolean includeNameWithReference) {
+        this.includeNameWithReference = includeNameWithReference;
+    }
+
     public boolean isIncludeNameUuid() {
         return includeNameUuid;
     }
 
     public void setIncludeNameUuid(boolean includeNameUuid) {
         this.includeNameUuid = includeNameUuid;
+    }
+
+    public boolean isIncludeTaxonSecReference() {
+        return includeTaxonSecReference;
+    }
+
+    public void setIncludeTaxonSecReference(boolean includeTaxonSecReference) {
+        this.includeTaxonSecReference = includeTaxonSecReference;
     }
 
     /**
