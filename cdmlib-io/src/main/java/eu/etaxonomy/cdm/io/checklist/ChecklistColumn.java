@@ -110,9 +110,13 @@ public enum ChecklistColumn {
         }
         if (config.needsRecordTypeColumn()) {
             columns.add(RECORD_TYPE);
-            columns.add(ACCEPTED_TAXON_UUID);
-            if (config.isIncludeAcceptedTaxonName()) {
-                columns.add(ACCEPTED_TAXON_NAME);
+            // Separate taxa table holds only accepted taxa — link columns belong on
+            // synonym / related-name tables (or the combined checklist table).
+            if (table != ChecklistTable.TAXA) {
+                columns.add(ACCEPTED_TAXON_UUID);
+                if (config.isIncludeAcceptedTaxonName()) {
+                    columns.add(ACCEPTED_TAXON_NAME);
+                }
             }
         }
         if (config.isIncludeTaxonStatus()) {

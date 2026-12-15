@@ -111,6 +111,29 @@ public class ChecklistExportConfiguratorTest {
     }
 
     @Test
+    public void testAcceptedTaxonLinkColumnsOmittedFromSeparateTaxaTable() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setDoSynonyms(true);
+        config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
+        config.setIncludeAcceptedTaxonName(true);
+
+        assertFalse(ChecklistColumn.activeColumns(config, ChecklistTable.TAXA)
+                .contains(ChecklistColumn.ACCEPTED_TAXON_UUID));
+        assertFalse(ChecklistColumn.activeColumns(config, ChecklistTable.TAXA)
+                .contains(ChecklistColumn.ACCEPTED_TAXON_NAME));
+        assertTrue(ChecklistColumn.activeColumns(config, ChecklistTable.TAXA)
+                .contains(ChecklistColumn.RECORD_TYPE));
+
+        assertTrue(ChecklistColumn.activeColumns(config, ChecklistTable.SYNONYMS)
+                .contains(ChecklistColumn.ACCEPTED_TAXON_UUID));
+        assertTrue(ChecklistColumn.activeColumns(config, ChecklistTable.SYNONYMS)
+                .contains(ChecklistColumn.ACCEPTED_TAXON_NAME));
+
+        assertTrue(ChecklistColumn.activeColumns(config, ChecklistTable.CHECKLIST)
+                .contains(ChecklistColumn.ACCEPTED_TAXON_UUID));
+    }
+
+    @Test
     public void testHasNameIdentityColumn() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setIncludeTaxonUuid(false);
