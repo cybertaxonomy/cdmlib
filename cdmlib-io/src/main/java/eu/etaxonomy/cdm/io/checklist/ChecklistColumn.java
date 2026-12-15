@@ -77,14 +77,14 @@ public enum ChecklistColumn {
         }
 
         List<ChecklistColumn> columns = new ArrayList<>();
-        if (config.isIncludeFamily()) {
-            columns.add(FAMILY);
-        }
         if (config.isIncludeTaxonUuid()) {
             columns.add(TAXON_UUID);
         }
         if (config.isIncludeFullName()) {
             columns.add(FULL_NAME);
+        }
+        if (config.isIncludeFamily()) {
+            columns.add(FAMILY);
         }
         if (config.isIncludeNameCache()) {
             columns.add(NAME_CACHE);
