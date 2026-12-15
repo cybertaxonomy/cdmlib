@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.model.name.Rank;
@@ -49,9 +50,8 @@ public class ChecklistClassificationExport
     private static final long serialVersionUID = 5128834017745209184L;
     private static final Logger logger = LogManager.getLogger();
 
-    private static final int TICKS_DATA = 90;
-    private static final int TICKS_WRITE = 10;
-    private static final int TICKS_TOTAL = TICKS_DATA + TICKS_WRITE;
+    /** Work units reserved for writing the final export payload after streaming taxa. */
+    private static final int TICKS_WRITE = 1;
 
     @Autowired
     private ChecklistRowFactory rowFactory;
@@ -63,19 +63,29 @@ public class ChecklistClassificationExport
         this.ioName = this.getClass().getSimpleName();
     }
 
+    /**
+     * Progress is driven by the number of taxon nodes matching the configured filter.
+     */
+    @Override
+    public long countSteps(ChecklistExportState state) {
+        TaxonNodeFilter filter = state.getConfig().getTaxonNodeFilter();
+        return getTaxonNodeService().count(filter);
+    }
+
     @Override
     @Transactional(readOnly = true)
     protected void doInvoke(ChecklistExportState state) {
         IProgressMonitor monitor = state.getCurrentIoProgressMonitor();
-        monitor.beginTask("Checklist Export", TICKS_TOTAL);
         ChecklistExportConfigurator config = state.getConfig();
+        int taxonTicks = (int) Math.max(countSteps(state), 1);
+        monitor.beginTask("Checklist Export", taxonTicks + TICKS_WRITE);
         resolveDistributionTermFilters(config);
 
         try {
             TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner =
                     TaxonNodeOutStreamPartitioner.NewInstance(
                             this, state, config.getTaxonNodeFilter(),
-                            100, monitor, TICKS_DATA, propertyPaths(config));
+                            100, monitor, taxonTicks, propertyPaths(config));
 
             TaxonNode node = partitioner.next();
             int nodesProcessed = 0;

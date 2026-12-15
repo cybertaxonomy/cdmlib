@@ -8,6 +8,7 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,6 +20,8 @@ import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import eu.etaxonomy.cdm.common.monitor.DefaultProgressMonitor;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.out.TaxonTreeExportTestBase;
@@ -83,9 +86,50 @@ public class ChecklistClassificationExportTest
         assertTrue(result.getExportType().equals(ExportType.CHECKLIST));
     }
 
+    @Test
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
+    public void testProgressMonitorOrientedOnTaxonCount() {
+        ChecklistExportConfigurator config = newConfigurator();
+        config.setOutputFormat(ChecklistOutputFormat.CSV);
+        config.setTaxonNodeFilter(TaxonNodeFilter.NewClassificationInstance(classificationUuid));
+
+        long expectedTaxa = taxonNodeService.count(config.getTaxonNodeFilter());
+        assertTrue(expectedTaxa > 0, "Test data should contain taxon nodes to export");
+
+        RecordingProgressMonitor monitor = new RecordingProgressMonitor();
+        config.setProgressMonitor(monitor);
+
+        ExportResult result = defaultExport.invoke(config);
+        testExceptionsErrorsWarnings(result);
+        assertNotNull(checkAndGetData(result));
+
+        assertEquals((int) expectedTaxa, monitor.getTotalWork(),
+                "Main progress monitor total work should equal the number of taxa to export");
+        assertEquals(100.0, monitor.getPercentage(), 0.5,
+                "Progress should reach completion after export");
+        assertTrue(monitor.getWorkDone() >= monitor.getTotalWork() - 0.01,
+                "Work done should cover the planned taxon-based total");
+    }
+
     @Override
     protected ChecklistExportConfigurator newConfigurator() {
         return ChecklistExportConfigurator.NewInstance();
+    }
+
+    /**
+     * Exposes {@link DefaultProgressMonitor} totals for assertions.
+     */
+    private static final class RecordingProgressMonitor extends DefaultProgressMonitor {
+        int getTotalWork() {
+            return totalWork;
+        }
+
+        double getWorkDone() {
+            return workDone;
+        }
     }
 
     @Override
