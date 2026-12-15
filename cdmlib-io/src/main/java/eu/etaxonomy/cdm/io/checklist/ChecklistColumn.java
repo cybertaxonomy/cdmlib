@@ -26,7 +26,7 @@ public enum ChecklistColumn {
     AUTHORSHIP("Authorship", ChecklistRow::getAuthorship),
     NAME_WITH_REFERENCE("NameWithReference", ChecklistRow::getNameWithReference),
     NAME_UUID("NameUUID", row -> uuid(row.getNameUuid())),
-    TAXON_SEC_REFERENCE("Taxon Referenz", ChecklistRow::getTaxonSecReference),
+    TAXON_SEC_REFERENCE("TaxonReference", ChecklistRow::getTaxonSecReference),
     FAMILY("Family", ChecklistRow::getFamily),
     GENUS("Genus", ChecklistRow::getGenus),
     RANK("Rank", ChecklistRow::getRank),
@@ -80,17 +80,33 @@ public enum ChecklistColumn {
         }
 
         List<ChecklistColumn> columns = new ArrayList<>();
+        // Identity
         if (config.isIncludeTaxonUuid()) {
             columns.add(TAXON_UUID);
         }
         if (config.isIncludeFullName()) {
             columns.add(FULL_NAME);
         }
+        // Hierarchy
         if (config.isIncludeFamily()) {
             columns.add(FAMILY);
         }
         if (config.isIncludeGenus()) {
             columns.add(GENUS);
+        }
+        if (config.isIncludePlacementStatus()) {
+            columns.add(PLACEMENT_STATUS);
+            columns.add(PLACEMENT_STATUS_COMMENT);
+        }
+        if (config.isIncludeTreeIndex()) {
+            columns.add(TREE_INDEX);
+        }
+        // Name
+        if (config.isIncludeNameUuid()) {
+            columns.add(NAME_UUID);
+        }
+        if (config.isIncludeRank()) {
+            columns.add(RANK);
         }
         if (config.isIncludeNameCache()) {
             columns.add(NAME_CACHE);
@@ -98,20 +114,32 @@ public enum ChecklistColumn {
         if (config.isIncludeAuthorship()) {
             columns.add(AUTHORSHIP);
         }
+        if (config.isIncludeNomenclaturalReference()) {
+            columns.add(NOMENCLATURAL_REFERENCE);
+        }
         if (config.isIncludeNameWithReference()) {
             columns.add(NAME_WITH_REFERENCE);
         }
-        if (config.isIncludeNameUuid()) {
-            columns.add(NAME_UUID);
+        if (config.isIncludeNomenclaturalStatus()) {
+            columns.add(NOMENCLATURAL_STATUS);
         }
+        if (config.isIncludeHybridInfo()) {
+            columns.add(HYBRID);
+            columns.add(HYBRID_FORMULA);
+            columns.add(HYBRID_NAME);
+        }
+        // Taxon
         if (config.isIncludeTaxonSecReference()) {
             columns.add(TAXON_SEC_REFERENCE);
         }
-        if (config.isIncludeRank()) {
-            columns.add(RANK);
+        if (config.isIncludeUnpublished()) {
+            columns.add(UNPUBLISHED);
         }
-        if (config.isIncludeTreeIndex()) {
-            columns.add(TREE_INDEX);
+        if (config.isIncludeTaxonStatus()) {
+            columns.add(TAXON_STATUS);
+        }
+        if (config.isIncludeRevisionStatus()) {
+            columns.add(REVISION_STATUS);
         }
         if (config.needsRecordTypeColumn()) {
             columns.add(RECORD_TYPE);
@@ -124,32 +152,9 @@ public enum ChecklistColumn {
                 }
             }
         }
-        if (config.isIncludeTaxonStatus()) {
-            columns.add(TAXON_STATUS);
-        }
+        // Distribution
         if (config.isIncludeFilteredAreaStatus()) {
             columns.add(FILTERED_AREA_STATUS);
-        }
-        if (config.isIncludePlacementStatus()) {
-            columns.add(PLACEMENT_STATUS);
-            columns.add(PLACEMENT_STATUS_COMMENT);
-        }
-        if (config.isIncludeRevisionStatus()) {
-            columns.add(REVISION_STATUS);
-        }
-        if (config.isIncludeNomenclaturalReference()) {
-            columns.add(NOMENCLATURAL_REFERENCE);
-        }
-        if (config.isIncludeNomenclaturalStatus()) {
-            columns.add(NOMENCLATURAL_STATUS);
-        }
-        if (config.isIncludeHybridInfo()) {
-            columns.add(HYBRID);
-            columns.add(HYBRID_FORMULA);
-            columns.add(HYBRID_NAME);
-        }
-        if (config.isIncludeUnpublished()) {
-            columns.add(UNPUBLISHED);
         }
         return columns;
     }
