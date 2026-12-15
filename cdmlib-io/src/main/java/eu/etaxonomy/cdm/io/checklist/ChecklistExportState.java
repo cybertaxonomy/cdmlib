@@ -12,6 +12,8 @@ import java.util.List;
 
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportStateBase;
 import eu.etaxonomy.cdm.model.name.Rank;
 import eu.etaxonomy.cdm.model.name.TaxonName;
@@ -30,6 +32,7 @@ public class ChecklistExportState
     private final ChecklistExportResultProcessor processor;
 
     private ChecklistExportSink sink;
+    private IExportTempFileStore tempFileStore = ExportTempFileStore.getShared();
 
     /**
      * Family name remembered while walking the classification in tree / rank order.
@@ -53,11 +56,17 @@ public class ChecklistExportState
         return processor;
     }
 
+    public void setTempFileStore(IExportTempFileStore tempFileStore) {
+        if (tempFileStore != null) {
+            this.tempFileStore = tempFileStore;
+        }
+    }
+
     public void openSink() throws Exception {
         if (sink != null) {
             sink.close();
         }
-        sink = ChecklistExportSink.open(getConfig());
+        sink = ChecklistExportSink.open(getConfig(), tempFileStore);
     }
 
     ChecklistExportSink getSink() {

@@ -57,6 +57,12 @@ public class ExportDataWrapper<T> implements Serializable{
         return result;
     }
 
+    public static final ExportDataWrapper<ExportFileHandle> NewFileHandleInstance(){
+        ExportDataWrapper<ExportFileHandle> result = new ExportDataWrapper<>();
+        result.type = ExportResultType.FILE_HANDLE;
+        return result;
+    }
+
     public void setValue(T value){this.exportData = value;}
 
     public T getExportData(){return this.exportData;}
@@ -72,6 +78,14 @@ public class ExportDataWrapper<T> implements Serializable{
     public void putExportData(String key, byte[] data){
         if (type.equals(ExportResultType.MAP_BYTE_ARRAY)){
             ((Map<String, byte[]>)exportData).put(key,data);
+        }
+    }
+
+    public void setFileHandle(ExportFileHandle handle){
+        if (type.equals(ExportResultType.FILE_HANDLE)){
+            exportData = (T) handle;
+        } else {
+            throw new IllegalStateException("ExportDataWrapper type is " + type + ", not FILE_HANDLE");
         }
     }
 

@@ -22,7 +22,9 @@ import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.common.monitor.DefaultProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.io.common.ExportFileHandle;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.out.TaxonTreeExportTestBase;
 import eu.etaxonomy.cdm.test.integration.spring.CdmDataSet;
@@ -54,9 +56,7 @@ public class ChecklistClassificationExportTest
         config.setSynonymLayout(ChecklistSynonymLayout.BELOW_TAXON);
 
         ExportResult result = defaultExport.invoke(config);
-        Object dataObj = checkAndGetData(result);
-        assertTrue(dataObj instanceof byte[]);
-        byte[] data = (byte[]) dataObj;
+        byte[] data = readExportPayload(result);
 
         assertTrue(result.getExportType().equals(ExportType.CHECKLIST));
         String csv = new String(data, StandardCharsets.UTF_8);
@@ -78,12 +78,22 @@ public class ChecklistClassificationExportTest
         config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
 
         ExportResult result = defaultExport.invoke(config);
-        Object dataObj = checkAndGetData(result);
-        assertTrue(dataObj instanceof byte[]);
-        byte[] data = (byte[]) dataObj;
+        byte[] data = readExportPayload(result);
         assertNotNull(data);
         assertTrue(data.length > 0);
         assertTrue(result.getExportType().equals(ExportType.CHECKLIST));
+    }
+
+    private byte[] readExportPayload(ExportResult result) {
+        Object dataObj = checkAndGetData(result);
+        if (dataObj instanceof ExportFileHandle) {
+            ExportFileHandle handle = (ExportFileHandle) dataObj;
+            byte[] bytes = ExportTempFileStore.getShared().readAll(handle.getToken());
+            ExportTempFileStore.getShared().release(handle.getToken());
+            return bytes;
+        }
+        assertTrue(dataObj instanceof byte[], "Expected byte[] or ExportFileHandle");
+        return (byte[]) dataObj;
     }
 
     @Test

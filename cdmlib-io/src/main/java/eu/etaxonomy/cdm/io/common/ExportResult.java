@@ -63,6 +63,8 @@ public class ExportResult extends IoResultBase {
             data = ExportDataWrapper.NewListByteArrayInstance();
         }else if (type.equals(ExportResultType.MAP_BYTE_ARRAY)){
             data = ExportDataWrapper.NewMapByteArrayInstance();
+        }else if (type.equals(ExportResultType.FILE_HANDLE)){
+            data = ExportDataWrapper.NewFileHandleInstance();
         }
     }
 
@@ -94,6 +96,25 @@ public class ExportResult extends IoResultBase {
     }
     public void putExportData(String tableName, byte[] exportData) {
         data.putExportData(tableName, exportData);
+    }
+
+    /**
+     * Attaches a server-side temp-file handle (for {@link ExportResultType#FILE_HANDLE}).
+     */
+    @SuppressWarnings("unchecked")
+    public void setExportFileHandle(ExportFileHandle handle) {
+        if (data == null || data.getType() != ExportResultType.FILE_HANDLE) {
+            data = ExportDataWrapper.NewFileHandleInstance();
+        }
+        ((ExportDataWrapper<ExportFileHandle>) data).setFileHandle(handle);
+    }
+
+    public ExportFileHandle getExportFileHandle() {
+        if (data == null || data.getType() != ExportResultType.FILE_HANDLE) {
+            return null;
+        }
+        Object payload = data.getExportData();
+        return payload instanceof ExportFileHandle ? (ExportFileHandle) payload : null;
     }
 
 

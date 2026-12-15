@@ -9,9 +9,11 @@
 package eu.etaxonomy.cdm.io.checklist;
 
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
- * Destination for checklist rows during export. CSV/XLSX implementations stream;
+ * Destination for checklist rows during export. CSV/XLSX implementations stream
+ * to temp files ({@link eu.etaxonomy.cdm.io.common.ExportResultType#FILE_HANDLE});
  * ODS may buffer until {@link #finish(ExportResult)}.
  *
  * @author muellera
@@ -30,13 +32,14 @@ public interface ChecklistExportSink extends AutoCloseable {
     @Override
     void close() throws Exception;
 
-    static ChecklistExportSink open(ChecklistExportConfigurator config) throws Exception {
+    static ChecklistExportSink open(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore)
+            throws Exception {
         ChecklistOutputFormat format = config.getOutputFormat();
         if (format == ChecklistOutputFormat.CSV) {
-            return ChecklistCsvStreamWriter.open(config);
+            return ChecklistCsvStreamWriter.open(config, tempFileStore);
         }
         if (format == ChecklistOutputFormat.XLSX) {
-            return ChecklistExcelStreamWriter.open(config);
+            return ChecklistExcelStreamWriter.open(config, tempFileStore);
         }
         return ChecklistBufferingSink.open(config);
     }

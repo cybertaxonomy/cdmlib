@@ -156,14 +156,11 @@ public class ChecklistExportConfigurator
      * Adapts {@link #getResultType()} to the current format / multi-table / ZIP settings.
      */
     public void refreshResultType() {
-        if (outputFormat.isSpreadsheet()) {
+        // ODS still buffers to byte[]; CSV/XLSX use server temp files + download token.
+        if (outputFormat == ChecklistOutputFormat.ODS) {
             this.resultType = ExportResultType.BYTE_ARRAY;
-        } else if (hasMultipleCsvFiles() && createZipFile) {
-            this.resultType = ExportResultType.BYTE_ARRAY;
-        } else if (hasMultipleCsvFiles()) {
-            this.resultType = ExportResultType.MAP_BYTE_ARRAY;
         } else {
-            this.resultType = ExportResultType.BYTE_ARRAY;
+            this.resultType = ExportResultType.FILE_HANDLE;
         }
     }
 

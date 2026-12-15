@@ -29,8 +29,10 @@ import eu.etaxonomy.cdm.common.monitor.RemotingProgressMonitorThread;
 import eu.etaxonomy.cdm.io.common.CdmApplicationAwareDefaultExport;
 import eu.etaxonomy.cdm.io.common.CdmApplicationAwareDefaultImport;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.IExportConfigurator;
 import eu.etaxonomy.cdm.io.common.IExportConfigurator.TARGET;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.IImportConfigurator;
 import eu.etaxonomy.cdm.io.common.IImportConfigurator.SOURCE_TYPE;
 import eu.etaxonomy.cdm.io.common.ImportConfiguratorBase;
@@ -59,10 +61,29 @@ public class IOServiceImpl implements IIOService {
     @Autowired
     IProgressMonitorService progressMonitorService;
 
+    @Autowired(required = false)
+    private IExportTempFileStore exportTempFileStore;
+
+    private IExportTempFileStore tempFileStore() {
+        return exportTempFileStore != null ? exportTempFileStore : ExportTempFileStore.getShared();
+    }
+
     @Override
     public ExportResult export(IExportConfigurator config) {
         config.setTarget(TARGET.EXPORT_DATA);
         return cdmExport.execute(config);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] readExportFile(UUID token, long offset, int maxLength) {
+        return tempFileStore().read(token, offset, maxLength);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void releaseExportFile(UUID token) {
+        tempFileStore().release(token);
     }
 
     @Override

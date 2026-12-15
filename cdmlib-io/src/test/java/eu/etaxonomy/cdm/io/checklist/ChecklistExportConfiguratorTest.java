@@ -61,31 +61,23 @@ public class ChecklistExportConfiguratorTest {
         assertEquals(ChecklistSynonymLayout.BELOW_TAXON, config.getSynonymLayout());
         assertEquals(ChecklistRelatedNameTableMode.WITH_SYNONYMS, config.getRelatedNameTableMode());
         assertEquals(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK, config.getTaxonNodeFilter().getSortMode());
-        assertEquals(ExportResultType.BYTE_ARRAY, config.getResultType());
+        assertEquals(ExportResultType.FILE_HANDLE, config.getResultType());
         assertEquals("UTF-8", config.getEncoding());
         assertEquals(";", config.getFieldsTerminatedBy());
     }
 
     @Test
-    public void testResultTypeForMultiCsvWithoutZip() {
+    public void testResultTypeForCsvAndOds() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setOutputFormat(ChecklistOutputFormat.CSV);
         config.setDoSynonyms(true);
         config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
         config.setCreateZipFile(false);
 
-        assertEquals(ExportResultType.MAP_BYTE_ARRAY, config.getResultType());
+        assertEquals(ExportResultType.FILE_HANDLE, config.getResultType());
         assertTrue(config.hasMultipleCsvFiles());
-    }
 
-    @Test
-    public void testResultTypeForMultiCsvWithZip() {
-        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        config.setOutputFormat(ChecklistOutputFormat.CSV);
-        config.setDoSynonyms(true);
-        config.setSynonymLayout(ChecklistSynonymLayout.SEPARATE_TABLE);
-        config.setCreateZipFile(true);
-
+        config.setOutputFormat(ChecklistOutputFormat.ODS);
         assertEquals(ExportResultType.BYTE_ARRAY, config.getResultType());
     }
 

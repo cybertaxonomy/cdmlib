@@ -15,6 +15,11 @@ package eu.etaxonomy.cdm.io.common;
 public enum ExportResultType {
     BYTE_ARRAY,
     LIST_BYTE_ARRAY,
-    MAP_BYTE_ARRAY
+    MAP_BYTE_ARRAY,
+    /**
+     * Payload lives in a server-side temp file; {@link ExportDataWrapper} holds an
+     * {@link ExportFileHandle}. Clients download via {@code IIOService#readExportFile}.
+     */
+    FILE_HANDLE
     ;
 }

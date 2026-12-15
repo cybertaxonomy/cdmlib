@@ -8,10 +8,13 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
-import java.io.ByteArrayOutputStream;
+import java.io.BufferedOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,11 +22,14 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import eu.etaxonomy.cdm.io.common.ExportFileHandle;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.ExportType;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
- * Streams checklist rows to CSV (one stream per table) without buffering all rows.
+ * Streams checklist rows to CSV temp file(s) without buffering all rows in memory.
  *
  * @author muellera
  * @since 15.12.2026
@@ -31,25 +37,29 @@ import eu.etaxonomy.cdm.io.common.ExportType;
 class ChecklistCsvStreamWriter implements ChecklistExportSink {
 
     private final ChecklistExportConfigurator config;
+    private final IExportTempFileStore tempFileStore;
     private final Charset charset;
     private final Map<ChecklistTable, TableStream> streams = new EnumMap<>(ChecklistTable.class);
     private boolean finished;
 
-    static ChecklistCsvStreamWriter open(ChecklistExportConfigurator config) throws Exception {
-        ChecklistCsvStreamWriter writer = new ChecklistCsvStreamWriter(config);
+    static ChecklistCsvStreamWriter open(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore)
+            throws Exception {
+        ChecklistCsvStreamWriter writer = new ChecklistCsvStreamWriter(config, tempFileStore);
         writer.openTables();
         return writer;
     }
 
-    private ChecklistCsvStreamWriter(ChecklistExportConfigurator config) {
+    private ChecklistCsvStreamWriter(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore) {
         this.config = config;
+        this.tempFileStore = tempFileStore != null ? tempFileStore : ExportTempFileStore.getShared();
         this.charset = Charset.forName(config.getEncoding());
     }
 
     private void openTables() throws Exception {
         for (ChecklistTable table : tablesToOpen(config)) {
             List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table);
-            TableStream stream = new TableStream(columns);
+            Path path = Files.createTempFile("cdm-checklist-" + table.getFileBaseName() + "-", ".csv");
+            TableStream stream = new TableStream(columns, path);
             if (config.isIncludeHeaderLines()) {
                 ChecklistCsvWriter.writeLine(stream.writer, ChecklistColumn.headers(columns, config), config);
             }
@@ -58,7 +68,7 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
     }
 
     static List<ChecklistTable> tablesToOpen(ChecklistExportConfigurator config) {
-        java.util.ArrayList<ChecklistTable> tables = new java.util.ArrayList<>();
+        List<ChecklistTable> tables = new ArrayList<>();
         if (config.needsSynonymTable()) {
             tables.add(ChecklistTable.TAXA);
             tables.add(ChecklistTable.SYNONYMS);
@@ -93,23 +103,40 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
             return;
         }
         finished = true;
-        Map<String, byte[]> files = new LinkedHashMap<>();
+        Map<String, Path> files = new LinkedHashMap<>();
         for (Map.Entry<ChecklistTable, TableStream> entry : streams.entrySet()) {
             entry.getValue().writer.flush();
-            files.put(entry.getKey().csvFileName(), entry.getValue().baos.toByteArray());
             entry.getValue().writer.close();
+            files.put(entry.getKey().csvFileName(), entry.getValue().path);
         }
         streams.clear();
 
+        Path payload;
+        String downloadName;
+        String contentType;
         if (files.size() == 1) {
-            result.addExportData(files.values().iterator().next());
-        } else if (config.isCreateZipFile()) {
-            result.addExportData(zip(files));
+            Map.Entry<String, Path> only = files.entrySet().iterator().next();
+            payload = only.getValue();
+            downloadName = only.getKey();
+            contentType = "text/csv";
         } else {
-            for (Map.Entry<String, byte[]> entry : files.entrySet()) {
-                result.putExportData(entry.getKey(), entry.getValue());
+            // One downloadable artifact for remoting (even when UI did not request ZIP).
+            payload = Files.createTempFile("cdm-checklist-", ".zip");
+            try (ZipOutputStream zos = new ZipOutputStream(
+                    new BufferedOutputStream(Files.newOutputStream(payload)))) {
+                for (Map.Entry<String, Path> entry : files.entrySet()) {
+                    zos.putNextEntry(new ZipEntry(entry.getKey()));
+                    Files.copy(entry.getValue(), zos);
+                    zos.closeEntry();
+                    Files.deleteIfExists(entry.getValue());
+                }
             }
+            downloadName = "checklist.zip";
+            contentType = "application/zip";
         }
+
+        ExportFileHandle handle = tempFileStore.register(payload, downloadName, contentType);
+        result.setExportFileHandle(handle);
         result.setExportType(ExportType.CHECKLIST);
     }
 
@@ -120,7 +147,12 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
                 try {
                     stream.writer.close();
                 } catch (Exception ignore) {
-                    // best-effort cleanup
+                    // best-effort
+                }
+                try {
+                    Files.deleteIfExists(stream.path);
+                } catch (Exception ignore) {
+                    // best-effort
                 }
             }
             streams.clear();
@@ -128,26 +160,16 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
         }
     }
 
-    private static byte[] zip(Map<String, byte[]> files) throws Exception {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            for (Map.Entry<String, byte[]> entry : files.entrySet()) {
-                zos.putNextEntry(new ZipEntry(entry.getKey()));
-                zos.write(entry.getValue());
-                zos.closeEntry();
-            }
-        }
-        return baos.toByteArray();
-    }
-
     private final class TableStream {
         private final List<ChecklistColumn> columns;
-        private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        private final Path path;
         private final Writer writer;
 
-        private TableStream(List<ChecklistColumn> columns) {
+        private TableStream(List<ChecklistColumn> columns, Path path) throws Exception {
             this.columns = columns;
-            this.writer = new OutputStreamWriter(baos, charset);
+            this.path = path;
+            this.writer = new OutputStreamWriter(
+                    new BufferedOutputStream(Files.newOutputStream(path)), charset);
         }
     }
 }

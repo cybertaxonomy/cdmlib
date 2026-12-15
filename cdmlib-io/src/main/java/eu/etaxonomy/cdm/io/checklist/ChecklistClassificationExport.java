@@ -26,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportResult.ExportResultState;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.model.name.Rank;
@@ -62,6 +64,9 @@ public class ChecklistClassificationExport
 
     @Autowired
     private ITermTreeDao termTreeDao;
+
+    @Autowired(required = false)
+    private IExportTempFileStore exportTempFileStore;
 
     public ChecklistClassificationExport() {
         this.ioName = this.getClass().getSimpleName();
@@ -109,6 +114,9 @@ public class ChecklistClassificationExport
             partitioner.initialize();
             monitor.worked(filterTicks);
 
+            state.setTempFileStore(exportTempFileStore != null
+                    ? exportTempFileStore
+                    : ExportTempFileStore.getShared());
             state.openSink();
 
             TaxonNode node = nextNode(partitioner, state, monitor, 0);

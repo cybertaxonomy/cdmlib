@@ -8,7 +8,9 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
-import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +24,14 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 
+import eu.etaxonomy.cdm.io.common.ExportFileHandle;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.ExportType;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
- * Streams checklist rows to XLSX via {@link SXSSFWorkbook} without buffering all rows.
+ * Streams checklist rows to an XLSX temp file via {@link SXSSFWorkbook}.
  *
  * @author muellera
  * @since 15.12.2026
@@ -35,18 +40,22 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
 
     private static final int SXSSF_WINDOW_SIZE = 100;
 
-    private final ChecklistExportConfigurator config;
+    private final IExportTempFileStore tempFileStore;
     private final SXSSFWorkbook workbook;
     private final CellStyle headerStyle;
     private final Map<ChecklistTable, SheetState> sheets = new EnumMap<>(ChecklistTable.class);
+    private final Path tempFile;
     private boolean finished;
 
-    static ChecklistExcelStreamWriter open(ChecklistExportConfigurator config) throws Exception {
-        return new ChecklistExcelStreamWriter(config);
+    static ChecklistExcelStreamWriter open(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore)
+            throws Exception {
+        return new ChecklistExcelStreamWriter(config, tempFileStore);
     }
 
-    private ChecklistExcelStreamWriter(ChecklistExportConfigurator config) {
-        this.config = config;
+    private ChecklistExcelStreamWriter(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore)
+            throws Exception {
+        this.tempFileStore = tempFileStore != null ? tempFileStore : ExportTempFileStore.getShared();
+        this.tempFile = Files.createTempFile("cdm-checklist-", ".xlsx");
         this.workbook = new SXSSFWorkbook(SXSSF_WINDOW_SIZE);
         this.headerStyle = createHeaderStyle(workbook);
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
@@ -86,21 +95,32 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
                 state.sheet.setColumnWidth(i, state.widths[i] * 256);
             }
         }
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            workbook.write(baos);
-            result.addExportData(baos.toByteArray());
-            result.setExportType(ExportType.CHECKLIST);
+        try (OutputStream out = Files.newOutputStream(tempFile)) {
+            workbook.write(out);
         } finally {
             workbook.dispose();
             workbook.close();
         }
+        ExportFileHandle handle = tempFileStore.register(tempFile, "checklist.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        result.setExportFileHandle(handle);
+        result.setExportType(ExportType.CHECKLIST);
     }
 
     @Override
     public void close() throws Exception {
         if (!finished) {
-            workbook.dispose();
-            workbook.close();
+            try {
+                workbook.dispose();
+                workbook.close();
+            } catch (Exception ignore) {
+                // best-effort
+            }
+            try {
+                Files.deleteIfExists(tempFile);
+            } catch (Exception ignore) {
+                // best-effort
+            }
             finished = true;
         }
     }

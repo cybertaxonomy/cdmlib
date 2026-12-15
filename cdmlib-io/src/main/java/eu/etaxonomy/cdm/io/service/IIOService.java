@@ -47,4 +47,14 @@ public interface IIOService {
 
     ImportResult importRISData(RisReferenceImportConfigurator configurator);
 
+    /**
+     * Reads a slice of a server-side export temp file identified by
+     * {@link eu.etaxonomy.cdm.io.common.ExportFileHandle#getToken()}.
+     * Returns an empty array at/after EOF.
+     */
+    byte[] readExportFile(UUID token, long offset, int maxLength);
+
+    /** Deletes the temp file for the given token (best-effort). */
+    void releaseExportFile(UUID token);
+
 }
