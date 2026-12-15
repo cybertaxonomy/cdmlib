@@ -44,6 +44,12 @@ public class ChecklistExportState
      */
     private String currentFamilyName;
 
+    /**
+     * Genus name remembered while walking the classification in tree / rank order.
+     * Cleared when a taxon with rank higher than genus is encountered.
+     */
+    private String currentGenusName;
+
     public ChecklistExportState(ChecklistExportConfigurator config) {
         super(config);
         setResult(ExportResult.NewInstance(config.getResultType()));
@@ -125,19 +131,49 @@ public class ChecklistExportState
                 return null;
             }
             if (rank.equals(Rank.FAMILY())) {
-                currentFamilyName = familyNameOf(node);
+                currentFamilyName = rankLabelOf(node);
                 return currentFamilyName;
             }
         }
         if (currentFamilyName == null) {
             TaxonNode familyNode = node == null ? null : node.getAncestorOfRank(Rank.FAMILY());
-            currentFamilyName = familyNameOf(familyNode);
+            currentFamilyName = rankLabelOf(familyNode);
         }
         return currentFamilyName;
     }
 
+    /**
+     * Updates the remembered genus for tree-ordered traversal and returns the genus
+     * value for the given node ({@code null} for ranks higher than genus).
+     * <p>
+     * When the stream has not yet seen a genus node (e.g. subtree export), falls back
+     * to {@link TaxonNode#getAncestorOfRank(Rank)}.
+     */
+    public String resolveGenus(TaxonNode node) {
+        Rank rank = rankOf(node);
+        if (rank != null) {
+            if (rank.isHigher(Rank.GENUS())) {
+                currentGenusName = null;
+                return null;
+            }
+            if (rank.equals(Rank.GENUS())) {
+                currentGenusName = rankLabelOf(node);
+                return currentGenusName;
+            }
+        }
+        if (currentGenusName == null) {
+            TaxonNode genusNode = node == null ? null : node.getAncestorOfRank(Rank.GENUS());
+            currentGenusName = rankLabelOf(genusNode);
+        }
+        return currentGenusName;
+    }
+
     String getCurrentFamilyName() {
         return currentFamilyName;
+    }
+
+    String getCurrentGenusName() {
+        return currentGenusName;
     }
 
     private static Rank rankOf(TaxonNode node) {
@@ -145,7 +181,7 @@ public class ChecklistExportState
         return name == null ? null : name.getRank();
     }
 
-    private static String familyNameOf(TaxonNode node) {
+    private static String rankLabelOf(TaxonNode node) {
         TaxonName name = nameOf(node);
         if (name == null) {
             return null;
@@ -153,10 +189,13 @@ public class ChecklistExportState
         if (name.getNameCache() != null && !name.getNameCache().isBlank()) {
             return name.getNameCache();
         }
+        if (name.getGenusOrUninomial() != null && !name.getGenusOrUninomial().isBlank()) {
+            return name.getGenusOrUninomial();
+        }
         return name.getTitleCache();
     }
 
-    private static TaxonName nameOf(TaxonNode node) {
+    static TaxonName nameOf(TaxonNode node) {
         if (node == null) {
             return null;
         }

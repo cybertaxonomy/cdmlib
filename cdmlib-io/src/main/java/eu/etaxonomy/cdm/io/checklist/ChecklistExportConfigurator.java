@@ -60,6 +60,7 @@ public class ChecklistExportConfigurator
     private boolean includeNomenclaturalStatus = false;
     private boolean includeHybridInfo = false;
     private boolean includeFamily = true;
+    private boolean includeGenus = true;
     private boolean includeRank = true;
     private boolean includeTreeIndex = false;
     private boolean includeDistributions = false;
@@ -410,6 +411,14 @@ public class ChecklistExportConfigurator
 
     public void setIncludeFamily(boolean includeFamily) {
         this.includeFamily = includeFamily;
+    }
+
+    public boolean isIncludeGenus() {
+        return includeGenus;
+    }
+
+    public void setIncludeGenus(boolean includeGenus) {
+        this.includeGenus = includeGenus;
     }
 
     public boolean isIncludeRank() {

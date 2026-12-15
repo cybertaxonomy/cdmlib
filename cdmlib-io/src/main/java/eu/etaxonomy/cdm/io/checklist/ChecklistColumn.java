@@ -28,6 +28,7 @@ public enum ChecklistColumn {
     NAME_UUID("NameUUID", row -> uuid(row.getNameUuid())),
     TAXON_SEC_REFERENCE("Taxon Referenz", ChecklistRow::getTaxonSecReference),
     FAMILY("Family", ChecklistRow::getFamily),
+    GENUS("Genus", ChecklistRow::getGenus),
     RANK("Rank", ChecklistRow::getRank),
     TREE_INDEX("TreeIndex", ChecklistRow::getTreeIndex),
     RECORD_TYPE("RecordType", row -> row.getRecordType() == null ? null : row.getRecordType().getLabel()),
@@ -87,6 +88,9 @@ public enum ChecklistColumn {
         }
         if (config.isIncludeFamily()) {
             columns.add(FAMILY);
+        }
+        if (config.isIncludeGenus()) {
+            columns.add(GENUS);
         }
         if (config.isIncludeNameCache()) {
             columns.add(NAME_CACHE);

@@ -70,6 +70,60 @@ public class ChecklistFamilyResolveTest extends TermTestBase {
         assertEquals(withFamily - 1, ChecklistColumn.activeColumns(config).size());
     }
 
+    @Test
+    public void testStreamingGenusTracker() {
+        Classification classification = Classification.NewInstance("Test");
+
+        TaxonNode familyNode = addTaxon(classification, null, Rank.FAMILY(), "Asteraceae");
+        TaxonNode genusNode = addTaxon(classification, familyNode, Rank.GENUS(), "Aster");
+        TaxonNode speciesNode = addTaxon(classification, genusNode, Rank.SPECIES(), "Aster", "alpinus");
+        TaxonNode nextGenus = addTaxon(classification, familyNode, Rank.GENUS(), "Bellis");
+
+        ChecklistExportState state = new ChecklistExportState(ChecklistExportConfigurator.NewInstance());
+
+        assertNull(state.resolveGenus(familyNode));
+        assertEquals("Aster", state.resolveGenus(genusNode));
+        assertEquals("Aster", state.resolveGenus(speciesNode));
+        assertEquals("Bellis", state.resolveGenus(nextGenus));
+    }
+
+    @Test
+    public void testAncestorFallbackWhenGenusNotInStream() {
+        Classification classification = Classification.NewInstance("Test");
+        TaxonNode genusNode = addTaxon(classification, null, Rank.GENUS(), "Rosa");
+        TaxonNode speciesNode = addTaxon(classification, genusNode, Rank.SPECIES(), "Rosa", "canina");
+
+        ChecklistExportState state = new ChecklistExportState(ChecklistExportConfigurator.NewInstance());
+        assertEquals("Rosa", state.resolveGenus(speciesNode));
+    }
+
+    @Test
+    public void testGenusColumnActive() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.GENUS));
+        int withGenus = ChecklistColumn.activeColumns(config).size();
+
+        config.setIncludeGenus(false);
+        assertEquals(withGenus - 1, ChecklistColumn.activeColumns(config).size());
+    }
+
+    @Test
+    public void testGenusMismatchWarning() {
+        Classification classification = Classification.NewInstance("Test");
+        TaxonNode genusNode = addTaxon(classification, null, Rank.GENUS(), "Aster");
+        TaxonNode speciesNode = addTaxon(classification, genusNode, Rank.SPECIES(), "Rosa", "alpinus");
+
+        ChecklistExportState state = new ChecklistExportState(ChecklistExportConfigurator.NewInstance());
+        String treeGenus = state.resolveGenus(speciesNode);
+        assertEquals("Aster", treeGenus);
+        ChecklistClassificationExport.warnIfGenusMismatch(state, speciesNode, treeGenus);
+        assertEquals(1, state.getResult().getWarnings().size());
+        assertTrue(state.getResult().getWarnings().get(0).getMessage().contains("Genus mismatch"));
+
+        ChecklistClassificationExport.warnIfGenusMismatch(state, genusNode, "Aster");
+        assertEquals(1, state.getResult().getWarnings().size());
+    }
+
     private static TaxonNode addTaxon(Classification classification, TaxonNode parent, Rank rank,
             String uninomial) {
         return addTaxon(classification, parent, rank, uninomial, null);

@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
+import eu.etaxonomy.cdm.model.name.Rank;
+import eu.etaxonomy.cdm.model.name.TaxonName;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.model.term.TermTree;
@@ -106,6 +108,11 @@ public class ChecklistClassificationExport
 
         if (config.isIncludeFamily()) {
             applyFamily(state.resolveFamily(node), accepted, synonymRows, relatedRows);
+        }
+        if (config.isIncludeGenus()) {
+            String treeGenus = state.resolveGenus(node);
+            applyGenus(treeGenus, accepted, synonymRows, relatedRows);
+            warnIfGenusMismatch(state, node, treeGenus);
         }
 
         List<ChecklistRow> withSynonymLayoutRelated = new ArrayList<>();
@@ -201,6 +208,46 @@ public class ChecklistClassificationExport
         for (ChecklistRow row : relatedRows) {
             row.setFamily(value);
         }
+    }
+
+    private static void applyGenus(String genus, ChecklistRow accepted,
+            List<ChecklistRow> synonymRows, List<ChecklistRow> relatedRows) {
+        String value = genus == null ? "" : genus;
+        accepted.setGenus(value);
+        for (ChecklistRow row : synonymRows) {
+            row.setGenus(value);
+        }
+        for (ChecklistRow row : relatedRows) {
+            row.setGenus(value);
+        }
+    }
+
+    /**
+     * Warns when the classification genus differs from {@code genusOrUninomial} of the
+     * accepted taxon's name (ranks at or below genus only).
+     */
+    static void warnIfGenusMismatch(ChecklistExportState state, TaxonNode node, String treeGenus) {
+        if (treeGenus == null || treeGenus.isBlank()) {
+            return;
+        }
+        TaxonName name = ChecklistExportState.nameOf(node);
+        if (name == null) {
+            return;
+        }
+        Rank rank = name.getRank();
+        if (rank != null && rank.isHigher(Rank.GENUS())) {
+            return;
+        }
+        String nameGenus = name.getGenusOrUninomial();
+        if (nameGenus == null || nameGenus.isBlank()) {
+            return;
+        }
+        if (treeGenus.trim().equalsIgnoreCase(nameGenus.trim())) {
+            return;
+        }
+        String label = name.getTitleCache() != null ? name.getTitleCache() : String.valueOf(node.getUuid());
+        state.getResult().addWarning("Genus mismatch for '" + label + "': tree='" + treeGenus.trim()
+                + "', name.genusOrUninomial='" + nameGenus.trim() + "' (uuid=" + node.getUuid() + ")");
     }
 
     @Override

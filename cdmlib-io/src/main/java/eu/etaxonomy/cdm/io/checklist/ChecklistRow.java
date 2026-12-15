@@ -26,6 +26,7 @@ public class ChecklistRow {
     private String nameWithReference;
     private String taxonSecReference;
     private String family;
+    private String genus;
     private String rank;
     private String treeIndex;
     private String area;
@@ -108,6 +109,14 @@ public class ChecklistRow {
 
     public void setFamily(String family) {
         this.family = family;
+    }
+
+    public String getGenus() {
+        return genus;
+    }
+
+    public void setGenus(String genus) {
+        this.genus = genus;
     }
 
     public String getRank() {
