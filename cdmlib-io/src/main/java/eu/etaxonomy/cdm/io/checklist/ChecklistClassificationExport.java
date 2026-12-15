@@ -53,6 +53,9 @@ public class ChecklistClassificationExport
     /** Work units reserved for writing the final export payload after streaming taxa. */
     private static final int TICKS_WRITE = 1;
 
+    /** Share of total progress reserved for evaluating the taxon node filter (count + id list). */
+    private static final int FILTER_PERCENT = 5;
+
     @Autowired
     private ChecklistRowFactory rowFactory;
 
@@ -64,12 +67,24 @@ public class ChecklistClassificationExport
     }
 
     /**
-     * Progress is driven by the number of taxon nodes matching the configured filter.
+     * Progress: filter evaluation ({@value #FILTER_PERCENT}%), taxon streaming, then write.
      */
     @Override
     public long countSteps(ChecklistExportState state) {
+        int taxonTicks = Math.max(countMatchingTaxa(state), 1);
+        return filterTicksFor(taxonTicks) + taxonTicks + TICKS_WRITE;
+    }
+
+    private int countMatchingTaxa(ChecklistExportState state) {
         TaxonNodeFilter filter = state.getConfig().getTaxonNodeFilter();
-        return getTaxonNodeService().count(filter);
+        return ((Long) getTaxonNodeService().count(filter)).intValue();
+    }
+
+    /**
+     * {@value #FILTER_PERCENT}% of (filter + taxa), so filter / (filter + taxa) ≈ that share.
+     */
+    private static int filterTicksFor(int taxonTicks) {
+        return Math.max(1, (int) Math.round(taxonTicks * FILTER_PERCENT / (100.0 - FILTER_PERCENT)));
     }
 
     @Override
@@ -77,8 +92,9 @@ public class ChecklistClassificationExport
     protected void doInvoke(ChecklistExportState state) {
         IProgressMonitor monitor = state.getCurrentIoProgressMonitor();
         ChecklistExportConfigurator config = state.getConfig();
-        int taxonTicks = (int) Math.max(countSteps(state), 1);
-        monitor.beginTask("Checklist Export", taxonTicks + TICKS_WRITE);
+        int taxonTicks = Math.max(countMatchingTaxa(state), 1);
+        int filterTicks = filterTicksFor(taxonTicks);
+        monitor.beginTask("Checklist Export", filterTicks + taxonTicks + TICKS_WRITE);
         resolveDistributionTermFilters(config);
 
         try {
@@ -87,16 +103,20 @@ public class ChecklistClassificationExport
                             this, state, config.getTaxonNodeFilter(),
                             100, monitor, taxonTicks, propertyPaths(config));
 
+            monitor.subTask("Evaluating taxon node filter");
+            partitioner.initialize();
+            monitor.worked(filterTicks);
+
             TaxonNode node = partitioner.next();
             int nodesProcessed = 0;
-            String lastGenusSubTask = null;
+            String lastProgressSubTask = null;
             while (node != null) {
                 if (monitor.isCanceled()) {
                     logger.info("Checklist export cancelled after {} nodes", nodesProcessed);
                     return;
                 }
                 nodesProcessed++;
-                lastGenusSubTask = updateGenusSubTask(monitor, state, node, lastGenusSubTask);
+                lastProgressSubTask = updateProgressSubTask(monitor, state, node, lastProgressSubTask);
                 handleNode(node, state, config);
                 node = partitioner.next();
             }
@@ -125,7 +145,7 @@ public class ChecklistClassificationExport
             applyFamily(state.resolveFamily(node), accepted, synonymRows, relatedRows);
         }
         if (config.isIncludeGenus()) {
-            // Already resolved in updateGenusSubTask for the progress monitor.
+            // Already resolved in updateProgressSubTask for the progress monitor.
             String treeGenus = state.getCurrentGenusName();
             applyGenus(treeGenus, accepted, synonymRows, relatedRows);
             warnIfGenusMismatch(state, node, treeGenus);
@@ -304,18 +324,46 @@ public class ChecklistClassificationExport
     }
 
     /**
-     * Updates the progress subtask label whenever a new genus is reached in the stream.
+     * Updates the progress subtask when the displayed name changes: taxon's own name for
+     * ranks above genus, otherwise the current genus (so the first taxon already updates status).
      *
-     * @return the genus name last used for the subtask (possibly unchanged)
+     * @return the label last used for the subtask (possibly unchanged)
      */
-    private static String updateGenusSubTask(IProgressMonitor monitor, ChecklistExportState state,
-            TaxonNode node, String lastGenusSubTask) {
-        String genus = state.resolveGenus(node);
-        if (genus != null && !genus.isBlank() && !genus.equals(lastGenusSubTask)) {
-            monitor.subTask(genus);
-            return genus;
+    private static String updateProgressSubTask(IProgressMonitor monitor, ChecklistExportState state,
+            TaxonNode node, String lastSubTask) {
+        String label = progressLabelFor(state, node);
+        if (label != null && !label.isBlank() && !label.equals(lastSubTask)) {
+            monitor.subTask(label);
+            return label;
         }
-        return lastGenusSubTask;
+        return lastSubTask;
+    }
+
+    /**
+     * Label for the progress subtask; always keeps {@link ChecklistExportState#resolveGenus}
+     * in sync for later genus columns.
+     */
+    private static String progressLabelFor(ChecklistExportState state, TaxonNode node) {
+        TaxonName name = ChecklistExportState.nameOf(node);
+        Rank rank = name == null ? null : name.getRank();
+        String genus = state.resolveGenus(node);
+        if (rank != null && rank.isHigher(Rank.GENUS())) {
+            return progressNameLabel(name);
+        }
+        return genus;
+    }
+
+    private static String progressNameLabel(TaxonName name) {
+        if (name == null) {
+            return null;
+        }
+        if (name.getNameCache() != null && !name.getNameCache().isBlank()) {
+            return name.getNameCache();
+        }
+        if (name.getGenusOrUninomial() != null && !name.getGenusOrUninomial().isBlank()) {
+            return name.getGenusOrUninomial();
+        }
+        return name.getTitleCache();
     }
 
     private static void applyFamily(String family, ChecklistRow accepted,
