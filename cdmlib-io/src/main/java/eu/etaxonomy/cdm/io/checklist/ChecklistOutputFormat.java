@@ -18,6 +18,10 @@ public enum ChecklistOutputFormat {
 
     CSV("csv"),
     XLSX("xlsx"),
+    /**
+     * LibreOffice Calc spreadsheet. Not recommended for large exports: rows are
+     * buffered in memory (ODFDOM) before writing the file.
+     */
     ODS("ods");
 
     private final String fileExtension;

@@ -67,7 +67,7 @@ public class ChecklistExportConfiguratorTest {
     }
 
     @Test
-    public void testResultTypeForCsvAndOds() {
+    public void testResultTypeAlwaysFileHandle() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setOutputFormat(ChecklistOutputFormat.CSV);
         config.setDoSynonyms(true);
@@ -78,7 +78,10 @@ public class ChecklistExportConfiguratorTest {
         assertTrue(config.hasMultipleCsvFiles());
 
         config.setOutputFormat(ChecklistOutputFormat.ODS);
-        assertEquals(ExportResultType.BYTE_ARRAY, config.getResultType());
+        assertEquals(ExportResultType.FILE_HANDLE, config.getResultType());
+
+        config.setOutputFormat(ChecklistOutputFormat.XLSX);
+        assertEquals(ExportResultType.FILE_HANDLE, config.getResultType());
     }
 
     @Test

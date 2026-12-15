@@ -9,6 +9,9 @@
 package eu.etaxonomy.cdm.io.checklist;
 
 import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.odftoolkit.odfdom.doc.OdfSpreadsheetDocument;
@@ -25,6 +28,9 @@ import org.odftoolkit.odfdom.type.Color;
 
 /**
  * ODS serialization for checklist tables (one sheet per table).
+ * <p>
+ * Not recommended for large exports: ODFDOM keeps the workbook as an in-memory DOM,
+ * so memory grows with the number of rows. Prefer CSV or XLSX for large classifications.
  *
  * @author muellera
  * @since 14.12.2026
@@ -34,6 +40,23 @@ public class ChecklistOdsWriter {
     private static final String HEADER_BACKGROUND = "#D9D9D9";
 
     public byte[] write(List<ChecklistTableData> tables, ChecklistExportConfigurator config) throws Exception {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        write(tables, config, baos);
+        return baos.toByteArray();
+    }
+
+    /**
+     * Writes the ODS workbook to a file (preferred for {@code FILE_HANDLE} exports).
+     */
+    public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, Path target)
+            throws Exception {
+        try (OutputStream out = Files.newOutputStream(target)) {
+            write(tables, config, out);
+        }
+    }
+
+    public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, OutputStream out)
+            throws Exception {
         OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument();
         OdfStyle headerStyle = createHeaderStyle(document);
 
@@ -50,10 +73,8 @@ public class ChecklistOdsWriter {
             fillTable(table, tableData, columns, config, headerStyle);
         }
 
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        document.save(baos);
+        document.save(out);
         document.close();
-        return baos.toByteArray();
     }
 
     private OdfStyle createHeaderStyle(OdfSpreadsheetDocument document) throws Exception {

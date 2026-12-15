@@ -12,9 +12,9 @@ import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
- * Destination for checklist rows during export. CSV/XLSX implementations stream
- * to temp files ({@link eu.etaxonomy.cdm.io.common.ExportResultType#FILE_HANDLE});
- * ODS may buffer until {@link #finish(ExportResult)}.
+ * Destination for checklist rows during export. All formats end as
+ * {@link eu.etaxonomy.cdm.io.common.ExportResultType#FILE_HANDLE}. CSV/XLSX stream
+ * rows; ODS still buffers rows (ODFDOM) then writes a temp file.
  *
  * @author muellera
  * @since 15.12.2026
@@ -41,6 +41,6 @@ public interface ChecklistExportSink extends AutoCloseable {
         if (format == ChecklistOutputFormat.XLSX) {
             return ChecklistExcelStreamWriter.open(config, tempFileStore);
         }
-        return ChecklistBufferingSink.open(config);
+        return ChecklistBufferingSink.open(config, tempFileStore);
     }
 }

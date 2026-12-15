@@ -8,17 +8,22 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import eu.etaxonomy.cdm.io.common.ExportFileHandle;
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
 import eu.etaxonomy.cdm.io.common.ExportType;
+import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
- * Buffers all rows in memory and writes ODS (or any remaining batch format) at
- * {@link #finish(ExportResult)}. Prefer streaming sinks for CSV/XLSX.
+ * Buffers all rows in memory and writes ODS at {@link #finish(ExportResult)} to a
+ * temp file ({@code FILE_HANDLE}). Row buffering remains necessary with ODFDOM.
  *
  * @author muellera
  * @since 15.12.2026
@@ -26,19 +31,21 @@ import eu.etaxonomy.cdm.io.common.ExportType;
 class ChecklistBufferingSink implements ChecklistExportSink {
 
     private final ChecklistExportConfigurator config;
+    private final IExportTempFileStore tempFileStore;
     private final Map<ChecklistTable, ChecklistTableData> tables = new EnumMap<>(ChecklistTable.class);
     private boolean finished;
 
-    static ChecklistBufferingSink open(ChecklistExportConfigurator config) {
-        ChecklistBufferingSink sink = new ChecklistBufferingSink(config);
+    static ChecklistBufferingSink open(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore) {
+        ChecklistBufferingSink sink = new ChecklistBufferingSink(config, tempFileStore);
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
             sink.tables.put(table, new ChecklistTableData(table));
         }
         return sink;
     }
 
-    private ChecklistBufferingSink(ChecklistExportConfigurator config) {
+    private ChecklistBufferingSink(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore) {
         this.config = config;
+        this.tempFileStore = tempFileStore != null ? tempFileStore : ExportTempFileStore.getShared();
     }
 
     @Override
@@ -66,21 +73,14 @@ class ChecklistBufferingSink implements ChecklistExportSink {
                 ordered.add(data);
             }
         }
-        if (config.getOutputFormat() == ChecklistOutputFormat.ODS) {
-            result.addExportData(new ChecklistOdsWriter().write(ordered, config));
-        } else if (config.getOutputFormat() == ChecklistOutputFormat.XLSX) {
-            result.addExportData(new ChecklistExcelWriter().write(ordered, config));
-        } else {
-            ChecklistCsvWriter csvWriter = new ChecklistCsvWriter();
-            if (config.hasMultipleCsvFiles() && !config.isCreateZipFile()) {
-                for (Map.Entry<String, byte[]> entry : csvWriter.writeTables(ordered, config).entrySet()) {
-                    result.putExportData(entry.getKey(), entry.getValue());
-                }
-            } else {
-                result.addExportData(csvWriter.writeSingleBytes(ordered, config));
-            }
-        }
+
+        Path tempFile = Files.createTempFile("cdm-checklist-", ".ods");
+        new ChecklistOdsWriter().write(ordered, config, tempFile);
+        ExportFileHandle handle = tempFileStore.register(tempFile, "checklist.ods",
+                "application/vnd.oasis.opendocument.spreadsheet");
+        result.setExportFileHandle(handle);
         result.setExportType(ExportType.CHECKLIST);
+        tables.clear();
     }
 
     @Override
