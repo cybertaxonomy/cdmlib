@@ -8,6 +8,7 @@
 */
 package eu.etaxonomy.cdm.io.common;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -205,6 +206,7 @@ public class CdmApplicationAwareDefaultExport<T extends IExportConfigurator>
 		state.initialize(config);
 		state.setResult(result);
 
+		LocalDateTime startTime = LocalDateTime.now();
 		List<ICdmExport> ioList = makeIoList(state, config);
 
 		List<Integer> stepCounts = countSteps(state, ioList);
@@ -234,11 +236,22 @@ public class CdmApplicationAwareDefaultExport<T extends IExportConfigurator>
 			}
 		}
 
+		LocalDateTime endTime = LocalDateTime.now();
+		// Prefer the state's result: some exports replace the result instance during invoke.
+		ExportResult finalResult = state.getResult() instanceof ExportResult
+		        ? (ExportResult) state.getResult()
+		        : result;
+		finalResult.setExportPeriod(startTime, endTime);
+
 		System.out.println("End export from source '" + config.getSourceNameString()
 				+ "' to destination '" + config.getDestinationNameString() + "' "
-				+ "("+ result.toString() + ")"
+				+ "("+ finalResult.toString() + ")"
 				) ;
-		return result;
+		String durationLine = finalResult.formatDurationLine();
+		if (durationLine != null) {
+			System.out.println(durationLine);
+		}
+		return finalResult;
 	}
 
     /**

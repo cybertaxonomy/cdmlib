@@ -8,6 +8,10 @@
 */
 package eu.etaxonomy.cdm.io.common;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 import eu.etaxonomy.cdm.common.IoResultBase;
 
 /**
@@ -18,12 +22,20 @@ public class ExportResult extends IoResultBase {
 
     private static final long serialVersionUID = 6843406252245776806L;
 
+    private static final DateTimeFormatter TIMESTAMP_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter TIME_ONLY_FORMAT =
+            DateTimeFormatter.ofPattern("HH:mm:ss");
+
     private ExportResultState state;
 
     //resulting files
     private ExportDataWrapper<?> data ;
 
     private ExportType exportType;
+
+    private LocalDateTime startTime;
+    private LocalDateTime endTime;
 
 // **************************** FACTORY ****************************************/
 
@@ -114,6 +126,30 @@ public class ExportResult extends IoResultBase {
         this.exportType = exportType;
     }
 
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
+    }
+
+    /**
+     * Sets both timestamps; typically called when the shared export finishes.
+     */
+    public void setExportPeriod(LocalDateTime startTime, LocalDateTime endTime) {
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+
     @Override
     protected void addShortDescription(StringBuffer report) {
         if (this.isSuccess()){
@@ -123,5 +159,51 @@ public class ExportResult extends IoResultBase {
         if (!this.isSuccess()){
             report.append("\n" + "Export had some problems.");
         }
+        String durationLine = formatDurationLine();
+        if (durationLine != null) {
+            report.append("\n").append(durationLine);
+        }
+    }
+
+    /**
+     * {@code Duration: 1m 23s (2026-12-15 21:00:00 - 2026-12-15 21:01:23)} or {@code null}
+     * if start/end are incomplete.
+     */
+    public String formatDurationLine() {
+        if (startTime == null || endTime == null) {
+            return null;
+        }
+        String endFormatted = startTime.toLocalDate().equals(endTime.toLocalDate())
+                ? TIME_ONLY_FORMAT.format(endTime)
+                : TIMESTAMP_FORMAT.format(endTime);
+        return "Duration: " + formatHumanDuration(Duration.between(startTime, endTime))
+                + " (" + TIMESTAMP_FORMAT.format(startTime)
+                + " - " + endFormatted + ")";
+    }
+
+    static String formatHumanDuration(Duration duration) {
+        if (duration == null) {
+            return "0s";
+        }
+        if (duration.isNegative()) {
+            duration = duration.negated();
+        }
+        long totalSeconds = duration.getSeconds();
+        long millis = duration.toMillis();
+        if (totalSeconds <= 0) {
+            return millis + "ms";
+        }
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        StringBuilder sb = new StringBuilder();
+        if (hours > 0) {
+            sb.append(hours).append("h ");
+        }
+        if (hours > 0 || minutes > 0) {
+            sb.append(minutes).append("m ");
+        }
+        sb.append(seconds).append("s");
+        return sb.toString().trim();
     }
 }

@@ -89,12 +89,14 @@ public class ChecklistClassificationExport
 
             TaxonNode node = partitioner.next();
             int nodesProcessed = 0;
+            String lastGenusSubTask = null;
             while (node != null) {
                 if (monitor.isCanceled()) {
                     logger.info("Checklist export cancelled after {} nodes", nodesProcessed);
                     return;
                 }
                 nodesProcessed++;
+                lastGenusSubTask = updateGenusSubTask(monitor, state, node, lastGenusSubTask);
                 handleNode(node, state, config);
                 node = partitioner.next();
             }
@@ -123,7 +125,8 @@ public class ChecklistClassificationExport
             applyFamily(state.resolveFamily(node), accepted, synonymRows, relatedRows);
         }
         if (config.isIncludeGenus()) {
-            String treeGenus = state.resolveGenus(node);
+            // Already resolved in updateGenusSubTask for the progress monitor.
+            String treeGenus = state.getCurrentGenusName();
             applyGenus(treeGenus, accepted, synonymRows, relatedRows);
             warnIfGenusMismatch(state, node, treeGenus);
         }
@@ -293,6 +296,21 @@ public class ChecklistClassificationExport
         }
         TermNode node = findNodeByTermUuid(tree.getRoot(), areaUuid);
         return node != null && node.getChildNodes() != null && !node.getChildNodes().isEmpty();
+    }
+
+    /**
+     * Updates the progress subtask label whenever a new genus is reached in the stream.
+     *
+     * @return the genus name last used for the subtask (possibly unchanged)
+     */
+    private static String updateGenusSubTask(IProgressMonitor monitor, ChecklistExportState state,
+            TaxonNode node, String lastGenusSubTask) {
+        String genus = state.resolveGenus(node);
+        if (genus != null && !genus.isBlank() && !genus.equals(lastGenusSubTask)) {
+            monitor.subTask(genus);
+            return genus;
+        }
+        return lastGenusSubTask;
     }
 
     private static void applyFamily(String family, ChecklistRow accepted,
