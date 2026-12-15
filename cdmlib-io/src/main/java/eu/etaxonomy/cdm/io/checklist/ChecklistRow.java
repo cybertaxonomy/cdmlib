@@ -43,6 +43,8 @@ public class ChecklistRow {
     private Boolean hybrid;
     private Boolean hybridFormula;
     private Boolean hybridName;
+    /** {@code true} when the taxon/synonym is unpublished. */
+    private Boolean unpublished;
 
     public UUID getTaxonUuid() {
         return taxonUuid;
@@ -242,5 +244,13 @@ public class ChecklistRow {
 
     public void setHybridName(Boolean hybridName) {
         this.hybridName = hybridName;
+    }
+
+    public Boolean getUnpublished() {
+        return unpublished;
+    }
+
+    public void setUnpublished(Boolean unpublished) {
+        this.unpublished = unpublished;
     }
 }

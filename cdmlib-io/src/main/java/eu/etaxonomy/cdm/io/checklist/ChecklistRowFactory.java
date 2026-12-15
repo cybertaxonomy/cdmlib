@@ -143,7 +143,7 @@ public class ChecklistRowFactory {
             if (description.isComputed() && !config.isIncludeComputedDistributions()) {
                 continue;
             }
-            if (!(description.isPublish() || config.getTaxonNodeFilter().isIncludeUnpublished())) {
+            if (!(description.isPublish() || config.isIncludeUnpublishedDistributions())) {
                 continue;
             }
             for (DescriptionElementBase element : description.getElements()) {
@@ -272,6 +272,9 @@ public class ChecklistRowFactory {
         if (config.isIncludeTaxonStatus()) {
             TaxonStatus status = taxonBase.getTaxonStatus();
             row.setTaxonStatus(status == null ? "" : status.getLabel());
+        }
+        if (config.isIncludeUnpublished()) {
+            row.setUnpublished(Boolean.valueOf(!taxonBase.isPublish()));
         }
         if (config.isIncludeRevisionStatus() && taxonBase instanceof Taxon) {
             RevisionStatusInfo info = ((Taxon) taxonBase).getRevisionStatus();

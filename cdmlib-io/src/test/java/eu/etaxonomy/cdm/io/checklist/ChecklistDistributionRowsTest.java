@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import eu.etaxonomy.cdm.model.description.DescriptionType;
 import eu.etaxonomy.cdm.model.description.Distribution;
 import eu.etaxonomy.cdm.model.description.PresenceAbsenceTerm;
 import eu.etaxonomy.cdm.model.description.TaxonDescription;
@@ -26,7 +27,9 @@ import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.name.Rank;
 import eu.etaxonomy.cdm.model.name.TaxonName;
 import eu.etaxonomy.cdm.model.name.TaxonNameFactory;
+import eu.etaxonomy.cdm.model.taxon.Classification;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
+import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.test.TermTestBase;
 
 /**
@@ -82,7 +85,7 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         NamedArea europe = NamedArea.EUROPE();
         TaxonDescription computed = TaxonDescription.NewInstance(taxon);
         computed.setTypes(java.util.EnumSet.of(
-                eu.etaxonomy.cdm.model.description.DescriptionType.AGGREGATED_DISTRIBUTION));
+                DescriptionType.AGGREGATED_DISTRIBUTION));
         computed.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.NATIVE()));
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
@@ -116,9 +119,8 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.FILTERED_AREA_STATUS));
         assertEquals("Status (" + europe.getLabel() + ")", config.getFilteredAreaStatusHeader());
 
-        eu.etaxonomy.cdm.model.taxon.Classification classification =
-                eu.etaxonomy.cdm.model.taxon.Classification.NewInstance("Test");
-        eu.etaxonomy.cdm.model.taxon.TaxonNode node = classification.addChildTaxon(taxon, null, null);
+        Classification classification = Classification.NewInstance("Test");
+        TaxonNode node = classification.addChildTaxon(taxon, null, null);
         ChecklistRow row = factory.createAcceptedRow(node, config);
         assertEquals(PresenceAbsenceTerm.PRESENT().getLabel(), row.getFilteredAreaStatus());
     }
@@ -138,6 +140,46 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         assertEquals(ChecklistColumn.FULL_NAME, columns.get(1));
         assertEquals(ChecklistColumn.AREA, columns.get(2));
         assertEquals(ChecklistColumn.DISTRIBUTION_STATUS, columns.get(3));
+    }
+
+    @Test
+    public void testUnpublishedDistributionsOptional() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        TaxonDescription unpublished = TaxonDescription.NewInstance(taxon);
+        unpublished.setPublish(false);
+        unpublished.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.NATIVE()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeDistributions(true);
+        assertEquals(0, factory.createDistributionRows(taxon, config).size());
+
+        config.setIncludeUnpublishedDistributions(true);
+        assertEquals(1, factory.createDistributionRows(taxon, config).size());
+    }
+
+    @Test
+    public void testUnpublishedColumn() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+        taxon.setPublish(false);
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.getTaxonNodeFilter().setIncludeUnpublished(true);
+        config.setIncludeUnpublished(true);
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.UNPUBLISHED));
+
+        Classification classification = Classification.NewInstance("Test");
+        TaxonNode node = classification.addChildTaxon(taxon, null, null);
+        ChecklistRow row = factory.createAcceptedRow(node, config);
+        assertEquals(Boolean.TRUE, row.getUnpublished());
+        assertEquals("1", ChecklistColumn.UNPUBLISHED.valueOf(row));
     }
 
     @Test

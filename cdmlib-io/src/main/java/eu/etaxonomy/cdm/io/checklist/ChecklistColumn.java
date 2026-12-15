@@ -42,6 +42,7 @@ public enum ChecklistColumn {
     HYBRID("Hybrid", row -> bool(row.getHybrid())),
     HYBRID_FORMULA("HybridFormula", row -> bool(row.getHybridFormula())),
     HYBRID_NAME("HybridName", row -> bool(row.getHybridName())),
+    UNPUBLISHED("Unpublished", row -> bool(row.getUnpublished())),
     AREA("Area", ChecklistRow::getArea),
     DISTRIBUTION_STATUS("Status", ChecklistRow::getDistributionStatus),
     FILTERED_AREA_STATUS("AreaStatus", ChecklistRow::getFilteredAreaStatus);
@@ -142,6 +143,9 @@ public enum ChecklistColumn {
             columns.add(HYBRID);
             columns.add(HYBRID_FORMULA);
             columns.add(HYBRID_NAME);
+        }
+        if (config.isIncludeUnpublished()) {
+            columns.add(UNPUBLISHED);
         }
         return columns;
     }

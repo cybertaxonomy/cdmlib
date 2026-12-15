@@ -65,6 +65,13 @@ public class ChecklistExportConfigurator
     private boolean includeDistributions = false;
     /** When distributions are exported, include computed/aggregated distribution descriptions (default {@code true}). */
     private boolean includeComputedDistributions = true;
+    /** When distributions are exported, also include unpublished distribution descriptions (default {@code false}). */
+    private boolean includeUnpublishedDistributions = false;
+    /**
+     * Optional column flagging unpublished taxa ({@code 1}/{@code 0}). Only effective when
+     * {@link eu.etaxonomy.cdm.filter.TaxonNodeFilter#isIncludeUnpublished()} is {@code true}.
+     */
+    private boolean includeUnpublished = false;
     /**
      * Optional {@code TermTree<NamedArea>}: only areas contained in this tree are exported
      * in the distributions table ({@code null} = no area filter).
@@ -436,6 +443,24 @@ public class ChecklistExportConfigurator
 
     public void setIncludeComputedDistributions(boolean includeComputedDistributions) {
         this.includeComputedDistributions = includeComputedDistributions;
+    }
+
+    public boolean isIncludeUnpublishedDistributions() {
+        return includeUnpublishedDistributions;
+    }
+
+    public void setIncludeUnpublishedDistributions(boolean includeUnpublishedDistributions) {
+        this.includeUnpublishedDistributions = includeUnpublishedDistributions;
+    }
+
+    public boolean isIncludeUnpublished() {
+        return includeUnpublished
+                && getTaxonNodeFilter() != null
+                && getTaxonNodeFilter().isIncludeUnpublished();
+    }
+
+    public void setIncludeUnpublished(boolean includeUnpublished) {
+        this.includeUnpublished = includeUnpublished;
     }
 
     public UUID getAreaTree() {
