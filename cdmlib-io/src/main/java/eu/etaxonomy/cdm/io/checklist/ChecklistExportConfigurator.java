@@ -74,8 +74,16 @@ public class ChecklistExportConfigurator
      */
     private boolean includeUnpublished = false;
     /**
-     * Optional {@code TermTree<NamedArea>}: only areas contained in this tree are exported
-     * in the distributions table ({@code null} = no area filter).
+     * When a single geo-filter area is set, controls how that filter applies to the
+     * distributions table. Ignored when no geo filter is present.
+     */
+    private ChecklistDistributionAreaFilterMode distributionAreaFilterMode =
+            ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA;
+    /**
+     * Optional {@code TermTree<NamedArea>}: used without a geo filter as an area allow-list,
+     * with {@link ChecklistDistributionAreaFilterMode#AREA_TREE}, and with
+     * {@link ChecklistDistributionAreaFilterMode#GEO_AREA_AND_SUBAREAS} to define the
+     * area hierarchy for sub-area expansion ({@code null} = no tree).
      */
     private UUID areaTree;
     /**
@@ -470,6 +478,16 @@ public class ChecklistExportConfigurator
 
     public void setIncludeUnpublished(boolean includeUnpublished) {
         this.includeUnpublished = includeUnpublished;
+    }
+
+    public ChecklistDistributionAreaFilterMode getDistributionAreaFilterMode() {
+        return distributionAreaFilterMode;
+    }
+
+    public void setDistributionAreaFilterMode(ChecklistDistributionAreaFilterMode distributionAreaFilterMode) {
+        this.distributionAreaFilterMode = distributionAreaFilterMode == null
+                ? ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA
+                : distributionAreaFilterMode;
     }
 
     public UUID getAreaTree() {

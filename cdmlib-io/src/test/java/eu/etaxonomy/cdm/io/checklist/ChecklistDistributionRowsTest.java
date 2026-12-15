@@ -183,6 +183,66 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
     }
 
     @Test
+    public void testExactGeoAreaFilterForDistributions() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        NamedArea africa = NamedArea.AFRICA();
+        TaxonDescription description = TaxonDescription.NewInstance(taxon);
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.PRESENT()));
+        description.addElement(Distribution.NewInstance(africa, PresenceAbsenceTerm.INTRODUCED()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeDistributions(true);
+        config.getTaxonNodeFilter().orArea(europe);
+        config.setDistributionAreaFilterMode(ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA);
+        config.setAllowedDistributionAreaUuids(java.util.Collections.singleton(europe.getUuid()));
+
+        List<ChecklistRow> rows = factory.createDistributionRows(taxon, config);
+        assertEquals(1, rows.size());
+        assertEquals(europe.getLabel(), rows.get(0).getArea());
+    }
+
+    @Test
+    public void testNoAreaFilterModeAllowsAllAreas() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        NamedArea africa = NamedArea.AFRICA();
+        TaxonDescription description = TaxonDescription.NewInstance(taxon);
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.PRESENT()));
+        description.addElement(Distribution.NewInstance(africa, PresenceAbsenceTerm.INTRODUCED()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeDistributions(true);
+        config.getTaxonNodeFilter().orArea(europe);
+        config.setDistributionAreaFilterMode(ChecklistDistributionAreaFilterMode.NONE);
+        config.setAllowedDistributionAreaUuids(null);
+
+        assertEquals(2, factory.createDistributionRows(taxon, config).size());
+    }
+
+    @Test
+    public void testAreaHasSubareasInTree() {
+        NamedArea parent = NamedArea.NewInstance("Parent", "Parent", "PAR");
+        NamedArea child = NamedArea.NewInstance("Child", "Child", "CHD");
+        eu.etaxonomy.cdm.model.term.TermTree<NamedArea> tree =
+                eu.etaxonomy.cdm.model.term.TermTree.NewInstance(eu.etaxonomy.cdm.model.term.TermType.NamedArea);
+        eu.etaxonomy.cdm.model.term.TermNode<NamedArea> parentNode = tree.getRoot().addChild(parent);
+        parentNode.addChild(child);
+
+        assertTrue(ChecklistClassificationExport.areaHasSubareasInTree(tree, parent.getUuid()));
+        assertTrue(!ChecklistClassificationExport.areaHasSubareasInTree(tree, child.getUuid()));
+        assertTrue(!ChecklistClassificationExport.areaHasSubareasInTree(tree, NamedArea.EUROPE().getUuid()));
+    }
+
+    @Test
     public void testAreaAndStatusTreeFilters() {
         TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
         name.setGenusOrUninomial("Aster");

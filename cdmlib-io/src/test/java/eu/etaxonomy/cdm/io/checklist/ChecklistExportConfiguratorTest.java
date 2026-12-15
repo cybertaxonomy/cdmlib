@@ -53,6 +53,8 @@ public class ChecklistExportConfiguratorTest {
         assertTrue(config.isIncludeComputedDistributions());
         assertFalse(config.isIncludeUnpublishedDistributions());
         assertFalse(config.isIncludeUnpublished());
+        assertEquals(ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA,
+                config.getDistributionAreaFilterMode());
         assertTrue(config.isIncludeHeaderLines());
         assertTrue(config.isCreateZipFile());
         assertEquals(ChecklistOutputFormat.XLSX, config.getOutputFormat());

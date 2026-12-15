@@ -10,6 +10,7 @@ package eu.etaxonomy.cdm.io.checklist;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +30,8 @@ import eu.etaxonomy.cdm.model.name.Rank;
 import eu.etaxonomy.cdm.model.name.TaxonName;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
+import eu.etaxonomy.cdm.model.term.DefinedTermBase;
+import eu.etaxonomy.cdm.model.term.TermNode;
 import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.persistence.dao.term.ITermTreeDao;
 import eu.etaxonomy.cdm.persistence.dto.TermDto;
@@ -172,12 +175,35 @@ public class ChecklistClassificationExport
     }
 
     /**
-     * Resolves optional area/status term trees into UUID sets used while aggregating
-     * distributions. Clears previous filters when the corresponding tree UUID is unset.
+     * Resolves optional area/status filters into UUID sets used while aggregating
+     * distributions.
      */
     private void resolveDistributionTermFilters(ChecklistExportConfigurator config) {
-        config.setAllowedDistributionAreaUuids(loadTermUuids(config.getAreaTree()));
+        config.setAllowedDistributionAreaUuids(resolveAllowedDistributionAreas(config));
         config.setAllowedDistributionStatusUuids(loadTermUuids(config.getStatusTree()));
+    }
+
+    private Set<UUID> resolveAllowedDistributionAreas(ChecklistExportConfigurator config) {
+        if (!config.hasSingleAreaFilter()) {
+            return loadTermUuids(config.getAreaTree());
+        }
+        UUID geoAreaUuid = config.getSingleAreaFilterUuid();
+        ChecklistDistributionAreaFilterMode mode = config.getDistributionAreaFilterMode();
+        if (mode == null) {
+            mode = ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA;
+        }
+        switch (mode) {
+            case NONE:
+                return null;
+            case AREA_TREE:
+                return loadTermUuids(config.getAreaTree());
+            case GEO_AREA_AND_SUBAREAS:
+                return loadAreaAndDescendantUuids(config.getAreaTree(), geoAreaUuid);
+            case EXACT_GEO_AREA:
+            default:
+                return geoAreaUuid == null ? new HashSet<>()
+                        : new HashSet<>(Collections.singleton(geoAreaUuid));
+        }
     }
 
     private Set<UUID> loadTermUuids(UUID treeUuid) {
@@ -196,6 +222,67 @@ public class ChecklistClassificationExport
                 .filter(term -> term != null && term.getUuid() != null)
                 .map(TermDto::getUuid)
                 .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    /**
+     * Geo-filter area plus all descendant areas under that area in the given term tree.
+     * If the tree is missing or the area is not found, falls back to the area alone.
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    private Set<UUID> loadAreaAndDescendantUuids(UUID treeUuid, UUID areaUuid) {
+        Set<UUID> result = new HashSet<>();
+        if (areaUuid != null) {
+            result.add(areaUuid);
+        }
+        if (areaUuid == null || treeUuid == null || termTreeDao == null) {
+            return result;
+        }
+        TermTree tree = termTreeDao.load(treeUuid);
+        if (tree == null || tree.getRoot() == null) {
+            return result;
+        }
+        TermNode node = findNodeByTermUuid(tree.getRoot(), areaUuid);
+        if (node == null) {
+            return result;
+        }
+        Set<DefinedTermBase> terms = new HashSet<>();
+        node.getDistinctTermsRecursive(terms);
+        for (DefinedTermBase term : terms) {
+            if (term != null && term.getUuid() != null) {
+                result.add(term.getUuid());
+            }
+        }
+        return result;
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    private static TermNode findNodeByTermUuid(TermNode node, UUID termUuid) {
+        if (node == null || termUuid == null) {
+            return null;
+        }
+        DefinedTermBase term = node.getTerm();
+        if (term != null && termUuid.equals(term.getUuid())) {
+            return node;
+        }
+        for (Object childObj : node.getChildNodes()) {
+            TermNode found = findNodeByTermUuid((TermNode) childObj, termUuid);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * {@code true} when {@code areaUuid} has at least one child in the given area tree.
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    public static boolean areaHasSubareasInTree(TermTree tree, UUID areaUuid) {
+        if (tree == null || tree.getRoot() == null || areaUuid == null) {
+            return false;
+        }
+        TermNode node = findNodeByTermUuid(tree.getRoot(), areaUuid);
+        return node != null && node.getChildNodes() != null && !node.getChildNodes().isEmpty();
     }
 
     private static void applyFamily(String family, ChecklistRow accepted,
