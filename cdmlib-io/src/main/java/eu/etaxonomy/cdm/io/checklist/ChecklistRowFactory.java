@@ -30,6 +30,7 @@ import eu.etaxonomy.cdm.model.description.PresenceAbsenceTerm;
 import eu.etaxonomy.cdm.model.description.TaxonDescription;
 import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.name.NomenclaturalStatus;
+import eu.etaxonomy.cdm.model.name.Rank;
 import eu.etaxonomy.cdm.model.name.TaxonName;
 import eu.etaxonomy.cdm.model.taxon.Synonym;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
@@ -55,6 +56,9 @@ public class ChecklistRowFactory {
         }
         Taxon taxon = node.getTaxon();
         ChecklistRow row = createBaseRow(taxon, ChecklistRecordType.ACCEPTED, null, config);
+        if (config.isIncludeTreeIndex()) {
+            row.setTreeIndex(node.treeIndex() == null ? "" : node.treeIndex());
+        }
         if (config.isIncludePlacementStatus()) {
             TaxonNodeStatus status = node.getStatus();
             row.setPlacementStatus(status == null ? "" : status.getLabel());
@@ -194,6 +198,10 @@ public class ChecklistRowFactory {
         TaxonName name = taxonBase.getName();
         if (name != null) {
             row.setFullName(name.getTitleCache());
+            if (config.isIncludeRank()) {
+                Rank rank = name.getRank();
+                row.setRank(rank == null ? "" : rank.getLabel());
+            }
             if (config.isIncludeNameCacheAndAuthorship()) {
                 row.setNameCache(name.getNameCache());
                 row.setAuthorship(name.getAuthorshipCache());

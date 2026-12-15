@@ -23,6 +23,8 @@ public class ChecklistRow {
     private String nameCache;
     private String authorship;
     private String family;
+    private String rank;
+    private String treeIndex;
     private String area;
     private String distributionStatus;
     private ChecklistRecordType recordType;
@@ -75,6 +77,22 @@ public class ChecklistRow {
 
     public void setFamily(String family) {
         this.family = family;
+    }
+
+    public String getRank() {
+        return rank;
+    }
+
+    public void setRank(String rank) {
+        this.rank = rank;
+    }
+
+    public String getTreeIndex() {
+        return treeIndex;
+    }
+
+    public void setTreeIndex(String treeIndex) {
+        this.treeIndex = treeIndex;
     }
 
     public String getArea() {

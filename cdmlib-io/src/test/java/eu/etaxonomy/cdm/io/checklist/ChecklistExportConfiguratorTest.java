@@ -38,6 +38,8 @@ public class ChecklistExportConfiguratorTest {
         assertFalse(config.isIncludeNomenclaturalStatus());
         assertFalse(config.isIncludeHybridInfo());
         assertFalse(config.isIncludeFamily());
+        assertTrue(config.isIncludeRank());
+        assertFalse(config.isIncludeTreeIndex());
         assertFalse(config.isIncludeDistributions());
         assertTrue(config.isIncludeComputedDistributions());
         assertTrue(config.isIncludeHeaderLines());
@@ -77,7 +79,7 @@ public class ChecklistExportConfiguratorTest {
     @Test
     public void testActiveColumnsMinimumAndOptional() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        assertEquals(3, ChecklistColumn.activeColumns(config).size()); // UUID, Fullname, TaxonStatus
+        assertEquals(4, ChecklistColumn.activeColumns(config).size()); // UUID, Fullname, Rank, TaxonStatus
 
         config.setIncludeNameCacheAndAuthorship(true);
         config.setDoSynonyms(true);

@@ -40,6 +40,8 @@ public class ChecklistExportConfigurator
     private boolean includeNomenclaturalStatus = false;
     private boolean includeHybridInfo = false;
     private boolean includeFamily = false;
+    private boolean includeRank = true;
+    private boolean includeTreeIndex = false;
     private boolean includeDistributions = false;
     /** When distributions are exported, include computed/aggregated distribution descriptions (default {@code true}). */
     private boolean includeComputedDistributions = true;
@@ -258,6 +260,22 @@ public class ChecklistExportConfigurator
 
     public void setIncludeFamily(boolean includeFamily) {
         this.includeFamily = includeFamily;
+    }
+
+    public boolean isIncludeRank() {
+        return includeRank;
+    }
+
+    public void setIncludeRank(boolean includeRank) {
+        this.includeRank = includeRank;
+    }
+
+    public boolean isIncludeTreeIndex() {
+        return includeTreeIndex;
+    }
+
+    public void setIncludeTreeIndex(boolean includeTreeIndex) {
+        this.includeTreeIndex = includeTreeIndex;
     }
 
     public boolean isIncludeDistributions() {
