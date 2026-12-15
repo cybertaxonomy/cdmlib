@@ -77,6 +77,10 @@ public class ChecklistClassificationExport
      */
     @Override
     public long countSteps(ChecklistExportState state) {
+        IProgressMonitor monitor = state.getConfig().getProgressMonitor();
+        if (monitor != null) {
+            monitor.subTask("Counting matching taxa");
+        }
         int taxonTicks = Math.max(countMatchingTaxa(state), 1);
         return filterTicksFor(taxonTicks) + taxonTicks + TICKS_WRITE;
     }
@@ -98,9 +102,11 @@ public class ChecklistClassificationExport
     protected void doInvoke(ChecklistExportState state) {
         IProgressMonitor monitor = state.getCurrentIoProgressMonitor();
         ChecklistExportConfigurator config = state.getConfig();
+        monitor.subTask("Counting matching taxa");
         int taxonTicks = Math.max(countMatchingTaxa(state), 1);
         int filterTicks = filterTicksFor(taxonTicks);
         monitor.beginTask("Checklist Export", filterTicks + taxonTicks + TICKS_WRITE);
+        monitor.subTask("Resolving distribution filters");
 
         TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner = null;
         try {
@@ -114,11 +120,13 @@ public class ChecklistClassificationExport
             partitioner.initialize();
             monitor.worked(filterTicks);
 
+            monitor.subTask("Opening export writer");
             state.setTempFileStore(exportTempFileStore != null
                     ? exportTempFileStore
                     : ExportTempFileStore.getShared());
             state.openSink();
 
+            monitor.subTask("Reading taxa");
             TaxonNode node = nextNode(partitioner, state, monitor, 0);
             int nodesProcessed = 0;
             String lastProgressSubTask = null;
