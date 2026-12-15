@@ -8,6 +8,9 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
+import java.util.Set;
+import java.util.UUID;
+
 import eu.etaxonomy.cdm.database.ICdmDataSource;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.io.common.CsvIOConfigurator;
@@ -62,6 +65,26 @@ public class ChecklistExportConfigurator
     private boolean includeDistributions = false;
     /** When distributions are exported, include computed/aggregated distribution descriptions (default {@code true}). */
     private boolean includeComputedDistributions = true;
+    /**
+     * Optional {@code TermTree<NamedArea>}: only areas contained in this tree are exported
+     * in the distributions table ({@code null} = no area filter).
+     */
+    private UUID areaTree;
+    /**
+     * Optional {@code TermTree<PresenceAbsenceTerm>}: only statuses contained in this tree
+     * are considered when aggregating distribution status ({@code null} = no status filter).
+     */
+    private UUID statusTree;
+    /**
+     * Resolved area UUIDs from {@link #areaTree} for the current export run.
+     * {@code null} means unrestricted; empty means no area matches.
+     */
+    private transient Set<UUID> allowedDistributionAreaUuids;
+    /**
+     * Resolved status UUIDs from {@link #statusTree} for the current export run.
+     * {@code null} means unrestricted; empty means no status matches.
+     */
+    private transient Set<UUID> allowedDistributionStatusUuids;
     private boolean includeHeaderLines = true;
 
     /**
@@ -413,6 +436,54 @@ public class ChecklistExportConfigurator
 
     public void setIncludeComputedDistributions(boolean includeComputedDistributions) {
         this.includeComputedDistributions = includeComputedDistributions;
+    }
+
+    public UUID getAreaTree() {
+        return areaTree;
+    }
+
+    public void setAreaTree(UUID areaTree) {
+        this.areaTree = areaTree;
+    }
+
+    public UUID getStatusTree() {
+        return statusTree;
+    }
+
+    public void setStatusTree(UUID statusTree) {
+        this.statusTree = statusTree;
+    }
+
+    public Set<UUID> getAllowedDistributionAreaUuids() {
+        return allowedDistributionAreaUuids;
+    }
+
+    /**
+     * Sets the resolved area filter for the export run. Pass {@code null} for no filter.
+     */
+    public void setAllowedDistributionAreaUuids(Set<UUID> allowedDistributionAreaUuids) {
+        this.allowedDistributionAreaUuids = allowedDistributionAreaUuids;
+    }
+
+    public Set<UUID> getAllowedDistributionStatusUuids() {
+        return allowedDistributionStatusUuids;
+    }
+
+    /**
+     * Sets the resolved status filter for the export run. Pass {@code null} for no filter.
+     */
+    public void setAllowedDistributionStatusUuids(Set<UUID> allowedDistributionStatusUuids) {
+        this.allowedDistributionStatusUuids = allowedDistributionStatusUuids;
+    }
+
+    public boolean isDistributionAreaAllowed(UUID areaUuid) {
+        return allowedDistributionAreaUuids == null
+                || (areaUuid != null && allowedDistributionAreaUuids.contains(areaUuid));
+    }
+
+    public boolean isDistributionStatusAllowed(UUID statusUuid) {
+        return allowedDistributionStatusUuids == null
+                || (statusUuid != null && allowedDistributionStatusUuids.contains(statusUuid));
     }
 
     public boolean isIncludeHeaderLines() {

@@ -158,7 +158,11 @@ public class ChecklistRowFactory {
                 NamedArea area = HibernateProxyHelper.deproxy(distribution.getArea(), NamedArea.class);
                 PresenceAbsenceTerm status = HibernateProxyHelper.deproxy(distribution.getStatus(),
                         PresenceAbsenceTerm.class);
-                if (area == null || area.getUuid() == null || status == null) {
+                if (area == null || area.getUuid() == null || status == null || status.getUuid() == null) {
+                    continue;
+                }
+                if (!config.isDistributionAreaAllowed(area.getUuid())
+                        || !config.isDistributionStatusAllowed(status.getUuid())) {
                     continue;
                 }
                 UUID areaUuid = area.getUuid();

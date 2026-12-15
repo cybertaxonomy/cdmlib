@@ -11,7 +11,11 @@ package eu.etaxonomy.cdm.io.checklist;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -134,5 +138,38 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         assertEquals(ChecklistColumn.FULL_NAME, columns.get(1));
         assertEquals(ChecklistColumn.AREA, columns.get(2));
         assertEquals(ChecklistColumn.DISTRIBUTION_STATUS, columns.get(3));
+    }
+
+    @Test
+    public void testAreaAndStatusTreeFilters() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        NamedArea africa = NamedArea.AFRICA();
+        TaxonDescription description = TaxonDescription.NewInstance(taxon);
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.PRESENT()));
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.ABSENT()));
+        description.addElement(Distribution.NewInstance(africa, PresenceAbsenceTerm.INTRODUCED()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeDistributions(true);
+
+        Set<UUID> onlyEurope = new HashSet<>(Collections.singleton(europe.getUuid()));
+        config.setAllowedDistributionAreaUuids(onlyEurope);
+        List<ChecklistRow> areaFiltered = factory.createDistributionRows(taxon, config);
+        assertEquals(1, areaFiltered.size());
+        assertEquals(europe.getLabel(), areaFiltered.get(0).getArea());
+        assertEquals(PresenceAbsenceTerm.PRESENT().getLabel(), areaFiltered.get(0).getDistributionStatus());
+
+        config.setAllowedDistributionAreaUuids(null);
+        Set<UUID> onlyAbsent = new HashSet<>(Collections.singleton(PresenceAbsenceTerm.ABSENT().getUuid()));
+        config.setAllowedDistributionStatusUuids(onlyAbsent);
+        List<ChecklistRow> statusFiltered = factory.createDistributionRows(taxon, config);
+        assertEquals(1, statusFiltered.size());
+        assertEquals(europe.getLabel(), statusFiltered.get(0).getArea());
+        assertEquals(PresenceAbsenceTerm.ABSENT().getLabel(), statusFiltered.get(0).getDistributionStatus());
     }
 }

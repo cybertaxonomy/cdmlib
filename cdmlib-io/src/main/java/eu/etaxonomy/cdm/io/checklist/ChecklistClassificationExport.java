@@ -10,7 +10,11 @@ package eu.etaxonomy.cdm.io.checklist;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -23,6 +27,9 @@ import eu.etaxonomy.cdm.io.common.TaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.out.TaxonNodeFilterExportBase;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
+import eu.etaxonomy.cdm.model.term.TermTree;
+import eu.etaxonomy.cdm.persistence.dao.term.ITermTreeDao;
+import eu.etaxonomy.cdm.persistence.dto.TermDto;
 
 /**
  * Tabular checklist export of taxon names for a classification or subtree.
@@ -44,6 +51,9 @@ public class ChecklistClassificationExport
     @Autowired
     private ChecklistRowFactory rowFactory;
 
+    @Autowired
+    private ITermTreeDao termTreeDao;
+
     public ChecklistClassificationExport() {
         this.ioName = this.getClass().getSimpleName();
     }
@@ -54,6 +64,7 @@ public class ChecklistClassificationExport
         IProgressMonitor monitor = state.getCurrentIoProgressMonitor();
         monitor.beginTask("Checklist Export", TICKS_TOTAL);
         ChecklistExportConfigurator config = state.getConfig();
+        resolveDistributionTermFilters(config);
 
         try {
             TaxonNodeOutStreamPartitioner<ChecklistExportState> partitioner =
@@ -151,6 +162,33 @@ public class ChecklistClassificationExport
                     "taxon.descriptions.elements.status"));
         }
         return paths;
+    }
+
+    /**
+     * Resolves optional area/status term trees into UUID sets used while aggregating
+     * distributions. Clears previous filters when the corresponding tree UUID is unset.
+     */
+    private void resolveDistributionTermFilters(ChecklistExportConfigurator config) {
+        config.setAllowedDistributionAreaUuids(loadTermUuids(config.getAreaTree()));
+        config.setAllowedDistributionStatusUuids(loadTermUuids(config.getStatusTree()));
+    }
+
+    private Set<UUID> loadTermUuids(UUID treeUuid) {
+        if (treeUuid == null || termTreeDao == null) {
+            return null;
+        }
+        TermTree<?> tree = termTreeDao.load(treeUuid);
+        if (tree == null) {
+            return new HashSet<>();
+        }
+        List<TermDto> terms = termTreeDao.getListOfChildren(tree);
+        if (terms == null || terms.isEmpty()) {
+            return new HashSet<>();
+        }
+        return terms.stream()
+                .filter(term -> term != null && term.getUuid() != null)
+                .map(TermDto::getUuid)
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
     private static void applyFamily(String family, ChecklistRow accepted,
