@@ -106,12 +106,16 @@ public class ChecklistClassificationExportTest
         testExceptionsErrorsWarnings(result);
         assertNotNull(checkAndGetData(result));
 
-        assertEquals((int) expectedTaxa, monitor.getTotalWork(),
-                "Main progress monitor total work should equal the number of taxa to export");
+        // countSteps = filter(~5%) + taxa + write(1)
+        int taxonTicks = (int) Math.max(expectedTaxa, 1);
+        int filterTicks = Math.max(1, (int) Math.round(taxonTicks * 5 / 95.0));
+        int expectedTotal = filterTicks + taxonTicks + 1;
+        assertEquals(expectedTotal, monitor.getTotalWork(),
+                "Main progress monitor total work should include filter, taxa and write ticks");
         assertEquals(100.0, monitor.getPercentage(), 0.5,
                 "Progress should reach completion after export");
         assertTrue(monitor.getWorkDone() >= monitor.getTotalWork() - 0.01,
-                "Work done should cover the planned taxon-based total");
+                "Work done should cover the planned total");
     }
 
     @Override

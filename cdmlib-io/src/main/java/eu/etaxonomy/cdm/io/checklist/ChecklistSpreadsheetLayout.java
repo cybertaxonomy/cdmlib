@@ -57,6 +57,34 @@ final class ChecklistSpreadsheetLayout {
         return widths;
     }
 
+    /**
+     * Initial column widths from headers only (for streaming writers).
+     */
+    static int[] initialColumnWidths(List<ChecklistColumn> columns, ChecklistExportConfigurator config) {
+        int[] widths = new int[columns.size()];
+        Arrays.fill(widths, MIN_COLUMN_CHARS);
+        if (config != null && config.isIncludeHeaderLines()) {
+            String[] headers = ChecklistColumn.headers(columns, config);
+            for (int i = 0; i < headers.length; i++) {
+                widths[i] = clamp(length(headers[i]));
+            }
+        }
+        return widths;
+    }
+
+    /**
+     * Widens {@code widths} in place from one data row (streaming).
+     */
+    static void noteValues(int[] widths, String[] values) {
+        if (widths == null || values == null) {
+            return;
+        }
+        int n = Math.min(widths.length, values.length);
+        for (int i = 0; i < n; i++) {
+            widths[i] = Math.max(widths[i], clamp(length(values[i])));
+        }
+    }
+
     private static int length(String value) {
         return value == null ? 0 : value.length();
     }

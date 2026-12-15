@@ -8,7 +8,6 @@
 */
 package eu.etaxonomy.cdm.io.checklist;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
@@ -28,15 +27,9 @@ import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 public class ChecklistExportState
         extends TaxonNodeFilterExportStateBase<ChecklistExportConfigurator, ChecklistExportState> {
 
-    private final List<ChecklistRow> acceptedRows = new ArrayList<>();
-    private final List<ChecklistRow> synonymRows = new ArrayList<>();
-    private final List<ChecklistRow> relatedNameRows = new ArrayList<>();
-    private final List<ChecklistRow> distributionRows = new ArrayList<>();
-
-    /** Synonym/related rows postponed until after the accepted list (BELOW_TAXON_LIST). */
-    private final List<ChecklistRow> deferredTrailingRows = new ArrayList<>();
-
     private final ChecklistExportResultProcessor processor;
+
+    private ChecklistExportSink sink;
 
     /**
      * Family name remembered while walking the classification in tree / rank order.
@@ -60,60 +53,54 @@ public class ChecklistExportState
         return processor;
     }
 
-    public List<ChecklistRow> getAcceptedRows() {
-        return acceptedRows;
+    public void openSink() throws Exception {
+        if (sink != null) {
+            sink.close();
+        }
+        sink = ChecklistExportSink.open(getConfig());
     }
 
-    public List<ChecklistRow> getSynonymRows() {
-        return synonymRows;
+    ChecklistExportSink getSink() {
+        return sink;
     }
 
-    public List<ChecklistRow> getRelatedNameRows() {
-        return relatedNameRows;
+    public void addAccepted(ChecklistRow row) throws Exception {
+        write(acceptedTable(), row);
     }
 
-    public List<ChecklistRow> getDistributionRows() {
-        return distributionRows;
+    public void addSynonym(ChecklistRow row) throws Exception {
+        write(ChecklistTable.SYNONYMS, row);
     }
 
-    public List<ChecklistRow> getDeferredTrailingRows() {
-        return deferredTrailingRows;
+    public void addRelatedName(ChecklistRow row) throws Exception {
+        write(ChecklistTable.RELATED_NAMES, row);
     }
 
-    public void addAccepted(ChecklistRow row) {
-        if (row != null) {
-            acceptedRows.add(row);
+    public void addDistribution(ChecklistRow row) throws Exception {
+        write(ChecklistTable.DISTRIBUTIONS, row);
+    }
+
+    public void addDistributions(List<ChecklistRow> rows) throws Exception {
+        if (rows == null) {
+            return;
+        }
+        for (ChecklistRow row : rows) {
+            addDistribution(row);
         }
     }
 
-    public void addSynonym(ChecklistRow row) {
-        if (row != null) {
-            synonymRows.add(row);
-        }
+    private ChecklistTable acceptedTable() {
+        return getConfig().needsSynonymTable() ? ChecklistTable.TAXA : ChecklistTable.CHECKLIST;
     }
 
-    public void addRelatedName(ChecklistRow row) {
-        if (row != null) {
-            relatedNameRows.add(row);
+    private void write(ChecklistTable table, ChecklistRow row) throws Exception {
+        if (row == null) {
+            return;
         }
-    }
-
-    public void addDistribution(ChecklistRow row) {
-        if (row != null) {
-            distributionRows.add(row);
+        if (sink == null) {
+            throw new IllegalStateException("Checklist export sink is not open");
         }
-    }
-
-    public void addDistributions(List<ChecklistRow> rows) {
-        if (rows != null) {
-            distributionRows.addAll(rows);
-        }
-    }
-
-    public void addDeferredTrailing(List<ChecklistRow> rows) {
-        if (rows != null) {
-            deferredTrailingRows.addAll(rows);
-        }
+        sink.write(table, row);
     }
 
     /**

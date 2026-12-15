@@ -78,7 +78,7 @@ public class ChecklistCsvWriter {
         return baos.toByteArray();
     }
 
-    private void writeLine(Writer writer, String[] values, ChecklistExportConfigurator config)
+    static void writeLine(Writer writer, String[] values, ChecklistExportConfigurator config)
             throws IOException {
         String enclosed = config.getFieldsEnclosedBy();
         String terminated = config.getFieldsTerminatedBy();
@@ -93,7 +93,7 @@ public class ChecklistCsvWriter {
         writer.write(config.getLinesTerminatedBy());
     }
 
-    private String escape(String value, String enclosedBy, String lineEnd) {
+    private static String escape(String value, String enclosedBy, String lineEnd) {
         if (value == null) {
             return "";
         }

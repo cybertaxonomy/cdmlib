@@ -109,6 +109,8 @@ public class ChecklistClassificationExport
             partitioner.initialize();
             monitor.worked(filterTicks);
 
+            state.openSink();
+
             TaxonNode node = nextNode(partitioner, state, monitor, 0);
             int nodesProcessed = 0;
             String lastProgressSubTask = null;
@@ -206,7 +208,8 @@ public class ChecklistClassificationExport
         return String.valueOf(node.getUuid());
     }
 
-    private void handleNode(TaxonNode node, ChecklistExportState state, ChecklistExportConfigurator config) {
+    private void handleNode(TaxonNode node, ChecklistExportState state, ChecklistExportConfigurator config)
+            throws Exception {
         ChecklistRow accepted = rowFactory.createAcceptedRow(node, config);
         if (accepted == null) {
             return;
@@ -247,7 +250,7 @@ public class ChecklistClassificationExport
                 // WITH_SYNONYMS + SEPARATE_TABLE → synonyms table
                 state.addSynonym(related);
             }
-        } else if (layout == ChecklistSynonymLayout.BELOW_TAXON) {
+        } else { // BELOW_TAXON
             state.addAccepted(accepted);
             for (ChecklistRow syn : synonymRows) {
                 state.addAccepted(syn);
@@ -255,10 +258,6 @@ public class ChecklistClassificationExport
             for (ChecklistRow related : withSynonymLayoutRelated) {
                 state.addAccepted(related);
             }
-        } else { // BELOW_TAXON_LIST
-            state.addAccepted(accepted);
-            state.addDeferredTrailing(synonymRows);
-            state.addDeferredTrailing(withSynonymLayoutRelated);
         }
 
         for (ChecklistRow related : separateRelated) {
