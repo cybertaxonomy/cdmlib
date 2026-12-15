@@ -42,7 +42,8 @@ public enum ChecklistColumn {
     HYBRID_FORMULA("HybridFormula", row -> bool(row.getHybridFormula())),
     HYBRID_NAME("HybridName", row -> bool(row.getHybridName())),
     AREA("Area", ChecklistRow::getArea),
-    DISTRIBUTION_STATUS("Status", ChecklistRow::getDistributionStatus);
+    DISTRIBUTION_STATUS("Status", ChecklistRow::getDistributionStatus),
+    FILTERED_AREA_STATUS("AreaStatus", ChecklistRow::getFilteredAreaStatus);
 
     private final String header;
     private final Function<ChecklistRow, String> extractor;
@@ -113,6 +114,9 @@ public enum ChecklistColumn {
         if (config.isIncludeTaxonStatus()) {
             columns.add(TAXON_STATUS);
         }
+        if (config.isIncludeFilteredAreaStatus()) {
+            columns.add(FILTERED_AREA_STATUS);
+        }
         if (config.isIncludePlacementStatus()) {
             columns.add(PLACEMENT_STATUS);
             columns.add(PLACEMENT_STATUS_COMMENT);
@@ -135,9 +139,18 @@ public enum ChecklistColumn {
     }
 
     public static String[] headers(List<ChecklistColumn> columns) {
+        return headers(columns, null);
+    }
+
+    public static String[] headers(List<ChecklistColumn> columns, ChecklistExportConfigurator config) {
         String[] headers = new String[columns.size()];
         for (int i = 0; i < columns.size(); i++) {
-            headers[i] = columns.get(i).getHeader();
+            ChecklistColumn column = columns.get(i);
+            if (column == FILTERED_AREA_STATUS && config != null) {
+                headers[i] = config.getFilteredAreaStatusHeader();
+            } else {
+                headers[i] = column.getHeader();
+            }
         }
         return headers;
     }

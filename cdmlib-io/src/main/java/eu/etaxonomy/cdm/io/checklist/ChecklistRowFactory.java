@@ -66,6 +66,11 @@ public class ChecklistRowFactory {
             String note = node.preferredPlacementNote(Language.DEFAULT());
             row.setPlacementStatusComment(note == null ? "" : note);
         }
+        if (config.isIncludeFilteredAreaStatus()) {
+            UUID areaUuid = config.getSingleAreaFilterUuid();
+            PresenceAbsenceTerm status = highestStatusForArea(taxon, areaUuid, config);
+            row.setFilteredAreaStatus(status == null ? "" : status.getLabel());
+        }
         return row;
     }
 
@@ -97,7 +102,40 @@ public class ChecklistRowFactory {
 
         Map<UUID, PresenceAbsenceTerm> bestStatusByArea = new LinkedHashMap<>();
         Map<UUID, NamedArea> areaByUuid = new LinkedHashMap<>();
+        collectHighestStatusByArea(taxon, config, bestStatusByArea, areaByUuid);
 
+        String fullName = fullNameOf(taxon);
+        List<UUID> areaUuids = new ArrayList<>(bestStatusByArea.keySet());
+        areaUuids.sort(Comparator.comparing(uuid -> areaLabel(areaByUuid.get(uuid)),
+                String.CASE_INSENSITIVE_ORDER));
+
+        for (UUID areaUuid : areaUuids) {
+            ChecklistRow row = new ChecklistRow();
+            row.setTaxonUuid(taxon.getUuid());
+            row.setFullName(fullName);
+            row.setArea(areaLabel(areaByUuid.get(areaUuid)));
+            PresenceAbsenceTerm status = bestStatusByArea.get(areaUuid);
+            row.setDistributionStatus(status == null ? "" : status.getLabel());
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /**
+     * Highest aggregated presence/absence status for one area (same rules as distribution table).
+     */
+    public PresenceAbsenceTerm highestStatusForArea(Taxon taxon, UUID areaUuid,
+            ChecklistExportConfigurator config) {
+        if (taxon == null || areaUuid == null) {
+            return null;
+        }
+        Map<UUID, PresenceAbsenceTerm> bestStatusByArea = new LinkedHashMap<>();
+        collectHighestStatusByArea(taxon, config, bestStatusByArea, null);
+        return bestStatusByArea.get(areaUuid);
+    }
+
+    private void collectHighestStatusByArea(Taxon taxon, ChecklistExportConfigurator config,
+            Map<UUID, PresenceAbsenceTerm> bestStatusByArea, Map<UUID, NamedArea> areaByUuid) {
         for (TaxonDescription description : taxon.getDescriptions()) {
             if (description == null || description.isImageGallery()) {
                 continue;
@@ -124,29 +162,15 @@ public class ChecklistRowFactory {
                     continue;
                 }
                 UUID areaUuid = area.getUuid();
-                areaByUuid.putIfAbsent(areaUuid, area);
+                if (areaByUuid != null) {
+                    areaByUuid.putIfAbsent(areaUuid, area);
+                }
                 PresenceAbsenceTerm current = bestStatusByArea.get(areaUuid);
                 if (current == null || status.compareTo(current) > 0) {
                     bestStatusByArea.put(areaUuid, status);
                 }
             }
         }
-
-        String fullName = fullNameOf(taxon);
-        List<UUID> areaUuids = new ArrayList<>(bestStatusByArea.keySet());
-        areaUuids.sort(Comparator.comparing(uuid -> areaLabel(areaByUuid.get(uuid)),
-                String.CASE_INSENSITIVE_ORDER));
-
-        for (UUID areaUuid : areaUuids) {
-            ChecklistRow row = new ChecklistRow();
-            row.setTaxonUuid(taxon.getUuid());
-            row.setFullName(fullName);
-            row.setArea(areaLabel(areaByUuid.get(areaUuid)));
-            PresenceAbsenceTerm status = bestStatusByArea.get(areaUuid);
-            row.setDistributionStatus(status == null ? "" : status.getLabel());
-            rows.add(row);
-        }
-        return rows;
     }
 
     public List<ChecklistRow> createRelatedNameRows(Taxon accepted, ChecklistExportConfigurator config) {

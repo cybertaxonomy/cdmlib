@@ -38,14 +38,14 @@ public class ChecklistExcelWriter {
                 Sheet sheet = workbook.createSheet(table.getTable().getSheetName());
                 int rowIndex = 0;
                 if (config.isIncludeHeaderLines()) {
-                    writeRow(sheet.createRow(rowIndex++), ChecklistColumn.headers(columns), headerStyle);
+                    writeRow(sheet.createRow(rowIndex++), ChecklistColumn.headers(columns, config), headerStyle);
                 }
                 for (ChecklistRow checklistRow : table.getRows()) {
                     writeRow(sheet.createRow(rowIndex++), ChecklistColumn.values(columns, checklistRow), null);
                 }
                 applyColumnWidths(sheet,
                         ChecklistSpreadsheetLayout.columnWidthsInChars(columns, table,
-                                config.isIncludeHeaderLines()));
+                                config.isIncludeHeaderLines(), config));
             }
             workbook.write(baos);
             return baos.toByteArray();

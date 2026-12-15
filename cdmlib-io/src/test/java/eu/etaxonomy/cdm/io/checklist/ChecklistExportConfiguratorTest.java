@@ -35,6 +35,7 @@ public class ChecklistExportConfiguratorTest {
         assertFalse(config.isIncludeNameWithReference());
         assertFalse(config.isIncludeNameUuid());
         assertFalse(config.isIncludeTaxonSecReference());
+        assertFalse(config.isIncludeFilteredAreaStatus());
         assertTrue(config.hasNameIdentityColumn());
         assertFalse(config.isIncludeMisappliedNames());
         assertFalse(config.isIncludeProParteSynonyms());

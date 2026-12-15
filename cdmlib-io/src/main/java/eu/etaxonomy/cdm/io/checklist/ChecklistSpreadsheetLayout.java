@@ -35,10 +35,15 @@ final class ChecklistSpreadsheetLayout {
      */
     static int[] columnWidthsInChars(List<ChecklistColumn> columns, ChecklistTableData table,
             boolean includeHeaders) {
+        return columnWidthsInChars(columns, table, includeHeaders, null);
+    }
+
+    static int[] columnWidthsInChars(List<ChecklistColumn> columns, ChecklistTableData table,
+            boolean includeHeaders, ChecklistExportConfigurator config) {
         int[] widths = new int[columns.size()];
         Arrays.fill(widths, MIN_COLUMN_CHARS);
         if (includeHeaders) {
-            String[] headers = ChecklistColumn.headers(columns);
+            String[] headers = ChecklistColumn.headers(columns, config);
             for (int i = 0; i < headers.length; i++) {
                 widths[i] = clamp(length(headers[i]));
             }

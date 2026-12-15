@@ -90,6 +90,36 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
     }
 
     @Test
+    public void testFilteredAreaStatusColumn() {
+        TaxonName name = TaxonNameFactory.NewBotanicalInstance(Rank.SPECIES());
+        name.setGenusOrUninomial("Aster");
+        name.setSpecificEpithet("alpinus");
+        Taxon taxon = Taxon.NewInstance(name, null);
+
+        NamedArea europe = NamedArea.EUROPE();
+        NamedArea africa = NamedArea.AFRICA();
+        TaxonDescription description = TaxonDescription.NewInstance(taxon);
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.ABSENT()));
+        description.addElement(Distribution.NewInstance(europe, PresenceAbsenceTerm.PRESENT()));
+        description.addElement(Distribution.NewInstance(africa, PresenceAbsenceTerm.INTRODUCED()));
+
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.getTaxonNodeFilter().orArea(europe);
+        config.setFilteredAreaLabel(europe.getLabel());
+        config.setIncludeFilteredAreaStatus(true);
+
+        assertTrue(config.isIncludeFilteredAreaStatus());
+        assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.FILTERED_AREA_STATUS));
+        assertEquals("Status (" + europe.getLabel() + ")", config.getFilteredAreaStatusHeader());
+
+        eu.etaxonomy.cdm.model.taxon.Classification classification =
+                eu.etaxonomy.cdm.model.taxon.Classification.NewInstance("Test");
+        eu.etaxonomy.cdm.model.taxon.TaxonNode node = classification.addChildTaxon(taxon, null, null);
+        ChecklistRow row = factory.createAcceptedRow(node, config);
+        assertEquals(PresenceAbsenceTerm.PRESENT().getLabel(), row.getFilteredAreaStatus());
+    }
+
+    @Test
     public void testDistributionColumnsAndConfig() {
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         assertTrue(!config.needsDistributionTable());

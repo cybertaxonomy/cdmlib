@@ -143,7 +143,7 @@ public class ChecklistClassificationExport
 
     private static List<String> propertyPaths(ChecklistExportConfigurator config) {
         List<String> paths = new ArrayList<>(Arrays.asList("taxon", "taxon.name"));
-        if (config.isIncludeDistributions()) {
+        if (config.needsDistributionData()) {
             paths.addAll(Arrays.asList(
                     "taxon.descriptions",
                     "taxon.descriptions.elements",

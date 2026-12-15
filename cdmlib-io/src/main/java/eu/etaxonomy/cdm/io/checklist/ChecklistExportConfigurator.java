@@ -37,6 +37,12 @@ public class ChecklistExportConfigurator
     private boolean includeNameWithReference = false;
     private boolean includeNameUuid = false;
     private boolean includeTaxonSecReference = false;
+    /**
+     * When exactly one area is in the taxon node area filter, optionally add a taxon-table
+     * column with the aggregated presence/absence status for that area.
+     */
+    private boolean includeFilteredAreaStatus = false;
+    private String filteredAreaLabel;
     private boolean includeMisappliedNames = false;
     private boolean includeProParteSynonyms = false;
     private boolean includeRevisionStatus = false;
@@ -240,6 +246,46 @@ public class ChecklistExportConfigurator
 
     public void setIncludeTaxonSecReference(boolean includeTaxonSecReference) {
         this.includeTaxonSecReference = includeTaxonSecReference;
+    }
+
+    public boolean isIncludeFilteredAreaStatus() {
+        return includeFilteredAreaStatus && hasSingleAreaFilter();
+    }
+
+    public void setIncludeFilteredAreaStatus(boolean includeFilteredAreaStatus) {
+        this.includeFilteredAreaStatus = includeFilteredAreaStatus;
+    }
+
+    public String getFilteredAreaLabel() {
+        return filteredAreaLabel;
+    }
+
+    public void setFilteredAreaLabel(String filteredAreaLabel) {
+        this.filteredAreaLabel = filteredAreaLabel;
+    }
+
+    public boolean hasSingleAreaFilter() {
+        return getTaxonNodeFilter() != null
+                && getTaxonNodeFilter().getAreaFilter() != null
+                && getTaxonNodeFilter().getAreaFilter().size() == 1;
+    }
+
+    public java.util.UUID getSingleAreaFilterUuid() {
+        if (!hasSingleAreaFilter()) {
+            return null;
+        }
+        return getTaxonNodeFilter().getAreaFilter().get(0).getUuid();
+    }
+
+    public String getFilteredAreaStatusHeader() {
+        if (filteredAreaLabel != null && !filteredAreaLabel.isBlank()) {
+            return "Status (" + filteredAreaLabel + ")";
+        }
+        return "AreaStatus";
+    }
+
+    public boolean needsDistributionData() {
+        return isIncludeDistributions() || isIncludeFilteredAreaStatus();
     }
 
     /**

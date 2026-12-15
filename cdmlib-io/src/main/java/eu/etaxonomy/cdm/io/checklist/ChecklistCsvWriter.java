@@ -68,7 +68,7 @@ public class ChecklistCsvWriter {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (Writer writer = new OutputStreamWriter(baos, charset)) {
             if (config.isIncludeHeaderLines()) {
-                writeLine(writer, ChecklistColumn.headers(columns), config);
+                writeLine(writer, ChecklistColumn.headers(columns, config), config);
             }
             for (ChecklistRow row : table.getRows()) {
                 writeLine(writer, ChecklistColumn.values(columns, row), config);

@@ -68,14 +68,14 @@ public class ChecklistOdsWriter {
             ChecklistExportConfigurator config, OdfStyle headerStyle) {
         int rowIndex = 0;
         if (config.isIncludeHeaderLines()) {
-            writeRow(table, rowIndex++, ChecklistColumn.headers(columns), headerStyle);
+            writeRow(table, rowIndex++, ChecklistColumn.headers(columns, config), headerStyle);
         }
         for (ChecklistRow row : tableData.getRows()) {
             writeRow(table, rowIndex++, ChecklistColumn.values(columns, row), null);
         }
         applyColumnWidths(table,
                 ChecklistSpreadsheetLayout.columnWidthsInChars(columns, tableData,
-                        config.isIncludeHeaderLines()));
+                        config.isIncludeHeaderLines(), config));
     }
 
     private void writeRow(OdfTable table, int rowIndex, String[] values, OdfStyle headerStyle) {

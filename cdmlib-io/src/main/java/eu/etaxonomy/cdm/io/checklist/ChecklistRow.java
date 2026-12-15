@@ -30,6 +30,7 @@ public class ChecklistRow {
     private String treeIndex;
     private String area;
     private String distributionStatus;
+    private String filteredAreaStatus;
     private ChecklistRecordType recordType;
     private UUID acceptedTaxonUuid;
     private String taxonStatus;
@@ -136,6 +137,14 @@ public class ChecklistRow {
 
     public void setDistributionStatus(String distributionStatus) {
         this.distributionStatus = distributionStatus;
+    }
+
+    public String getFilteredAreaStatus() {
+        return filteredAreaStatus;
+    }
+
+    public void setFilteredAreaStatus(String filteredAreaStatus) {
+        this.filteredAreaStatus = filteredAreaStatus;
     }
 
     public ChecklistRecordType getRecordType() {
