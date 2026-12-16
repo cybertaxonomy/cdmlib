@@ -74,6 +74,7 @@ public class TaxonNodeFilterDaoHibernateImpl
     public long count(TaxonNodeFilter filter){
         String selectPart = "count(*) as n ";
         String queryStr = query(filter, selectPart);
+        System.out.println(queryStr);
         SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         long result = query.uniqueResult();
 
@@ -535,15 +536,17 @@ public class TaxonNodeFilterDaoHibernateImpl
     }
 
     private String getTaxonNodeIdFilter(TaxonNodeFilter filter) {
-        String result = "";
+
         Set<Integer> taxonNodeIdFilter = filter.getPotentialParentNodeIdsForArea();
-        boolean isFirst = true;
+        String allIds = null;
         for (Integer singleFilter : taxonNodeIdFilter){
-            String op = isFirst ? "" : op2Hql(LogicFilter.Op.OR);
-            result = String.format("(%s%s(tn.id = %d))", result, op, singleFilter);
-            isFirst = false;
+            allIds = CdmUtils.concat(",", allIds, String.valueOf(singleFilter));
         }
-        return result;
+        if (StringUtils.isNotBlank(allIds)) {
+            return String.format("(tn.id IN (%s))", allIds);
+        }else {
+            return "";
+        }
     }
 
     private String getRankMaxFilter(TaxonNodeFilter filter) {
