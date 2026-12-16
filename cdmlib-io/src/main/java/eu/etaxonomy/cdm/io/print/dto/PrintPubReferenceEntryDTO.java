@@ -22,7 +22,11 @@ public class PrintPubReferenceEntryDTO {
         /** Secundum of a misapplied / pro parte related taxon */
         CONCEPT_RELATION_SEC,
         /** Citation of the taxon relationship itself (err. sec. / syn. sec. / rel. sec.) */
-        CONCEPT_RELATION_SOURCE
+        CONCEPT_RELATION_SOURCE,
+        /** Citation of a distribution description element or its dataset */
+        DISTRIBUTION_SOURCE,
+        /** Citation of a common name description element or its dataset */
+        COMMON_NAME_SOURCE
     }
 
     private final Reference reference;

@@ -114,6 +114,41 @@ public class PrintPubDocumentBuilderTest {
     }
 
     @Test
+    public void distributionAndCommonNameReferenceListsAppearAfterBibliography() {
+
+        Reference bibRef = ReferenceFactory.newGeneric();
+        bibRef.setTitleCache("Smith 2020", true);
+        Reference distRef = ReferenceFactory.newGeneric();
+        distRef.setTitleCache("Distribution Atlas 2019", true);
+        Reference cnRef = ReferenceFactory.newGeneric();
+        cnRef.setTitleCache("Vernacular Names 2018", true);
+
+        List<IPrintPubDocumentElement> layout = builder.buildLayout(
+                PrintPubDocumentRequest.builder()
+                        .documentTitle("Flora")
+                        .taxa(List.of(acceptedTaxon()))
+                        .bibliography(List.of(bibRef))
+                        .distributionReferences(List.of(distRef))
+                        .commonNameReferences(List.of(cnRef))
+                        .includeDistributionReferenceList(true)
+                        .includeCommonNameReferenceList(true)
+                        .build());
+
+        List<String> sectionTitles = layout.stream()
+                .filter(PrintPubSectionHeaderElement.class::isInstance)
+                .map(PrintPubSectionHeaderElement.class::cast)
+                .map(PrintPubSectionHeaderElement::getTitle)
+                .toList();
+
+        assertEquals(List.of(
+                "Flora",
+                "Taxonomic Hierarchy",
+                "Bibliography",
+                "References for Distribution Data",
+                "References for Common Names"), sectionTitles);
+    }
+
+    @Test
     public void buildLayoutViaExportStateAndConfigurator() {
 
         PrintPubExportConfigurator config = PrintPubExportConfigurator.NewInstance();

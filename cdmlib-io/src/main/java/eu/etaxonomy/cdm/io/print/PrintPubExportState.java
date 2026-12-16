@@ -43,6 +43,10 @@ public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPub
 
     private final List<PrintPubTaxonSummaryDTO> taxonList = new ArrayList<>();
     private final Map<UUID, PrintPubReferenceEntryDTO> referenceStore = new HashMap<>();
+    /** References used only for the optional distribution-source appendix. */
+    private final Map<UUID, Reference> distributionReferenceStore = new HashMap<>();
+    /** References used only for the optional common-name-source appendix. */
+    private final Map<UUID, Reference> commonNameReferenceStore = new HashMap<>();
 
     // ======================
     // Sorting
@@ -151,6 +155,15 @@ public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPub
             return;
         }
 
+        if (sourceType == PrintPubReferenceSourceType.DISTRIBUTION_SOURCE) {
+            distributionReferenceStore.putIfAbsent(ref.getUuid(), ref);
+            return;
+        }
+        if (sourceType == PrintPubReferenceSourceType.COMMON_NAME_SOURCE) {
+            commonNameReferenceStore.putIfAbsent(ref.getUuid(), ref);
+            return;
+        }
+
         PrintPubReferenceEntryDTO entry = referenceStore.get(ref.getUuid());
 
         if (entry == null) {
@@ -168,6 +181,20 @@ public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPub
             refs.add(entry.getReference());
         }
 
+        refs.sort(Comparator.comparing(Reference::getTitleCache, Comparator.nullsLast(String::compareTo)));
+        return refs;
+    }
+
+    public List<Reference> getSortedDistributionReferences() {
+        return sortedReferenceValues(distributionReferenceStore);
+    }
+
+    public List<Reference> getSortedCommonNameReferences() {
+        return sortedReferenceValues(commonNameReferenceStore);
+    }
+
+    private static List<Reference> sortedReferenceValues(Map<UUID, Reference> store) {
+        List<Reference> refs = new ArrayList<>(store.values());
         refs.sort(Comparator.comparing(Reference::getTitleCache, Comparator.nullsLast(String::compareTo)));
         return refs;
     }
@@ -230,6 +257,8 @@ public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPub
 
     public void clearCollectedReferences() {
         referenceStore.clear();
+        distributionReferenceStore.clear();
+        commonNameReferenceStore.clear();
     }
 
     public PrintPubDocumentRequest createDocumentRequest() {
@@ -238,12 +267,20 @@ public class PrintPubExportState extends TaxonNodeFilterExportStateBase<PrintPub
 
         return PrintPubDocumentRequest.builder().documentTitle(config.getDocumentTitle()).taxa(getTaxa())
                 .featureOrderIndex(getFeatureOrderIndex()).bibliography(getSortedBibliography())
+                .distributionReferences(config.isIncludeDistributionReferenceList()
+                        ? getSortedDistributionReferences()
+                        : List.of())
+                .commonNameReferences(config.isIncludeCommonNameReferenceList()
+                        ? getSortedCommonNameReferences()
+                        : List.of())
                 .includeSynonyms(config.isDoSynonyms())
                 .includeSynonymConceptReferences(config.isIncludeSynonymConceptReference())
                 .oneLinePerHomotypicGroup(config.isOneLinePerHomotypicGroup())
                 .includeScientificNameIndex(config.isGenerateScientificNameIndex())
                 .includeOriginalSpellingsInIndex(config.isIncludeOriginalSpellingsInIndex())
                 .includeCommonNameIndex(config.isGenerateCommonNameIndex())
+                .includeDistributionReferenceList(config.isIncludeDistributionReferenceList())
+                .includeCommonNameReferenceList(config.isIncludeCommonNameReferenceList())
                 .includeAppendix(config.isAppendIdentifierList()).includeEmptyIds(config.isIncludeEmptyIds())
                 .includeWfoId(config.isIncludeWfoId()).includeIpniId(config.isIncludeIpniId())
                 .includeProtologueUris(config.isIncludeProtologueUris())

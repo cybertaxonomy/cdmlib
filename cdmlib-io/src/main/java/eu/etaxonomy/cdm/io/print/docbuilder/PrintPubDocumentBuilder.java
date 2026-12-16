@@ -93,6 +93,16 @@ public class PrintPubDocumentBuilder {
             elements.addAll(buildBibliography(request.bibliography()));
         }
 
+        if (request.hasDistributionReferences()) {
+            elements.addAll(buildReferenceList(request.distributionReferences(),
+                    "References for Distribution Data"));
+        }
+
+        if (request.hasCommonNameReferences()) {
+            elements.addAll(buildReferenceList(request.commonNameReferences(),
+                    "References for Common Names"));
+        }
+
         if (request.includeScientificNameIndex()) {
             elements.addAll(buildScientificNameIndex(request));
         }
@@ -506,17 +516,25 @@ public class PrintPubDocumentBuilder {
     }
 
     protected List<IPrintPubDocumentElement> buildBibliography(List<Reference> bibliography) {
+        return buildReferenceList(bibliography, "Bibliography");
+    }
 
-        if (bibliography == null || bibliography.isEmpty()) {
+    /**
+     * Bibliography-style section with the given title (full references, sorted by caller).
+     */
+    protected List<IPrintPubDocumentElement> buildReferenceList(List<Reference> references, String sectionTitle) {
+
+        if (references == null || references.isEmpty()) {
             return List.of();
         }
 
         List<IPrintPubDocumentElement> elements = new ArrayList<>();
 
         elements.add(new PrintPubPageBreakElement());
-        elements.add(new PrintPubSectionHeaderElement("Bibliography", 1));
+        elements.add(new PrintPubSectionHeaderElement(
+                StringUtils.isBlank(sectionTitle) ? "Bibliography" : sectionTitle, 1));
 
-        for (Reference reference : bibliography) {
+        for (Reference reference : references) {
             if (reference == null) {
                 continue;
             }

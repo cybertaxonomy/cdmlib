@@ -807,10 +807,18 @@ public class PrintPubDtoMapper {
                 if (Feature.COMMON_NAME().equals(feature) && fact instanceof CommonTaxonName) {
 
                     addCommonName(taxonDto, (CommonTaxonName) fact);
+                    if (state.getConfig().isIncludeCommonNameReferenceList()) {
+                        collectTypedSources(state, fact, descriptionSources,
+                                PrintPubReferenceSourceType.COMMON_NAME_SOURCE);
+                    }
 
                 } else if (Feature.DISTRIBUTION().equals(feature) && fact instanceof Distribution) {
 
                     addDistribution(distributions, (Distribution) fact);
+                    if (state.getConfig().isIncludeDistributionReferenceList()) {
+                        collectTypedSources(state, fact, descriptionSources,
+                                PrintPubReferenceSourceType.DISTRIBUTION_SOURCE);
+                    }
 
                 } else if (fact instanceof TextData) {
 
@@ -935,6 +943,35 @@ public class PrintPubDtoMapper {
             state.addReference(reference, PrintPubReferenceSourceType.FACT_DATASET_SOURCE);
 
             fact.citations.add(OriginalSourceFormatter.INSTANCE_WITH_YEAR_BRACKETS.format(reference, null));
+        }
+    }
+
+    /**
+     * Collects element- and description-level citations under a typed bibliography category
+     * (distribution / common name reference lists).
+     */
+    private void collectTypedSources(PrintPubExportState state, DescriptionElementBase element,
+            Set<IdentifiableSource> descriptionSources, PrintPubReferenceSourceType sourceType) {
+
+        if (element != null) {
+            for (DescriptionElementSource source : element.getSources()) {
+                if (!isRelevantSource(source)) {
+                    continue;
+                }
+                Reference reference = HibernateProxyHelper.deproxy(source.getCitation());
+                state.addReference(reference, sourceType);
+            }
+        }
+
+        if (descriptionSources == null) {
+            return;
+        }
+        for (IdentifiableSource source : descriptionSources) {
+            if (!isRelevantSource(source)) {
+                continue;
+            }
+            Reference reference = HibernateProxyHelper.deproxy(source.getCitation());
+            state.addReference(reference, sourceType);
         }
     }
 

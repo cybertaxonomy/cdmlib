@@ -28,12 +28,16 @@ public record PrintPubDocumentRequest(
         String documentTitle,
         List<PrintPubTaxonSummaryDTO> taxa,
         List<Reference> bibliography,
+        List<Reference> distributionReferences,
+        List<Reference> commonNameReferences,
         boolean includeSynonyms,
         boolean includeSynonymConceptReferences,
         boolean oneLinePerHomotypicGroup,
         boolean includeScientificNameIndex,
         boolean includeOriginalSpellingsInIndex,
         boolean includeCommonNameIndex,
+        boolean includeDistributionReferenceList,
+        boolean includeCommonNameReferenceList,
         boolean includeIdentifierAppendix,
         boolean includeEmptyIds,
         boolean includeWfoId,
@@ -64,6 +68,16 @@ public record PrintPubDocumentRequest(
                 bibliography == null
                         ? List.of()
                         : List.copyOf(bibliography);
+
+        distributionReferences =
+                distributionReferences == null
+                        ? List.of()
+                        : List.copyOf(distributionReferences);
+
+        commonNameReferences =
+                commonNameReferences == null
+                        ? List.of()
+                        : List.copyOf(commonNameReferences);
     }
 
     /**
@@ -71,6 +85,14 @@ public record PrintPubDocumentRequest(
      */
     public boolean hasBibliography() {
         return !bibliography.isEmpty();
+    }
+
+    public boolean hasDistributionReferences() {
+        return includeDistributionReferenceList && !distributionReferences.isEmpty();
+    }
+
+    public boolean hasCommonNameReferences() {
+        return includeCommonNameReferenceList && !commonNameReferences.isEmpty();
     }
 
     /**
@@ -97,6 +119,12 @@ public record PrintPubDocumentRequest(
         private List<Reference> bibliography =
                 List.of();
 
+        private List<Reference> distributionReferences =
+                List.of();
+
+        private List<Reference> commonNameReferences =
+                List.of();
+
         private boolean includeSynonyms;
         private boolean includeSynonymConceptReferences;
         private boolean oneLinePerHomotypicGroup = true;
@@ -104,6 +132,8 @@ public record PrintPubDocumentRequest(
         private boolean includeScientificNameIndex;
         private boolean includeOriginalSpellingsInIndex;
         private boolean includeCommonNameIndex;
+        private boolean includeDistributionReferenceList;
+        private boolean includeCommonNameReferenceList;
 
         private boolean includeAppendix;
         private boolean includeEmptyIds;
@@ -156,6 +186,16 @@ public record PrintPubDocumentRequest(
             return this;
         }
 
+        public Builder distributionReferences(List<Reference> value) {
+            this.distributionReferences = value;
+            return this;
+        }
+
+        public Builder commonNameReferences(List<Reference> value) {
+            this.commonNameReferences = value;
+            return this;
+        }
+
         public Builder includeSynonyms(boolean value) {
             this.includeSynonyms = value;
             return this;
@@ -191,6 +231,16 @@ public record PrintPubDocumentRequest(
                 boolean value) {
 
             this.includeCommonNameIndex = value;
+            return this;
+        }
+
+        public Builder includeDistributionReferenceList(boolean value) {
+            this.includeDistributionReferenceList = value;
+            return this;
+        }
+
+        public Builder includeCommonNameReferenceList(boolean value) {
+            this.includeCommonNameReferenceList = value;
             return this;
         }
 
@@ -271,9 +321,10 @@ public record PrintPubDocumentRequest(
 
         public PrintPubDocumentRequest build() {
 
-			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, includeSynonyms,
-					includeSynonymConceptReferences, oneLinePerHomotypicGroup, includeScientificNameIndex,
-					includeOriginalSpellingsInIndex, includeCommonNameIndex, includeAppendix, includeEmptyIds,
+			return new PrintPubDocumentRequest(documentTitle, taxa, bibliography, distributionReferences,
+					commonNameReferences, includeSynonyms, includeSynonymConceptReferences, oneLinePerHomotypicGroup,
+					includeScientificNameIndex, includeOriginalSpellingsInIndex, includeCommonNameIndex,
+					includeDistributionReferenceList, includeCommonNameReferenceList, includeAppendix, includeEmptyIds,
 					includeWfoId, includeIpniId, includeProtologueUris, includeStatisticsAppendix, statisticsByRank,
 					indentFacts, indentTypeDesignations, inlineSpecimenTypeInformation,
 					inlineNameTypeInformation, inlineFreetextTypeInformation);
