@@ -12,6 +12,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
@@ -133,7 +134,11 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
         this.adaptBatchSize = adaptBatchSize;
     }
 
-    //************** TaxonNodeFilter methods
+    //************** TaxonNodeFilter methods **************
+
+    public void resetTaxonNodeFilter() {
+        this.taxonNodeFilter = TaxonNodeFilter.builder().build();
+    }
 
     public void setSortMode(TaxonNodeFilterSortMode sortMode) {
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
@@ -143,5 +148,10 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
     public void includeRootNodes(boolean includeRootNodes) {
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
                 .includeRootNodes(includeRootNodes).build();
+    }
+
+    public void addClassificationFilter(UUID classificationUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orClassification(classificationUuid).build();
     }
 }
