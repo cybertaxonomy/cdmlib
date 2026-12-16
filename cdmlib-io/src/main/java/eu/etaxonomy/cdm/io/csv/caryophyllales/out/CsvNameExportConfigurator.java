@@ -143,7 +143,9 @@ public class CsvNameExportConfigurator extends XmlExportConfiguratorBase<CsvName
         return taxonNodeFilter;
     }
 
+    //*************** TaxonNodeFilter *********************************
+
     public void addClassificationFilter(UUID classificationUuid) {
-        this.taxonNodeFilter = TaxonNodeFilter.builder().orClassification(classificationUuid).build();
+        this.taxonNodeFilter = taxonNodeFilter.toBuilder().orClassification(classificationUuid).build();
     }
 }
