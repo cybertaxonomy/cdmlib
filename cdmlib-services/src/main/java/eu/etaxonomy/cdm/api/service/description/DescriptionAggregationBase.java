@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
@@ -102,7 +103,8 @@ public abstract class DescriptionAggregationBase<T extends DescriptionAggregatio
             // only for debugging:
             //logger.setLevel(Level.TRACE); // TRACE will slow down a lot since it forces loading all term representations
 //          LogUtils.setLevel("org.hibernate.SQL", Level.DEBUG);
-            logger.info("Hibernate JDBC Batch size: " +  getSession().getSessionFactory().getSessionFactoryOptions().getJdbcBatchSize());
+            logger.info("Hibernate JDBC Batch size: " +  getSession().getSessionFactory()
+                    .unwrap(SessionFactoryImplementor.class).getSessionFactoryOptions().getJdbcBatchSize());
 
 //            TaxonNodeFilter filter = getConfig().getTaxonNodeFilter();
             getConfig().setSortMode(TaxonNodeFilterSortMode.TREEINDEX_DESC); //DESC guarantees that child taxa are aggregated before parent
