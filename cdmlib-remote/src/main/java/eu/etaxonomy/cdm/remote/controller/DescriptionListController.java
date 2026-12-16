@@ -195,14 +195,20 @@ public class DescriptionListController
                     Pager<NamedArea> areaPager = termService.list(targetAreaLevel, (NamedAreaType) null,
                             null, null, (List<OrderHint>) null, term_init_strategy);
                     try {
-                        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(classificationUuids, subtreeUuids,
-                                taxonNodeUuids, taxonUuids, null, lowerRank, upperRank);
+                        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                                .orClassifications(classificationUuids)
+                                .orSubtrees(subtreeUuids)
+                                .orTaxonNodes(taxonNodeUuids)
+                                .orTaxa(taxonUuids)
+                                .rankMin(lowerRank)
+                                .rankMax(upperRank);
+
                         List<AggregationMode> modes = Arrays.asList(new AggregationMode[]{mode, mode2});
                         modes.remove(null);
                         List<UUID> areaUuids = new ArrayList<>();
                         areaPager.getRecords().forEach(p ->areaUuids.add(p.getUuid()));
                         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                                modes, areaUuids, filter, progressMonitorController.getMonitor(transmissionEngineMonitorUuid));
+                                modes, areaUuids, builder.build(), progressMonitorController.getMonitor(transmissionEngineMonitorUuid));
                         DistributionAggregation distrAggr = new DistributionAggregation();
                         distrAggr.invoke(config, repository);
                     } catch (Exception e) {

@@ -204,8 +204,8 @@ public class DwcaExportController
 //            @RequestParam(value = "includeUnpublished", defaultValue="false") Boolean includeUnpublished,  //for now we do not allow unpublished data to be exported via webservice as long as read authentication is not implemented
 
             @RequestParam(value = "area", required = false) final UuidList areaUuids,
-            @RequestParam(value = "minRank", required = false) final UUID minRank,
-            @RequestParam(value = "maxRank", required = false) final UUID maxRank,
+            @RequestParam(value = "minRank", required = false) final UUID minRankUuid,
+            @RequestParam(value = "maxRank", required = false) final UUID maxRankUuid,
 
             @RequestParam(value = "downloadTokenValueId", required = false) final String downloadTokenValueId,
             @RequestParam(value = "priority", required = false) Integer priority,
@@ -262,12 +262,19 @@ public class DwcaExportController
                             IRestServiceProgressMonitor monitor = progressMonitorController.getMonitor(
                                     indexMonitorUuid);
 
-                            TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance(
-                                    classificationUuids, subtreeUuids, taxonNodeUuids, taxonUuids,
-                                    areaUuids, minRank, maxRank);
-                            taxonNodeFilter.setIncludeUnpublished(includeUnpublished);
+                            TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                                    .orClassifications(classificationUuids)
+                                    .orSubtrees(subtreeUuids)
+                                    .orTaxonNodes(taxonNodeUuids)
+                                    .orTaxa(taxonUuids)
+                                    .orAreas(areaUuids)
+                                    .rankMin(minRankUuid)
+                                    .rankMax(maxRankUuid)
+                                    .includeUnpublished(includeUnpublished)
+                                    ;
+
                             DwcaTaxExportConfigurator config = setDwcaTaxExportConfigurator(
-                                    cacheFile, monitor, taxonNodeFilter, doSynonyms, doMisapplieds,
+                                    cacheFile, monitor, builder.build(), doSynonyms, doMisapplieds,
                                     doVernaculars, doDistributions, doDescriptions, doImages,
                                     doTypesAndSpecimen, doResourceRelations, doReferences,
                                     withHigherClassification, includeHeader);

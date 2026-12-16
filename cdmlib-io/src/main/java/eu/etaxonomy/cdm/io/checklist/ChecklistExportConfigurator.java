@@ -126,7 +126,7 @@ public class ChecklistExportConfigurator
         setDoSynonyms(false);
         setUserFriendlyIOName("Checklist Export");
         setTarget(TARGET.EXPORT_DATA);
-        getTaxonNodeFilter().setSortMode(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK);
+        setSortMode(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK);
         csvConfig.setEncoding("UTF-8");
         csvConfig.setIncludeHeaderLines(true);
         refreshResultType();

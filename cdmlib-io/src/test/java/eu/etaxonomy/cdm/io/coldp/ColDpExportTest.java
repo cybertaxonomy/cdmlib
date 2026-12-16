@@ -21,7 +21,6 @@ import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.common.IExportConfigurator.TARGET;
@@ -105,7 +104,7 @@ public class ColDpExportTest
         //config+invoke
         ColDpExportConfigurator config = newConfigurator();
         config.setIncludeFullName(true);
-        config.setTaxonNodeFilter(TaxonNodeFilter.NewSubtreeInstance(node4Uuid));
+        config.addSubtreeFilter(node4Uuid);
         ExportResult result = defaultExport.invoke(config);
         Map<String, byte[]> data = (Map<String, byte[]>)checkAndGetData(result);
 
@@ -157,7 +156,7 @@ public class ColDpExportTest
 
         //config+invoke
         ColDpExportConfigurator config = newConfigurator();
-        config.getTaxonNodeFilter().setIncludeUnpublished(true);
+        config.setIncludeUnpublishedTaxa(true);
         ExportResult result = defaultExport.invoke(config);
         Map<String, byte[]> data = (Map<String, byte[]>)checkAndGetData(result);
 

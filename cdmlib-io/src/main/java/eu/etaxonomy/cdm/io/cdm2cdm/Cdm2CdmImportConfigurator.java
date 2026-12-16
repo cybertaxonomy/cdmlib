@@ -20,6 +20,7 @@ import eu.etaxonomy.cdm.common.DoubleResult;
 import eu.etaxonomy.cdm.database.ICdmDataSource;
 import eu.etaxonomy.cdm.database.ICdmImportSource;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.filter.VocabularyFilter;
 import eu.etaxonomy.cdm.io.common.ITaxonNodeOutStreamPartitioner;
 import eu.etaxonomy.cdm.io.common.ImportConfiguratorBase;
@@ -43,7 +44,7 @@ public class Cdm2CdmImportConfigurator
 
     private static IInputTransformer myTransformer = null;
 
-    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.builder().build();
 
     private VocabularyFilter vocabularyFilter = VocabularyFilter.NewInstance();
     private Collection<UUID> graphFilter = new HashSet<>();
@@ -334,5 +335,37 @@ public class Cdm2CdmImportConfigurator
     }
     public void setAddMissingTerms(boolean addMissingTerms) {
         this.addMissingTerms = addMissingTerms;
+    }
+
+    public void addSubtreeFilter(UUID subtreeFilter) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orSubtree(subtreeFilter).build();
+
+    }
+
+    public void setSortMode(TaxonNodeFilterSortMode sortMode) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .sortMode(sortMode).build();
+    }
+
+    public void setIncludeUnpublishedFilter(boolean includeUnpublished) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .includeUnpublished(includeUnpublished).build();
+    }
+
+    public void addNotSubtreeFilter(UUID subtreeUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .notSubtree(subtreeUuid).build();
+    }
+
+    public void setIncludeAbsentDistributions(boolean includeAbsentDistributions) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .includeAbsentDistributions(includeAbsentDistributions).build();
+    }
+
+    public void addAreaFilter(UUID areaUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orArea(areaUuid).build();
+
     }
 }

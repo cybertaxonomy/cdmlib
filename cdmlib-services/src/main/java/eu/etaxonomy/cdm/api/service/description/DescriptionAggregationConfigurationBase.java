@@ -15,6 +15,7 @@ import java.util.List;
 
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.model.reference.OriginalSourceType;
 
 /**
@@ -79,9 +80,6 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
     }
-    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
-        this.taxonNodeFilter = taxonNodeFilter;
-    }
 
     public boolean isDoClearExistingDescription() {
         return doClearExistingDescription;
@@ -133,5 +131,17 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
     }
     public void setAdaptBatchSize(boolean adaptBatchSize) {
         this.adaptBatchSize = adaptBatchSize;
+    }
+
+    //************** TaxonNodeFilter methods
+
+    public void setSortMode(TaxonNodeFilterSortMode sortMode) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .sortMode(sortMode).build();
+    }
+
+    public void includeRootNodes(boolean includeRootNodes) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .includeRootNodes(includeRootNodes).build();
     }
 }

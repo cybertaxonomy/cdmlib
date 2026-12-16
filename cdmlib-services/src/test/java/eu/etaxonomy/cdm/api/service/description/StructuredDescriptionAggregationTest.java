@@ -708,7 +708,7 @@ public class StructuredDescriptionAggregationTest extends CdmServicesTransaction
     }
 
     private StructuredDescriptionAggregationConfiguration createConfig(DescriptiveDataSet dataSet) {
-        TaxonNodeFilter filter = TaxonNodeFilter.NewSubtreeInstance(TN_LAPSANA_UUID);
+        TaxonNodeFilter filter = TaxonNodeFilter.builder().orSubtree(TN_LAPSANA_UUID).build();
         StructuredDescriptionAggregationConfiguration config =
                 StructuredDescriptionAggregationConfiguration.NewInstance(filter, monitor);
         config.setDatasetUuid(dataSet.getUuid());

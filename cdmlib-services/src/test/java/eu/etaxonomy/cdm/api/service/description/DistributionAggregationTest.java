@@ -201,10 +201,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
                })
             );
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
-
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
         testStatusOk(result);
@@ -258,9 +259,12 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         Set<UUID> classificationUuids = new HashSet<>();
         classificationUuids.add(CLASSIFICATION_UUID);
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(classificationUuids, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .orClassifications(classificationUuids)
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxon(), superAreas, filter, statusOrder, monitor);
+                AggregationMode.byWithinTaxon(), superAreas, builder.build(), statusOrder, monitor);
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
         testStatusOk(result);
@@ -308,9 +312,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
         //configure aggregation
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         config.setToParentSourceMode(AggregationSourceMode.ALL_SAMEVALUE);
 
         commitAndStartNewTransaction();
@@ -472,9 +478,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         addDistributions(T_LAPSANA_COMMUNIS_ALPINA_UUID, distributions_LCA);
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         config.setToParentSourceMode(AggregationSourceMode.ALL_SAMEVALUE);
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
@@ -528,9 +536,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         config.setToParentSourceMode(AggregationSourceMode.ALL_SAMEVALUE);
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
@@ -581,9 +591,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         distributions_LC.add(newDistribution(book_a, yug, PresenceAbsenceTerm.NATIVE(), "2")); //  should succeed
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         config.setToParentSourceMode(AggregationSourceMode.DESCRIPTION);  //this is default anyway
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
@@ -632,9 +644,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         TaxonDescription descLCAD = addDistributions(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID, distributions_LCAD);
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byToParent(), superAreas, filter, monitor);
+                AggregationMode.byToParent(), superAreas, builder.build(), monitor);
         config.setToParentSourceMode(AggregationSourceMode.DESCRIPTION);
         commitAndStartNewTransaction();
         DeleteResult result = engine.invoke(config, repository);
@@ -673,9 +687,11 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         addDistributions(T_LAPSANA_COMMUNIS_ALPINA_UUID, distributions_LCA);
 
         //aggregate
-        TaxonNodeFilter filter = TaxonNodeFilter.NewInstance(null, null, null, null, null, lowerRank.getUuid(), upperRank.getUuid());
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(lowerRank.getUuid())
+                .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxonAndToParent(), superAreas, filter, monitor);
+                AggregationMode.byWithinTaxonAndToParent(), superAreas, builder.build(), monitor);
         config.setAggregatingSourceTypes(EnumSet.of(OriginalSourceType.PrimaryTaxonomicSource));
         config.setToParentSourceMode(AggregationSourceMode.ALL);
         commitAndStartNewTransaction();

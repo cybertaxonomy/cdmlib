@@ -119,13 +119,14 @@ public class TestAggregations {
 		//E+M
 		UUID uuidPlantae = UUID.fromString("d049b868-941a-4f07-8110-d506abcc2bb5");
 
-		TaxonNodeFilter filter = TaxonNodeFilter.NewSubtreeInstance(uuidPlantae);
-		filter.setRankMax(Rank.uuidGenus);
+		TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+		        .orSubtree(uuidPlantae)
+		        .rankMax(Rank.uuidGenus);
 
 		List<AggregationMode> modes = AggregationMode.byToParent();
 		List<UUID> areaList = areaPager.getRecords().stream().map(p ->p.getUuid()).collect(Collectors.toList());
 		DistributionAggregationConfiguration config = DistributionAggregationConfiguration
-		        .NewInstance(modes, areaList, filter, monitor);
+		        .NewInstance(modes, areaList, builder.build(), monitor);
 		config.setToParentSourceMode(AggregationSourceMode.NONE);
         config.setWithinTaxonSourceMode(AggregationSourceMode.NONE);
 

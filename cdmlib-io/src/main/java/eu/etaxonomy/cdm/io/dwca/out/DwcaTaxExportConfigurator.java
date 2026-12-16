@@ -37,7 +37,7 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
 	private boolean hasHeaderLines = true;
 	private String fieldsTerminatedBy=",";
 
-    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.builder().build();
 
 	private boolean doTaxa = true;
 	private boolean doResourceRelation = true;
@@ -324,7 +324,20 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
     }
-    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
+    //NOTE: use with care, usually the taxonNodeFilter should be defined via setters/adders
+    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter){
         this.taxonNodeFilter = taxonNodeFilter;
+    }
+
+    //************** TaxonNodeFilter methods ******************************/
+
+    public void setIncludeUnpublishedFilter(boolean includeUnpublished) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .includeUnpublished(includeUnpublished).build();
+    }
+
+    public void addSubtreeFilter(UUID subtreeUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orSubtree(subtreeUuid).build();
     }
 }

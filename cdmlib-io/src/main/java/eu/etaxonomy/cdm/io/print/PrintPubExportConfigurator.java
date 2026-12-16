@@ -144,7 +144,7 @@ public class PrintPubExportConfigurator
         this.resultType = ExportResultType.BYTE_ARRAY;
         this.setTarget(TARGET.EXPORT_DATA);
         setUserFriendlyIOName("Print Publication Export");
-        this.getTaxonNodeFilter().setSortMode(defaultTaxonSortMode);
+        setSortMode(defaultTaxonSortMode);
     }
 
     @Override

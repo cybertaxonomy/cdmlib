@@ -145,8 +145,10 @@ public class TestScriptService {
 
         UUID descriptaceaeUuid = UUID.fromString("5a37c47c-347c-49f8-88ba-2720b194dfb9");
 
-        TaxonNodeFilter filter = TaxonNodeFilter.NewSubtreeInstance(descriptaceaeUuid);
-        filter.setIncludeUnpublished(true);
+        TaxonNodeFilter filter = TaxonNodeFilter.builder()
+                .includeUnpublished(true)
+                .orSubtree(descriptaceaeUuid)
+                .build();
         List<AggregationMode> aggregationModes = AggregationMode.byToParent();
         TermTree<PresenceAbsenceTerm> statusOrder = null;
         List<UUID> superAreas = new ArrayList<>();
@@ -163,9 +165,10 @@ public class TestScriptService {
 	    UUID facciniaSubtreeUuid = UUID.fromString("cf0bc346-a203-4ad7-ad25-477098361db6");
 	    UUID arenarioAdamssubtreeUuid = UUID.fromString("0215e668-0a65-42cd-85e0-d97ce78e758b");
 
-	    TaxonNodeFilter filter = TaxonNodeFilter.NewSubtreeInstance(arenarioAdamssubtreeUuid);
-	    filter.setIncludeUnpublished(true);
-
+	    TaxonNodeFilter filter = TaxonNodeFilter.builder()
+	            .includeUnpublished(true)
+	            .orSubtree(arenarioAdamssubtreeUuid)
+	            .build();
 	    DefaultProgressMonitor monitor = DefaultProgressMonitor.NewInstance();
 	    StructuredDescriptionAggregationConfiguration config = StructuredDescriptionAggregationConfiguration.NewInstance(filter, monitor);
         config.setDatasetUuid(dds.getUuid());

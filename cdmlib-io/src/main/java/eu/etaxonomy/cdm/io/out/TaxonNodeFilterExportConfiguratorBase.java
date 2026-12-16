@@ -9,10 +9,14 @@
 package eu.etaxonomy.cdm.io.out;
 
 import java.io.File;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.io.common.ExportConfiguratorBase;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
+import eu.etaxonomy.cdm.model.location.NamedArea;
 
 /**
  * @author a.mueller
@@ -24,7 +28,7 @@ public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonN
     private static final long serialVersionUID = 1663876643435871032L;
 
 
-    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.builder().build();
 
     private boolean doSynonyms = true;
 
@@ -39,8 +43,32 @@ public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonN
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
     }
-    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter) {
-        this.taxonNodeFilter = taxonNodeFilter;
+
+    /**
+     * Applies changes via {@link TaxonNodeFilter#toBuilder()} and stores the built filter.
+     */
+    private void updateTaxonNodeFilter(UnaryOperator<TaxonNodeFilter.Builder> updater) {
+        this.taxonNodeFilter = updater.apply(this.taxonNodeFilter.toBuilder()).build();
+    }
+
+    public void setSortMode(TaxonNodeFilterSortMode sortMode) {
+        updateTaxonNodeFilter(b -> b.sortMode(sortMode));
+    }
+
+    public void addAreaFilter(NamedArea area) {
+        updateTaxonNodeFilter(b -> b.orArea(area));
+    }
+
+    public void setIncludeUnpublishedTaxa(boolean unpublished) {
+        updateTaxonNodeFilter(b -> b.includeUnpublished(unpublished));
+    }
+
+    public void addClassificationFilter(UUID classificationUuid) {
+        updateTaxonNodeFilter(b -> b.orClassification(classificationUuid));
+    }
+
+    public void addSubtreeFilter(UUID subtreeUuid) {
+        updateTaxonNodeFilter(b -> b.orSubtree(subtreeUuid));
     }
 
     public boolean isDoSynonyms() {

@@ -224,23 +224,23 @@ public class DescriptiveDataSetService
 
     @Override
     public List<UUID> findFilteredTaxonNodes(DescriptiveDataSet descriptiveDataSet, UUID subtreeNodeUuid){
-        TaxonNodeFilter filter = TaxonNodeFilter.NewRankInstance(descriptiveDataSet.getMinRank(), descriptiveDataSet.getMaxRank());
-        descriptiveDataSet.getGeoFilter().forEach(area -> filter.orArea(area.getUuid()));
-        if (subtreeNodeUuid == null) {
-            descriptiveDataSet.getTaxonSubtreeFilter().forEach(node -> filter.orSubtree(node));
-        }else {
-            filter.orSubtree(subtreeNodeUuid);
+        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                .rankMin(descriptiveDataSet.getMinRank())
+                .rankMax(descriptiveDataSet.getMaxRank())
+               ;
+        for (NamedArea area : descriptiveDataSet.getGeoFilter()) {
+            builder.orArea(area.getUuid());
         }
-//        .stream().filter(node ->node.treeIndex().startsWith(subtreeIndex))
+        if (subtreeNodeUuid == null) {
+            for (TaxonNode node : descriptiveDataSet.getTaxonSubtreeFilter()) {
+                builder.orSubtree(node);
+            }
+        }else {
+            builder.orSubtree(subtreeNodeUuid);
+        }
+        builder.includeUnpublished(true);
 
-
-
-
-
-//        forEach(node -> node.treeIndex().startsWith(subtreeIndex)? filter.orSubtree(node):continue);
-        filter.setIncludeUnpublished(true);
-
-        return taxonNodeService.uuidList(filter);
+        return taxonNodeService.uuidList(builder.build());
     }
 
     @Override

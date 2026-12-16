@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import eu.etaxonomy.cdm.common.monitor.DefaultProgressMonitor;
-import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportFileHandle;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportTempFileStore;
@@ -104,7 +103,7 @@ public class ChecklistClassificationExportTest
     public void testProgressMonitorOrientedOnTaxonCount() {
         ChecklistExportConfigurator config = newConfigurator();
         config.setOutputFormat(ChecklistOutputFormat.CSV);
-        config.setTaxonNodeFilter(TaxonNodeFilter.NewClassificationInstance(classificationUuid));
+        config.addClassificationFilter(classificationUuid);
 
         long expectedTaxa = taxonNodeService.count(config.getTaxonNodeFilter());
         assertTrue(expectedTaxa > 0, "Test data should contain taxon nodes to export");

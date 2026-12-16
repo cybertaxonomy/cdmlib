@@ -35,7 +35,6 @@ import eu.etaxonomy.cdm.api.service.INameService;
 import eu.etaxonomy.cdm.api.service.IReferenceService;
 import eu.etaxonomy.cdm.api.service.ITaxonNodeService;
 import eu.etaxonomy.cdm.api.service.ITermService;
-import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.format.description.QuantitativeDataFormatter;
 import eu.etaxonomy.cdm.io.common.CdmApplicationAwareDefaultExport;
 import eu.etaxonomy.cdm.io.common.ExportDataWrapper;
@@ -167,7 +166,7 @@ public class DwcaExportTest  extends CdmIoTransactionalSpringIntegrationTest{
 
         File destinationFolder = null;
         DwcaTaxExportConfigurator config = DwcaTaxExportConfigurator.NewInstance(null, destinationFolder, null);
-        config.setTaxonNodeFilter(TaxonNodeFilter.NewSubtreeInstance(UUID_SUBSPEC_NODE));
+        config.addSubtreeFilter(UUID_SUBSPEC_NODE);
         config.setTarget(TARGET.EXPORT_DATA);
         ExportResult result = defaultExport.invoke(config);
 //        System.out.println(result.createReport());
@@ -331,7 +330,7 @@ public class DwcaExportTest  extends CdmIoTransactionalSpringIntegrationTest{
         File destinationFolder = null;
         DwcaTaxExportConfigurator config = DwcaTaxExportConfigurator.NewInstance(null, destinationFolder, null);
         config.setTarget(TARGET.EXPORT_DATA);
-        config.getTaxonNodeFilter().setIncludeUnpublished(true);
+        config.setIncludeUnpublishedFilter(true);
         ExportResult result = defaultExport.invoke(config);
 
         //core

@@ -22,7 +22,6 @@ import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.io.common.ExportResult;
 import eu.etaxonomy.cdm.io.common.ExportType;
 import eu.etaxonomy.cdm.io.common.IExportConfigurator.TARGET;
@@ -90,7 +89,7 @@ public class WfoBackboneExportTest
         WfoBackboneExportConfigurator config = newConfigurator();
         config.setFamilyStr("Myfamily");
         config.setSourceLinkBaseUrl("https://www.abc.de/mytaxon");
-        config.setTaxonNodeFilter(TaxonNodeFilter.NewSubtreeInstance(node4Uuid));
+        config.addSubtreeFilter(node4Uuid);
         ExportResult result = defaultExport.invoke(config);
         Map<String, byte[]> data = (Map<String, byte[]>)checkAndGetData(result);
 
@@ -127,7 +126,7 @@ public class WfoBackboneExportTest
 
         //config+invoke
         WfoBackboneExportConfigurator config = newConfigurator();
-        config.getTaxonNodeFilter().setIncludeUnpublished(true);
+        config.setIncludeUnpublishedTaxa(true);
         //Note: on purpose we do not define a familyStr here as it is to be taken from the persisted family
         ExportResult result = defaultExport.invoke(config);
         Map<String, byte[]> data = (Map<String, byte[]>)checkAndGetData(result, 0, 1, 1);  //1 warning expected for missing basionym author, 1 error because of missing wfo identifier for a synonym

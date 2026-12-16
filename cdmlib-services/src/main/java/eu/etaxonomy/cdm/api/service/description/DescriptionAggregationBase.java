@@ -39,7 +39,6 @@ import eu.etaxonomy.cdm.common.JvmLimitsException;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.common.monitor.NullProgressMonitor;
 import eu.etaxonomy.cdm.common.monitor.SubProgressMonitor;
-import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.description.CategoricalData;
@@ -105,12 +104,12 @@ public abstract class DescriptionAggregationBase<T extends DescriptionAggregatio
 //          LogUtils.setLevel("org.hibernate.SQL", Level.DEBUG);
             logger.info("Hibernate JDBC Batch size: " +  getSession().getSessionFactory().getSessionFactoryOptions().getJdbcBatchSize());
 
-            TaxonNodeFilter filter = getConfig().getTaxonNodeFilter();
-            filter.setSortMode(TaxonNodeFilterSortMode.TREEINDEX_DESC); //DESC guarantees that child taxa are aggregated before parent
-            filter.setIncludeRootNodes(false);  //root nodes do not make sense for aggregation
+//            TaxonNodeFilter filter = getConfig().getTaxonNodeFilter();
+            getConfig().setSortMode(TaxonNodeFilterSortMode.TREEINDEX_DESC); //DESC guarantees that child taxa are aggregated before parent
+            getConfig().includeRootNodes(false);  //root nodes do not make sense for aggregation
 
             monitor.beginTask("Accumulating " + pluralDataType(), 100);
-            Long countTaxonNodes = getTaxonNodeService().count(filter);
+            Long countTaxonNodes = getTaxonNodeService().count(getConfig().getTaxonNodeFilter());
             int aggregationWorkTicks = countTaxonNodes.intValue();
             logger.info(aggregationWorkTicks + " taxa to aggregate");
             int getIdListTicks = 1;
@@ -120,7 +119,7 @@ public abstract class DescriptionAggregationBase<T extends DescriptionAggregatio
                     95, "Accumulating " + pluralDataType(), aggregationWorkTicks + getIdListTicks + preAccumulateTicks);
 
             subMonitor.subTask("Get taxon node ID list");
-            List<Integer> taxonNodeIdList = getTaxonNodeService().idList(filter);
+            List<Integer> taxonNodeIdList = getTaxonNodeService().idList(getConfig().getTaxonNodeFilter());
 
             subMonitor.worked(getIdListTicks);
 
@@ -137,7 +136,7 @@ public abstract class DescriptionAggregationBase<T extends DescriptionAggregatio
             }
 
             subMonitor.worked(preAccumulateTicks);
-            subMonitor.subTask("Accumulating "+pluralDataType()+" per taxon for taxon filter " + filter.toString());
+            subMonitor.subTask("Accumulating "+pluralDataType()+" per taxon for taxon filter " + getConfig().getTaxonNodeFilter().toString());
 
             double startAccumulate = System.currentTimeMillis();
 

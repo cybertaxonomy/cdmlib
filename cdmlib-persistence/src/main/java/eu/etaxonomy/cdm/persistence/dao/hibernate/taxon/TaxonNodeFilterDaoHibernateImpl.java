@@ -327,9 +327,10 @@ public class TaxonNodeFilterDaoHibernateImpl
     }
 
     //maybe we will later want to have ordering included
-    private String query(TaxonNodeFilter filter, String selectPart){
+    private String query(TaxonNodeFilter originalFilter, String selectPart){
 
-        if (filter.isPropagateDistributionToHigherTaxa() && filter.hasAreaFilter()) {
+        TaxonNodeFilter filter;
+         if (originalFilter.isPropagateDistributionToHigherTaxa() && originalFilter.hasAreaFilter()) {
             //if area filter should propagate to taxon ancestors which have no
             //distribution on their own the following algorithm applies:
             // 1. search all taxa with distributions that fulfill the filter
@@ -343,10 +344,16 @@ public class TaxonNodeFilterDaoHibernateImpl
             //      of this family fulfills the area filter, the genus parent
             //      and the family grand parent is found, but not the
             //      order or class ancestors
-            filter.setPropagateDistributionToHigherTaxa(false); //to avoid infinite loop as the following command again calls the query() method
-            Set<Integer> parentIds = collectParentIds(filter);
-            filter.setPotentialParentNodeIdsForArea(parentIds);
-            filter.setPropagateDistributionToHigherTaxa(true);
+            // TaxonNodeFilter is immutable: rebuild a local working copy instead of mutating.
+            TaxonNodeFilter withoutPropagate = originalFilter.toBuilder()
+                    .propagateDistributionToHigherTaxa(false) // avoid infinite recursion in query()
+                    .build();
+            Set<Integer> parentIds = collectParentIds(withoutPropagate);
+            filter = originalFilter.toBuilder()
+                    .potentialParentNodeIdsForArea(parentIds)
+                    .build();
+        }else {
+            filter = originalFilter;
         }
 
         String select = " SELECT " + selectPart;

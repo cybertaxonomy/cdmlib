@@ -22,7 +22,7 @@ public class CsvNameExportConfigurator extends XmlExportConfiguratorBase<CsvName
 	private boolean invalidNamesQuoted = false;
 	private CsvIOConfigurator csvIOConfig = CsvIOConfigurator.NewInstance();
 
-    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.NewInstance();
+    private TaxonNodeFilter taxonNodeFilter = TaxonNodeFilter.builder().build();
 
     private Rank rank = Rank.GENUS();
 

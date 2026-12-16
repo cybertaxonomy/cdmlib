@@ -111,7 +111,7 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         description.addElement(Distribution.NewInstance(africa, PresenceAbsenceTerm.INTRODUCED()));
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        config.getTaxonNodeFilter().orArea(europe);
+        config.addAreaFilter(europe);
         config.setFilteredAreaLabel(europe.getLabel());
         config.setIncludeFilteredAreaStatus(true);
 
@@ -171,7 +171,7 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
         taxon.setPublish(false);
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
-        config.getTaxonNodeFilter().setIncludeUnpublished(true);
+        config.setIncludeUnpublishedTaxa(true);
         config.setIncludeUnpublished(true);
         assertTrue(ChecklistColumn.activeColumns(config).contains(ChecklistColumn.UNPUBLISHED));
 
@@ -197,7 +197,7 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setIncludeDistributions(true);
-        config.getTaxonNodeFilter().orArea(europe);
+        config.addAreaFilter(europe);
         config.setDistributionAreaFilterMode(ChecklistDistributionAreaFilterMode.EXACT_GEO_AREA);
         config.setAllowedDistributionAreaUuids(java.util.Collections.singleton(europe.getUuid()));
 
@@ -221,7 +221,7 @@ public class ChecklistDistributionRowsTest extends TermTestBase {
 
         ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
         config.setIncludeDistributions(true);
-        config.getTaxonNodeFilter().orArea(europe);
+        config.addAreaFilter(europe);
         config.setDistributionAreaFilterMode(ChecklistDistributionAreaFilterMode.NONE);
         config.setAllowedDistributionAreaUuids(null);
 

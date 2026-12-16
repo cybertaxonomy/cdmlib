@@ -11,9 +11,9 @@ package eu.etaxonomy.cdm.filter;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,34 +27,40 @@ import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 
 /**
- * Configuration for filtering taxon nodes. This filter defines a set
- * of TaxonNodes. It can be used for searching and filtering data.
+ * Immutable configuration for filtering taxon nodes. This filter defines a set
+ * of {@link TaxonNode}s and can be used for searching and filtering data.
+ * <p>
+ * Create or change instances via {@link #builder()}, {@link #toBuilder()},
+ * {@link #clone()}, or the {@code New*} factory methods.
  *
  * @author a.mueller
  */
-public class TaxonNodeFilter implements Serializable{
+public record TaxonNodeFilter(
+
+        List<LogicFilter<TaxonNode>> subtrees,
+        List<LogicFilter<TaxonNode>> taxonNodes,
+        Set<Integer> taxonNodeIds,
+
+        List<LogicFilter<Classification>> classifications,
+
+        List<LogicFilter<Taxon>> taxa,
+        LogicFilter<Rank> rankMin,
+        LogicFilter<Rank> rankMax,
+        List<LogicFilter<NamedArea>> areaFilter,
+        List<LogicFilter<PresenceAbsenceTerm>> distributionStatusFilter,
+
+        boolean includeAbsentDistributions,
+        boolean propagateDistributionToHigherTaxa,
+        boolean includeRootNodes,
+
+        boolean includeUnpublished,
+
+        TaxonNodeFilterSortMode sortMode
+
+
+        ) implements Serializable, Cloneable {
 
     private static final long serialVersionUID = 2292886683987183999L;
-
-    private List<LogicFilter<TaxonNode>> subtrees = new ArrayList<>();
-    private List<LogicFilter<TaxonNode>> taxonNodes = new ArrayList<>();
-    private Set<Integer> taxonNodeIds = new HashSet<>();
-    private List<LogicFilter<Classification>> classifications = new ArrayList<>();
-    private List<LogicFilter<Taxon>> taxa = new ArrayList<>();
-    private LogicFilter<Rank> rankMin = null;
-    private LogicFilter<Rank> rankMax = null;
-
-    private List<LogicFilter<NamedArea>> areaFilter = new ArrayList<>();
-    private List<LogicFilter<PresenceAbsenceTerm>> distributionStatusFilter = new ArrayList<>();
-
-    private boolean includeAbsentDistributions = false;
-    private boolean propagateDistributionToHigherTaxa = false;
-
-    private boolean includeRootNodes = false;
-
-    private boolean includeUnpublished = false;
-
-    private TaxonNodeFilterSortMode sortMode = null;
 
     public enum TaxonNodeFilterSortMode {
         ID("tn.id", null),
@@ -66,11 +72,12 @@ public class TaxonNodeFilter implements Serializable{
         // (check with SortableTaxonNodeQueryResult for how to implement if it works there
 //        NATURAL("tn.treeIndex", TaxonNodeSortMode.NaturalOrder)
         ;
-        private String hql;
-        private boolean isTaxonomic;
-        private TaxonNodeSortMode baseSortMode;
 
-        private TaxonNodeFilterSortMode(String hql, TaxonNodeSortMode baseSortMode){
+        private final String hql;
+        private final boolean isTaxonomic;
+        private final TaxonNodeSortMode baseSortMode;
+
+        private TaxonNodeFilterSortMode(String hql, TaxonNodeSortMode baseSortMode) {
             this.hql = hql;
             this.baseSortMode = baseSortMode;
             this.isTaxonomic = baseSortMode != null;
@@ -91,298 +98,62 @@ public class TaxonNodeFilter implements Serializable{
 
     // ************************ FACTORY ***************************/
 
-    public static TaxonNodeFilter NewInstance(){
-        return NewInstance(null, null, null, null, null, null, null);
+    public static Builder builder() {
+        return new Builder();
     }
 
-    public static TaxonNodeFilter NewTaxonNodeInstance(UUID taxonNodeUuid){
-        return new TaxonNodeFilter().orTaxonNode(taxonNodeUuid);
-    }
-    public static TaxonNodeFilter NewTaxonNodeInstance(TaxonNode taxonNode){
-        return new TaxonNodeFilter().orTaxonNode(taxonNode);
-    }
+    // ********************** copy / clone *****************************/
 
-    public static TaxonNodeFilter NewClassificationInstance(UUID classificationUuid){
-        return new TaxonNodeFilter().orClassification(classificationUuid);
-    }
-    public static TaxonNodeFilter NewClassificationInstance(Classification classification){
-        return new TaxonNodeFilter().orClassification(classification);
-    }
-
-    public static TaxonNodeFilter NewSubtreeInstance(UUID subtreeUuid){
-        return new TaxonNodeFilter().orSubtree(subtreeUuid);
-    }
-    public static TaxonNodeFilter NewSubtreeInstance(TaxonNode subtree){
-        return new TaxonNodeFilter().orSubtree(subtree);
-    }
-
-    public static TaxonNodeFilter NewTaxonInstance(UUID taxonUuid){
-        return new TaxonNodeFilter().orTaxon(taxonUuid);
-    }
-
-    public static TaxonNodeFilter NewTaxonInstance(Taxon taxon){
-        return new TaxonNodeFilter().orTaxon(taxon);
-    }
-
-    public static TaxonNodeFilter NewRankInstance(Rank rankMin, Rank rankMax){
-        return new TaxonNodeFilter().setRankMin(rankMin).setRankMax(rankMax);
-    }
-
-    public static TaxonNodeFilter NewRankInstance(UUID rankMinUuid, UUID rankMaxUuid){
-        return new TaxonNodeFilter().setRankMin(rankMinUuid).setRankMax(rankMaxUuid);
-    }
-
-    public static TaxonNodeFilter NewAreaInstance(NamedArea area){
-        return new TaxonNodeFilter().orArea(area);
-    }
-    public static TaxonNodeFilter NewAreaInstance(UUID areaUuid){
-        return new TaxonNodeFilter().orArea(areaUuid);
-    }
-
-    public static TaxonNodeFilter NewInstance(Collection<UUID> classificationUuids,
-            Collection<UUID> subtreeUuids, Collection<UUID> taxonNodeUuids,
-            Collection<UUID> taxonUuids, Collection<UUID> areaUuids,
-            UUID minRank, UUID maxRank){
-
-        TaxonNodeFilter result = new TaxonNodeFilter().setRankMin(minRank).setRankMax(maxRank);
-        classificationUuids = classificationUuids == null ? new ArrayList<>(): classificationUuids;
-        subtreeUuids = subtreeUuids == null ? new ArrayList<>(): subtreeUuids;
-        taxonNodeUuids = taxonNodeUuids == null ? new ArrayList<>(): taxonNodeUuids;
-        taxonUuids = taxonUuids == null ? new ArrayList<>(): taxonUuids;
-        areaUuids = areaUuids == null ? new ArrayList<>(): areaUuids;
-
-        for (UUID uuid : classificationUuids){
-            result.orClassification(uuid);
-        }
-        for (UUID uuid : subtreeUuids){
-            result.orSubtree(uuid);
-        }
-        for (UUID uuid : taxonNodeUuids){
-            result.orTaxonNode(uuid);
-        }
-        for (UUID uuid : taxonUuids){
-            result.orTaxon(uuid);
-        }
-        for (UUID uuid : areaUuids){
-            result.orArea(uuid);
-        }
-        return result;
-    }
-
-// ************************ CONSTRUCTOR *******************/
-
-    private TaxonNodeFilter(){
-        reset();
-    }
-
-    public TaxonNodeFilter(NamedArea area){
-        reset();
-        LogicFilter<NamedArea> filter = new LogicFilter<>(area);
-        areaFilter.add(filter);
-    }
-
-// ********************** reset *****************************/
-
-    public void reset(){
-        resetSubtrees();
-        resetAreas();
-        resetRanks();
-        resetDistributionStatus();
-        resetTaxonNodes();
-        resetClassifications();
-        resetTaxa();
-    }
-
-    private void resetDistributionStatus() {
-        distributionStatusFilter = new ArrayList<>();
-    }
-
-    private void resetTaxonNodes() {
-        taxonNodes = new ArrayList<>();
-    }
-
-    private void resetClassifications() {
-        classifications = new ArrayList<>();
-    }
-
-    private void resetTaxa() {
-        taxa = new ArrayList<>();
-    }
-
-    private void resetAreas() {
-        areaFilter = new ArrayList<>();
-    }
-
-    private void resetRanks() {
-        rankMin = null;
-        rankMax = null;
-    }
-
-    private void resetSubtrees() {
-        subtrees = new ArrayList<>();
-    }
-
-//*************************************
-
-    public List<LogicFilter<TaxonNode>>getSubtreeFilter(){
-        return Collections.unmodifiableList(subtrees);
-    }
-
-    public List<LogicFilter<TaxonNode>>getTaxonNodesFilter(){
-        return Collections.unmodifiableList(taxonNodes);
-    }
-
-    public Set<Integer>getPotentialParentNodeIdsForArea(){
-        return Collections.unmodifiableSet(taxonNodeIds);
-    }
-
-    public List<LogicFilter<Classification>>getClassificationFilter(){
-        return Collections.unmodifiableList(classifications);
-    }
-
-    public List<LogicFilter<Taxon>>getTaxonFilter(){
-        return Collections.unmodifiableList(taxa);
-    }
-
-    public List<LogicFilter<NamedArea>>getAreaFilter(){
-        return Collections.unmodifiableList(areaFilter);
-    }
-
-    public List<LogicFilter<PresenceAbsenceTerm>>getDistributionStatusFilter(){
-        return Collections.unmodifiableList(distributionStatusFilter);
-    }
-
-    public TaxonNodeFilter orSubtree(TaxonNode taxonNode){
-        subtrees.add( new LogicFilter<>(taxonNode, Op.OR));
-        return this;
-    }
-
-    public TaxonNodeFilter notSubtree(TaxonNode taxonNode){
-        subtrees.add( new LogicFilter<>(taxonNode, Op.NOT));
-        return this;
-    }
-    public TaxonNodeFilter notSubtree(UUID taxonNodeUuid){
-        subtrees.add( new LogicFilter<>(TaxonNode.class, taxonNodeUuid, Op.NOT));
-        return this;
-    }
-
-    public TaxonNodeFilter orSubtree(UUID taxonNodeUuid){
-        subtrees.add( new LogicFilter<>(TaxonNode.class, taxonNodeUuid, Op.OR));
-        return this;
+    /**
+     * Returns a builder pre-filled with this filter's state.
+     */
+    public Builder toBuilder() {
+        return new Builder(this);
     }
 
     /**
-     * Adds a single {@link TaxonNode} to the filter.<BR><BR>
-     * NOTE: this adds only the node to the filter, not it's children!
+     * Returns a deep-enough copy of this filter (lists/sets copied; {@link LogicFilter}
+     * instances are shared as they are treated as immutable values).
      */
-    public TaxonNodeFilter orTaxonNode(TaxonNode taxonNode){
-        taxonNodes.add( new LogicFilter<>(taxonNode, Op.OR));
-        return this;
-    }
-    /**
-     * Adds a single {@link TaxonNode} to the filter.<BR><BR>
-     * NOTE: this adds only the node to the filter, not it's children!
-     */
-    public TaxonNodeFilter orTaxonNode(UUID uuid){
-        taxonNodes.add( new LogicFilter<>(TaxonNode.class, uuid, Op.OR));
-        return this;
+    @Override
+    public TaxonNodeFilter clone() {
+        return toBuilder().build();
     }
 
-    /**
-     * Adds a set of potential parent node IDs which .<BR><BR>
-     * NOTE: for internal use together with area filter only.
-     *
-     * @deprecated might become protected in future
-     */
-    @Deprecated
-    public TaxonNodeFilter setPotentialParentNodeIdsForArea(Set<Integer> potentialParentIds){
-        taxonNodeIds = potentialParentIds == null ? Collections.emptySet() : potentialParentIds;
-        return this;
+    // ********************** getters *****************************/
+
+    public List<LogicFilter<TaxonNode>> getSubtreeFilter() {
+        return List.copyOf(subtrees);
     }
 
-    public TaxonNodeFilter notTaxonNode(TaxonNode taxonNode){
-        taxonNodes.add( new LogicFilter<>(taxonNode, Op.NOT));
-        return this;
-    }
-    public TaxonNodeFilter andTaxonNode(TaxonNode taxonNode){
-        taxonNodes.add(new LogicFilter<>(taxonNode, Op.AND));
-        return this;
+    public List<LogicFilter<TaxonNode>> getTaxonNodesFilter() {
+        return List.copyOf(taxonNodes);
     }
 
-    public TaxonNodeFilter orTaxon(Taxon taxon){
-        taxa.add( new LogicFilter<>(taxon, Op.OR));
-        return this;
+    public Set<Integer> getPotentialParentNodeIdsForArea() {
+        return Set.copyOf(taxonNodeIds);
     }
 
-    public TaxonNodeFilter orTaxon(UUID uuid){
-        taxa.add( new LogicFilter<>(Taxon.class, uuid, Op.OR));
-        return this;
+    public List<LogicFilter<Classification>> getClassificationFilter() {
+        return List.copyOf(classifications);
     }
 
-    /**
-     * Adds an area filter to the filter. If no area filter exists yet, it is added as an
-     * AND filter. Otherwise it is added as an OR filter.
-     */
-    public TaxonNodeFilter orArea(UUID uuid){
-        areaFilter.add( new LogicFilter<>(NamedArea.class, uuid, Op.OR));
-        return this;
-    }
-    /**
-     * Adds an area filter to the filter. If no area filter exists yet, it is added as an
-     * AND filter. Otherwise it is added as an OR filter.
-     */
-    public TaxonNodeFilter orArea(NamedArea area){
-        areaFilter.add( new LogicFilter<>(area, Op.OR));
-        return this;
+    public List<LogicFilter<Taxon>> getTaxonFilter() {
+        return List.copyOf(taxa);
     }
 
-//And filter on areas makes sense only in very specific cases.
-//We remove it until it is really required
-//    public TaxonNodeFilter andArea(UUID uuid){
-//        areaFilter.add( new LogicFilter<>(NamedArea.class, uuid, Op.AND));
-//        return this;
-//    }
-//    public TaxonNodeFilter andArea(NamedArea area){
-//        areaFilter.add( new LogicFilter<>(area, Op.AND));
-//        return this;
-//    }
-
-
-    public TaxonNodeFilter setRankMin(Rank rankMin){
-        this.rankMin = rankMin == null? null : new LogicFilter<>(rankMin, Op.AND);
-        return this;
-    }
-    public TaxonNodeFilter setRankMin(UUID rankMinUuid){
-        this.rankMin = rankMinUuid == null? null : new LogicFilter<>(Rank.class, rankMinUuid, Op.AND);
-        return this;
+    public List<LogicFilter<NamedArea>> getAreaFilter() {
+        return List.copyOf(areaFilter);
     }
 
-    public TaxonNodeFilter setRankMax(Rank rankMax){
-        this.rankMax = rankMax == null? null : new LogicFilter<>(rankMax, Op.AND);
-        return this;
-    }
-    public TaxonNodeFilter setRankMax(UUID rankMaxUuid){
-        this.rankMax = rankMaxUuid == null? null : new LogicFilter<>(Rank.class, rankMaxUuid, Op.AND);
-        return this;
-    }
-
-    public TaxonNodeFilter orClassification(Classification classification){
-        classifications.add( new LogicFilter<>(classification, Op.OR));
-        return this;
-    }
-    public TaxonNodeFilter orClassification(UUID uuid){
-        classifications.add( new LogicFilter<>(Classification.class, uuid, Op.OR));
-        return this;
-    }
-
-    public TaxonNodeFilter notTaxon(Taxon taxon){
-        taxa.add( new LogicFilter<>(taxon, Op.NOT));
-        return this;
+    public List<LogicFilter<PresenceAbsenceTerm>> getDistributionStatusFilter() {
+        return List.copyOf(distributionStatusFilter);
     }
 
     public LogicFilter<Rank> getRankMax() {
         return rankMax;
     }
+
     public LogicFilter<Rank> getRankMin() {
         return rankMin;
     }
@@ -390,10 +161,6 @@ public class TaxonNodeFilter implements Serializable{
     public boolean isIncludeUnpublished() {
         return includeUnpublished;
     }
-    public void setIncludeUnpublished(boolean includeUnpublished) {
-        this.includeUnpublished = includeUnpublished;
-    }
-
 
     /**
      * If <code>true</code> the result will include the root node of
@@ -407,32 +174,23 @@ public class TaxonNodeFilter implements Serializable{
     public boolean isIncludeRootNodes() {
         return includeRootNodes;
     }
-    public TaxonNodeFilter setIncludeRootNodes(boolean includeRootNodes) {
-        this.includeRootNodes = includeRootNodes;
-        return this;
+
+    public boolean hasClassificationFilter() {
+        return !getClassificationFilter().isEmpty();
     }
 
-    public boolean hasClassificationFilter(){
-        return getClassificationFilter() != null  //just in case, but should never be null
-                && !getClassificationFilter().isEmpty();
-    }
-
-    public boolean hasSubtreeFilter(){
-        return getSubtreeFilter() != null  //just in case, but should never be null
-                && !getSubtreeFilter().isEmpty();
+    public boolean hasSubtreeFilter() {
+        return !getSubtreeFilter().isEmpty();
     }
 
     public boolean hasAreaFilter() {
-        return getAreaFilter() != null  //just in case, but should never be null
-                && !getAreaFilter().isEmpty();
+        return !getAreaFilter().isEmpty();
     }
 
     public TaxonNodeFilterSortMode getSortMode() {
         return sortMode;
     }
-    public void setSortMode(TaxonNodeFilterSortMode taxonNodeFilterSortMode) {
-        this.sortMode = taxonNodeFilterSortMode;
-    }
+
     public TaxonNodeSortMode getBaseSortMode() {
         return this.sortMode.getBaseSortMode();
     }
@@ -444,15 +202,9 @@ public class TaxonNodeFilter implements Serializable{
     public boolean isIncludeAbsentDistributions() {
         return includeAbsentDistributions;
     }
-    public void setIncludeAbsentDistributions(boolean includeAbsentDistributions) {
-        this.includeAbsentDistributions = includeAbsentDistributions;
-    }
 
     public boolean isPropagateDistributionToHigherTaxa() {
         return propagateDistributionToHigherTaxa;
-    }
-    public void setPropagateDistributionToHigherTaxa(boolean propagateDistributionToHigherTaxa) {
-        this.propagateDistributionToHigherTaxa = propagateDistributionToHigherTaxa;
     }
 
     // ************************** toString / equals *****************************/
@@ -463,5 +215,300 @@ public class TaxonNodeFilter implements Serializable{
                 + classifications + ", taxa=" + taxa + ", rankMin=" + rankMin + ", rankMax=" + rankMax + ", areaFilter="
                 + areaFilter + ", distributionStatusFilter=" + distributionStatusFilter + ", includeRootNodes="
                 + includeRootNodes + ", includeUnpublished=" + includeUnpublished + ", sortMode=" + sortMode + "]";
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof TaxonNodeFilter)) {
+            return false;
+        }
+        TaxonNodeFilter other = (TaxonNodeFilter) obj;
+        return includeAbsentDistributions == other.includeAbsentDistributions
+                && propagateDistributionToHigherTaxa == other.propagateDistributionToHigherTaxa
+                && includeRootNodes == other.includeRootNodes
+                && includeUnpublished == other.includeUnpublished
+                && Objects.equals(subtrees, other.subtrees)
+                && Objects.equals(taxonNodes, other.taxonNodes)
+                && Objects.equals(taxonNodeIds, other.taxonNodeIds)
+                && Objects.equals(classifications, other.classifications)
+                && Objects.equals(taxa, other.taxa)
+                && Objects.equals(rankMin, other.rankMin)
+                && Objects.equals(rankMax, other.rankMax)
+                && Objects.equals(areaFilter, other.areaFilter)
+                && Objects.equals(distributionStatusFilter, other.distributionStatusFilter)
+                && sortMode == other.sortMode;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(subtrees, taxonNodes, taxonNodeIds, classifications, taxa, rankMin, rankMax, areaFilter,
+                distributionStatusFilter, includeAbsentDistributions, propagateDistributionToHigherTaxa,
+                includeRootNodes, includeUnpublished, sortMode);
+    }
+
+    // ************************** Builder *****************************/
+
+    public static final class Builder {
+
+        private final List<LogicFilter<TaxonNode>> subtrees = new ArrayList<>();
+        private final List<LogicFilter<TaxonNode>> taxonNodes = new ArrayList<>();
+        private Set<Integer> taxonNodeIds = new HashSet<>();
+        private final List<LogicFilter<Classification>> classifications = new ArrayList<>();
+        private final List<LogicFilter<Taxon>> taxa = new ArrayList<>();
+        private LogicFilter<Rank> rankMin = null;
+        private LogicFilter<Rank> rankMax = null;
+
+        private final List<LogicFilter<NamedArea>> areaFilter = new ArrayList<>();
+        private final List<LogicFilter<PresenceAbsenceTerm>> distributionStatusFilter = new ArrayList<>();
+
+        private boolean includeAbsentDistributions = false;
+        private boolean propagateDistributionToHigherTaxa = false;
+        private boolean includeRootNodes = false;
+        private boolean includeUnpublished = false;
+        private TaxonNodeFilterSortMode sortMode = null;
+
+        private Builder() {
+        }
+
+        private Builder(TaxonNodeFilter source) {
+            this.subtrees.addAll(source.subtrees);
+            this.taxonNodes.addAll(source.taxonNodes);
+            this.taxonNodeIds = new HashSet<>(source.taxonNodeIds);
+            this.classifications.addAll(source.classifications);
+            this.taxa.addAll(source.taxa);
+            this.rankMin = source.rankMin;
+            this.rankMax = source.rankMax;
+            this.areaFilter.addAll(source.areaFilter);
+            this.distributionStatusFilter.addAll(source.distributionStatusFilter);
+            this.includeAbsentDistributions = source.includeAbsentDistributions;
+            this.propagateDistributionToHigherTaxa = source.propagateDistributionToHigherTaxa;
+            this.includeRootNodes = source.includeRootNodes;
+            this.includeUnpublished = source.includeUnpublished;
+            this.sortMode = source.sortMode;
+        }
+
+        public Builder orSubtree(TaxonNode taxonNode) {
+            subtrees.add(new LogicFilter<>(taxonNode, Op.OR));
+            return this;
+        }
+
+        public Builder notSubtree(TaxonNode taxonNode) {
+            subtrees.add(new LogicFilter<>(taxonNode, Op.NOT));
+            return this;
+        }
+
+        public Builder notSubtree(UUID taxonNodeUuid) {
+            subtrees.add(new LogicFilter<>(TaxonNode.class, taxonNodeUuid, Op.NOT));
+            return this;
+        }
+
+        public Builder orSubtree(UUID taxonNodeUuid) {
+            subtrees.add(new LogicFilter<>(TaxonNode.class, taxonNodeUuid, Op.OR));
+            return this;
+        }
+
+        public Builder orSubtrees(Collection<UUID> subtreeUuids) {
+            subtreeUuids.forEach(u -> orSubtree(u));
+            return this;
+        }
+
+        /**
+         * Adds a single {@link TaxonNode} to the filter.<BR><BR>
+         * NOTE: this adds only the node to the filter, not it's children!
+         */
+        public Builder orTaxonNode(TaxonNode taxonNode) {
+            taxonNodes.add(new LogicFilter<>(taxonNode, Op.OR));
+            return this;
+        }
+
+        /**
+         * Adds a single {@link TaxonNode} to the filter.<BR><BR>
+         * NOTE: this adds only the node to the filter, not it's children!
+         */
+        public Builder orTaxonNode(UUID uuid) {
+            taxonNodes.add(new LogicFilter<>(TaxonNode.class, uuid, Op.OR));
+            return this;
+        }
+
+        public Builder orTaxonNodes(Collection<UUID> taxonNodeUuids) {
+            taxonNodeUuids.forEach(u -> orTaxonNode(u));
+            return this;
+        }
+
+        /**
+         * Returns a copy with the given potential parent node IDs for area propagation.
+         * NOTE: for internal use together with area filter only.
+         *
+         * @deprecated might become protected in future
+         */
+        @Deprecated
+        public Builder potentialParentNodeIdsForArea(Set<Integer> potentialParentIds) {
+            this.taxonNodeIds = potentialParentIds == null
+                    ? new HashSet<>()
+                    : new HashSet<>(potentialParentIds);
+            return this;
+        }
+
+        public Builder notTaxonNode(TaxonNode taxonNode) {
+            taxonNodes.add(new LogicFilter<>(taxonNode, Op.NOT));
+            return this;
+        }
+
+        public Builder andTaxonNode(TaxonNode taxonNode) {
+            taxonNodes.add(new LogicFilter<>(taxonNode, Op.AND));
+            return this;
+        }
+
+        public Builder orTaxon(Taxon taxon) {
+            taxa.add(new LogicFilter<>(taxon, Op.OR));
+            return this;
+        }
+
+        public Builder orTaxon(UUID uuid) {
+            taxa.add(new LogicFilter<>(Taxon.class, uuid, Op.OR));
+            return this;
+        }
+
+        public Builder orTaxa(Collection<UUID> taxonUuids) {
+            taxonUuids.forEach(u -> orTaxon(u));
+            return this;
+        }
+
+        public Builder orArea(UUID uuid) {
+            areaFilter.add(new LogicFilter<>(NamedArea.class, uuid, Op.OR));
+            return this;
+        }
+
+        public Builder orArea(NamedArea area) {
+            areaFilter.add(new LogicFilter<>(area, Op.OR));
+            return this;
+        }
+
+        public Builder orAreas(Collection<UUID> areaUuids) {
+            areaUuids.forEach(u -> orArea(u));
+            return this;
+        }
+
+        public Builder rankMin(Rank rankMin) {
+            this.rankMin = rankMin == null ? null : new LogicFilter<>(rankMin, Op.AND);
+            return this;
+        }
+
+        public Builder rankMin(UUID rankMinUuid) {
+            this.rankMin = rankMinUuid == null ? null : new LogicFilter<>(Rank.class, rankMinUuid, Op.AND);
+            return this;
+        }
+
+        public Builder rankMax(Rank rankMax) {
+            this.rankMax = rankMax == null ? null : new LogicFilter<>(rankMax, Op.AND);
+            return this;
+        }
+
+        public Builder rankMax(UUID rankMaxUuid) {
+            this.rankMax = rankMaxUuid == null ? null : new LogicFilter<>(Rank.class, rankMaxUuid, Op.AND);
+            return this;
+        }
+
+        public Builder orClassification(Classification classification) {
+            classifications.add(new LogicFilter<>(classification, Op.OR));
+            return this;
+        }
+
+        public Builder orClassification(UUID uuid) {
+            classifications.add(new LogicFilter<>(Classification.class, uuid, Op.OR));
+            return this;
+        }
+
+        public Builder orClassifications(Collection<UUID> classificationUuids) {
+            classificationUuids.forEach(u -> orClassification(u));
+            return this;
+        }
+
+        public Builder notTaxon(Taxon taxon) {
+            taxa.add(new LogicFilter<>(taxon, Op.NOT));
+            return this;
+        }
+
+        public Builder includeUnpublished(boolean includeUnpublished) {
+            this.includeUnpublished = includeUnpublished;
+            return this;
+        }
+
+        public Builder includeRootNodes(boolean includeRootNodes) {
+            this.includeRootNodes = includeRootNodes;
+            return this;
+        }
+
+        public Builder sortMode(TaxonNodeFilterSortMode sortMode) {
+            this.sortMode = sortMode;
+            return this;
+        }
+
+        public Builder includeAbsentDistributions(boolean includeAbsentDistributions) {
+            this.includeAbsentDistributions = includeAbsentDistributions;
+            return this;
+        }
+
+        public Builder propagateDistributionToHigherTaxa(boolean propagateDistributionToHigherTaxa) {
+            this.propagateDistributionToHigherTaxa = propagateDistributionToHigherTaxa;
+            return this;
+        }
+
+        public Builder clearSubtrees() {
+            subtrees.clear();
+            return this;
+        }
+
+        public Builder clearAreas() {
+            areaFilter.clear();
+            return this;
+        }
+
+        public Builder clearTaxonNodes() {
+            taxonNodes.clear();
+            return this;
+        }
+
+        public Builder clearClassifications() {
+            classifications.clear();
+            return this;
+        }
+
+        public Builder clearTaxa() {
+            taxa.clear();
+            return this;
+        }
+
+        public Builder clearRanks() {
+            rankMin = null;
+            rankMax = null;
+            return this;
+        }
+
+        public Builder clearDistributionStatus() {
+            distributionStatusFilter.clear();
+            return this;
+        }
+
+        public TaxonNodeFilter build() {
+            return new TaxonNodeFilter(List.copyOf(subtrees),
+                    List.copyOf(taxonNodes),
+                    Set.copyOf(taxonNodeIds),
+                    List.copyOf(classifications),
+                    List.copyOf(taxa),
+                    rankMin,
+                    rankMax,
+                    List.copyOf(areaFilter),
+                    List.copyOf(distributionStatusFilter),
+                    includeAbsentDistributions,
+                    propagateDistributionToHigherTaxa,
+                    includeRootNodes,
+                    includeUnpublished,
+                    sortMode
+                    );
+        }
     }
 }
