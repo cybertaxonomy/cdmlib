@@ -138,7 +138,7 @@ public class TreeIndex {
     public List<Integer> parentNodeIds(boolean includeRoot){
         List<String> split = parentNodeIds(includeRoot, false);
         List<Integer> result = new ArrayList<>();
-        for (String str:split){
+        for (String str: split){
             result.add(Integer.valueOf(str));
         }
         return result;
