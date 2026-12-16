@@ -22,7 +22,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * @author a.kohlbecker
  * @since 24.03.2009
  */
-
 @Controller
 @Tag(name = "feature")
 @RequestMapping(value = {"/feature"}) //FIXME refactor type mappings

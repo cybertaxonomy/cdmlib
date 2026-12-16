@@ -354,5 +354,4 @@ public class CdmLightExportConfigurator
     public void setShowTypeOfDesignationIdentifier(boolean isShowTypeOfDesignationIdentifier) {
         this.isShowTypeOfDesignationIdentifier = isShowTypeOfDesignationIdentifier;
     }
-
 }

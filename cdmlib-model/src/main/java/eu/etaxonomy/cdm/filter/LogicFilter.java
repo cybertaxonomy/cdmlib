@@ -102,7 +102,6 @@ public class LogicFilter<T extends CdmBase> implements Serializable{
      * TODO try to remove public setter
      * @deprecated for internal use only
      */
-
     @Deprecated
     public void setTreeIndex(String treeIndex) {
         this.treeIndex = treeIndex;

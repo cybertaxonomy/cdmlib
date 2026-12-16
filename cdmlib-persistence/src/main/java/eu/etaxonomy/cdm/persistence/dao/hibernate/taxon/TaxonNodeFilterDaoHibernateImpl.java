@@ -332,15 +332,15 @@ public class TaxonNodeFilterDaoHibernateImpl
         if (filter.isPropagateDistributionToHigherTaxa() && filter.hasAreaFilter()) {
             //if area filter should propagate to taxon ancestors which have no
             //distribution on their own the following algorithm applies:
-            // 1. search all taxa with distributions that fullfill the filter
+            // 1. search all taxa with distributions that fulfill the filter
             // 2. compute the list of taxon node IDs for these taxon nodes
             //    and all their parents (up to the root (invisible root excluded)
             // 3. run the query again with OR-filter for the area part,
             //    => returns the taxon nodes computed at 1.) and all the
-            //    (ancestor) nodes computed at 2. which fullfill the remaining
+            //    (ancestor) nodes computed at 2. which fulfill the remaining
             //    filter conditions (except for the area filter).
             //E.g.: if the filter has a subtree filter on a family and a species
-            //      of this family fullfills the area filter, the genus parent
+            //      of this family fulfills the area filter, the genus parent
             //      and the family grand parent is found, but not the
             //      order or class ancestors
             filter.setPropagateDistributionToHigherTaxa(false); //to avoid infinite loop as the following command again calls the query() method

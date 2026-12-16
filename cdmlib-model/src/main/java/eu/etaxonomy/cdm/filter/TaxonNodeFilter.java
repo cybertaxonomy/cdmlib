@@ -56,14 +56,14 @@ public class TaxonNodeFilter implements Serializable{
 
     private TaxonNodeFilterSortMode sortMode = null;
 
-    public enum TaxonNodeFilterSortMode{
+    public enum TaxonNodeFilterSortMode {
         ID("tn.id", null),
         TREEINDEX("tn.treeIndex", null),
         TREEINDEX_DESC("tn.treeIndex DESC", null),
         ALPHABETIC("tn.treeIndex", TaxonNodeSortMode.AlphabeticalOrder),
         ALPHABETIC_WITH_RANK("tn.treeIndex", TaxonNodeSortMode.RankAndAlphabeticalOrder),
-        //TODO NATURAL not yet supported as retrieving the taxon node's sortindex is difficult
-        //(check with SortableTaxonNodeQueryResult for how to implement if it works there
+        // TODO NATURAL not yet supported as retrieving the taxon node's sortindex is difficult
+        // (check with SortableTaxonNodeQueryResult for how to implement if it works there
 //        NATURAL("tn.treeIndex", TaxonNodeSortMode.NaturalOrder)
         ;
         private String hql;
@@ -75,18 +75,21 @@ public class TaxonNodeFilter implements Serializable{
             this.baseSortMode = baseSortMode;
             this.isTaxonomic = baseSortMode != null;
         }
-        public String getHql(){
+
+        public String getHql() {
             return hql;
         }
+
         public boolean isTaxonomic() {
             return isTaxonomic;
         }
+
         public TaxonNodeSortMode getBaseSortMode() {
             return baseSortMode;
         }
     }
 
-//************************ FACTORY ***************************/
+    // ************************ FACTORY ***************************/
 
     public static TaxonNodeFilter NewInstance(){
         return NewInstance(null, null, null, null, null, null, null);
@@ -284,6 +287,7 @@ public class TaxonNodeFilter implements Serializable{
         taxonNodes.add( new LogicFilter<>(TaxonNode.class, uuid, Op.OR));
         return this;
     }
+
     /**
      * Adds a set of potential parent node IDs which .<BR><BR>
      * NOTE: for internal use together with area filter only.
@@ -451,7 +455,7 @@ public class TaxonNodeFilter implements Serializable{
         this.propagateDistributionToHigherTaxa = propagateDistributionToHigherTaxa;
     }
 
-// ************************** toString *********************************/
+    // ************************** toString / equals *****************************/
 
     @Override
     public String toString() {
