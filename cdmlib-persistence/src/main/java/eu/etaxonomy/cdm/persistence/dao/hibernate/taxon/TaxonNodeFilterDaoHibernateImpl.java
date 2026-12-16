@@ -72,7 +72,7 @@ public class TaxonNodeFilterDaoHibernateImpl
 
     @Override
     public long count(TaxonNodeFilter filter){
-        String selectPart = "count(*) as n ";
+        String selectPart = "count(distinct tn.id) as n ";
         String queryStr = query(filter, selectPart);
         System.out.println(queryStr);
         SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
