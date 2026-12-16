@@ -71,6 +71,18 @@ public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonN
         updateTaxonNodeFilter(b -> b.orSubtree(subtreeUuid));
     }
 
+    public void setIncludeAbsentDistributions(boolean includeAbsentDistributions) {
+        updateTaxonNodeFilter(b -> b.includeAbsentDistributions(includeAbsentDistributions));
+    }
+
+    public void setPropagateDistributionToHigherTaxa(boolean propagateDistributionToHigherTaxa) {
+        updateTaxonNodeFilter(b -> b.propagateDistributionToHigherTaxa(propagateDistributionToHigherTaxa));
+    }
+
+    public void setMaxRank(UUID maxRankUuid) {
+        updateTaxonNodeFilter(b -> b.rankMax(maxRankUuid));
+    }
+
     public boolean isDoSynonyms() {
         return doSynonyms;
     }
