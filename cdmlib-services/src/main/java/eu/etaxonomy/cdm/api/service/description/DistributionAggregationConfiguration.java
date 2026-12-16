@@ -17,9 +17,6 @@ import eu.etaxonomy.cdm.filter.LogicFilter;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
 import eu.etaxonomy.cdm.model.description.PresenceAbsenceTerm;
 import eu.etaxonomy.cdm.model.name.Rank;
-import eu.etaxonomy.cdm.model.term.TermCollection;
-import eu.etaxonomy.cdm.model.term.TermNode;
-import eu.etaxonomy.cdm.model.term.TermTree;
 
 /**
  * @author a.mueller
@@ -32,7 +29,7 @@ public class DistributionAggregationConfiguration
 
     private List<UUID> superAreasUuids;
 
-    private TermCollection<PresenceAbsenceTerm, TermNode> statusOrder;
+    private UUID statusOrderUuid; //TermCollection<PresenceAbsenceTerm, TermNode>
 
     private boolean ignoreAbsentStatusByArea = true;
 
@@ -56,10 +53,10 @@ public class DistributionAggregationConfiguration
     }
 
     public static DistributionAggregationConfiguration NewInstance(List<AggregationMode> aggregationModes, List<UUID> superAreas,
-            TaxonNodeFilter filter, TermTree<PresenceAbsenceTerm> statusOrder, IProgressMonitor monitor){
+            TaxonNodeFilter filter, UUID statusOrderCollection, IProgressMonitor monitor){
 
         DistributionAggregationConfiguration result = new DistributionAggregationConfiguration(aggregationModes, superAreas, filter, monitor);
-        result.setStatusOrder(statusOrder);
+        result.setStatusOrder(statusOrderCollection);
         return result;
     }
 
@@ -100,11 +97,11 @@ public class DistributionAggregationConfiguration
         return rankMax == null ? null: rankMax.getUuid();
     }
 
-    public TermCollection<PresenceAbsenceTerm, TermNode> getStatusOrder() {
-        return statusOrder;
+    public UUID getStatusOrder() {
+        return statusOrderUuid;
     }
-    public void setStatusOrder(TermCollection<PresenceAbsenceTerm, TermNode> statusOrder) {
-        this.statusOrder = statusOrder;
+    public void setStatusOrder(UUID statusOrderUuid) {
+        this.statusOrderUuid = statusOrderUuid;
     }
 
     /**

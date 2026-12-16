@@ -37,6 +37,7 @@ import eu.etaxonomy.cdm.api.service.DeleteResult;
 import eu.etaxonomy.cdm.api.service.IClassificationService;
 import eu.etaxonomy.cdm.api.service.IDescriptionElementService;
 import eu.etaxonomy.cdm.api.service.ITaxonService;
+import eu.etaxonomy.cdm.api.service.ITermCollectionService;
 import eu.etaxonomy.cdm.api.service.ITermService;
 import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.common.JvmLimitsException;
@@ -97,6 +98,9 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
     private ITermService termService;
 
     @Autowired
+    private ITermCollectionService termCollectionService;
+
+    @Autowired
     private IDescriptionElementService descriptionElementService;
 
     @Autowired
@@ -128,14 +132,14 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
     private NamedArea yug_ma;
     private NamedArea yug_mn;
 
-    List<UUID> superAreas;
-    Rank upperRank;
-    Rank lowerRank;
+    private List<UUID> superAreas;
+    private Rank upperRank;
+    private Rank lowerRank;
 
     private Reference book_a;
     private Reference book_b;
 
-    private TermTree<PresenceAbsenceTerm> statusOrder;
+    private UUID statusOrderTreeUuid;
 
     private IProgressMonitor monitor;
 
@@ -169,14 +173,18 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
     }
 
     private void makeStatusOrder() {
-        if (statusOrder == null){
-            statusOrder = TermTree.NewInstance(TermType.PresenceAbsenceTerm);
+        if (statusOrderTreeUuid == null){
+
+            TermTree<PresenceAbsenceTerm> statusOrderTree = TermTree.NewInstance(TermType.PresenceAbsenceTerm);
 
             @SuppressWarnings("unchecked")
             OrderedTermVocabulary<PresenceAbsenceTerm> voc = CdmBase.deproxy(termService.find(PresenceAbsenceTerm.uuidNative).getVocabulary(), OrderedTermVocabulary.class);
             for (PresenceAbsenceTerm term : voc.getTerms()){
-                statusOrder.getRoot().addChild(term);
+                statusOrderTree.getRoot().addChild(term);
             }
+            this.termCollectionService.save(voc);
+
+            statusOrderTreeUuid = statusOrderTree.getUuid();
         }
     }
 
@@ -264,8 +272,9 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxon(), superAreas, builder.build(), statusOrder, monitor);
+                AggregationMode.byWithinTaxon(), superAreas, builder.build(), statusOrderTreeUuid, monitor);
         commitAndStartNewTransaction();
+
         DeleteResult result = engine.invoke(config, repository);
         testStatusOk(result);
         commitAndStartNewTransaction();
@@ -632,7 +641,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
             "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
             "DistributionAggregationTest.xml"
     })
-    public void test_rank_descriptionMode() throws JvmLimitsException {
+    public void test_rank_descriptionMode(){
 
         Set<Distribution> distributions_LCA = new HashSet<>();
         distributions_LCA.add(newDistribution(book_a, yug_ko, PresenceAbsenceTerm.NATIVE(), "1"));
@@ -675,7 +684,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
             "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml",
             "DistributionAggregationTest.xml"
     })
-    public void test_areaRank_sourceType() throws JvmLimitsException {
+    public void test_areaRank_sourceType() {
 
         Set<Distribution> distributions_LCA = new HashSet<>();
         Distribution dist1 = newDistribution(book_a, yug_ko, PresenceAbsenceTerm.NATIVE(), "1");
@@ -880,7 +889,5 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
                 "HOMOTYPICALGROUP", "LANGUAGESTRING",
                 "HIBERNATE_SEQUENCES"
          });
-
     }
-
 }
