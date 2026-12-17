@@ -139,7 +139,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
     private Reference book_a;
     private Reference book_b;
 
-    private UUID statusOrderTreeUuid;
+    private TermTree<PresenceAbsenceTerm> statusOrder;
 
     private IProgressMonitor monitor;
 
@@ -173,18 +173,16 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
     }
 
     private void makeStatusOrder() {
-        if (statusOrderTreeUuid == null){
+        if (statusOrder == null){
 
-            TermTree<PresenceAbsenceTerm> statusOrderTree = TermTree.NewInstance(TermType.PresenceAbsenceTerm);
+            statusOrder = TermTree.NewInstance(TermType.PresenceAbsenceTerm);
 
             @SuppressWarnings("unchecked")
             OrderedTermVocabulary<PresenceAbsenceTerm> voc = CdmBase.deproxy(termService.find(PresenceAbsenceTerm.uuidNative).getVocabulary(), OrderedTermVocabulary.class);
             for (PresenceAbsenceTerm term : voc.getTerms()){
-                statusOrderTree.getRoot().addChild(term);
+                statusOrder.getRoot().addChild(term);
             }
             this.termCollectionService.save(voc);
-
-            statusOrderTreeUuid = statusOrderTree.getUuid();
         }
     }
 
@@ -272,7 +270,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
-                AggregationMode.byWithinTaxon(), superAreas, builder.build(), statusOrderTreeUuid, monitor);
+                AggregationMode.byWithinTaxon(), superAreas, builder.build(), statusOrder, monitor);
         commitAndStartNewTransaction();
 
         DeleteResult result = engine.invoke(config, repository);

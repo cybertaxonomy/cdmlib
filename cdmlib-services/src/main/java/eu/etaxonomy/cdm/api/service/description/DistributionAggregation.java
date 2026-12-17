@@ -621,24 +621,16 @@ public class DistributionAggregation
 
         TransactionStatus txStatus = startTransaction(false);
 
-        UUID statusOrderUuid = getConfig().getStatusOrder();
-        if (statusOrderUuid == null){
-            statusOrderUuid = VocabularyEnum.PresenceAbsenceTerm.getUuid();
+        @SuppressWarnings("rawtypes")
+        TermCollection<PresenceAbsenceTerm, TermNode> localStatusOrder = getConfig().getStatusOrder();
+        if (localStatusOrder == null){
+            localStatusOrder = defaultStatusOrder();
         }
 
-        TermCollection<PresenceAbsenceTerm, TermNode> statusOrderColl =
-                getRepository().getTermCollectionService().find(statusOrderUuid);
-        if (statusOrderColl == null) {
-            statusOrderColl = getRepository().getVocabularyService().find(statusOrderUuid);
-        }
-        if (statusOrderColl == null) {
-            statusOrderColl = getRepository().getVocabularyService().find(VocabularyEnum.PresenceAbsenceTerm.getUuid());
-        }
-
-        if (statusOrderColl.isInstanceOf(TermTree.class)){
-            statusOrder = CdmBase.deproxy(statusOrderColl, TermTree.class).asTermList();
-        }else if (statusOrderColl.isInstanceOf(OrderedTermVocabulary.class)){
-            statusOrder = new ArrayList<>(CdmBase.deproxy(statusOrderColl, OrderedTermVocabulary.class).getOrderedTerms());
+        if (localStatusOrder.isInstanceOf(TermTree.class)){
+            statusOrder = CdmBase.deproxy(statusOrder, TermTree.class).asTermList();
+        }else if (localStatusOrder.isInstanceOf(OrderedTermVocabulary.class)){
+            statusOrder = new ArrayList<>(CdmBase.deproxy(statusOrder, OrderedTermVocabulary.class).getOrderedTerms());
         }else{
             throw new RuntimeException("TermCollection type for status order not supported: " + statusOrder.getClass().getSimpleName());
         }

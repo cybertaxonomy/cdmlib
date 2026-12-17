@@ -58,6 +58,7 @@ import eu.etaxonomy.cdm.model.taxon.Classification;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 import eu.etaxonomy.cdm.model.taxon.TaxonNode;
 import eu.etaxonomy.cdm.model.term.DefinedTermBase;
+import eu.etaxonomy.cdm.model.term.TermTree;
 import eu.etaxonomy.cdm.model.term.init.TermNotFoundException;
 import eu.etaxonomy.cdm.persistence.utils.CdmPersistenceUtils;
 
@@ -149,7 +150,7 @@ public class TestScriptService {
                 .orSubtree(descriptaceaeUuid)
                 .build();
         List<AggregationMode> aggregationModes = AggregationMode.byToParent();
-        UUID statusOrder = null;
+        TermTree<PresenceAbsenceTerm> statusOrder = null;
         List<UUID> superAreas = new ArrayList<>();
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(aggregationModes, superAreas, filter, statusOrder, monitor);
         config.setAdaptBatchSize(false);
