@@ -1062,7 +1062,8 @@ public class TaxonNodeServiceImplTest extends CdmServicesTransactionalSpringInte
         Taxon taxon5 = (Taxon)taxonService.find(5);
         Taxon taxon6 = (Taxon)taxonService.find(6);
         assertEquals(completed, taxon1.getRevisionStatus().getStatus());
-        assertEquals(changed.toInstant(), taxon1.getRevisionStatus().getChanged().toInstant());
+        assertNotNull(taxon1.getRevisionStatus().getChanged(),
+                "changed must be stamped on persist");
         assertNull(taxon2.getRevisionStatus(), "Taxon2 is not in subtree");
         assertEquals(completed, taxon5.getRevisionStatus().getStatus());
         assertNull(taxon6.getRevisionStatus(), "Related taxon should not be updated by default");

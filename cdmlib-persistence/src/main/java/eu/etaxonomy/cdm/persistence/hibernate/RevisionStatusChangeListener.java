@@ -23,11 +23,9 @@ import eu.etaxonomy.cdm.model.common.RevisionStatusInfo;
 import eu.etaxonomy.cdm.model.taxon.Taxon;
 
 /**
- * Sets {@link RevisionStatusInfo#getChanged()} automatically when the revision
- * status of a {@link Taxon} is inserted or actually changed in the database.
- * <p>
- * An explicitly provided {@code changed} timestamp is preserved. Unrelated taxon
- * updates do not touch {@code changed}.
+ * Sets {@link RevisionStatusInfo#getChanged()} to the current {@link ZonedDateTime}
+ * whenever the revision status of a {@link Taxon} is inserted or actually changed
+ * in the database. Unrelated taxon updates do not touch {@code changed}.
  *
  * @see #11040
  * @author muellera
@@ -48,11 +46,8 @@ public class RevisionStatusChangeListener
             return false;
         }
         RevisionStatusInfo info = (RevisionStatusInfo) event.getState()[index];
-        if (info != null && info.getStatus() != null && info.getChanged() == null) {
-            ZonedDateTime now = ZonedDateTime.now();
-            info.setChanged(now);
-            event.getState()[index] = info;
-            ((Taxon) event.getEntity()).getRevisionStatus().setChanged(now);
+        if (info != null && info.getStatus() != null) {
+            stampChanged(info, event.getState(), index, (Taxon) event.getEntity());
         }
         return false;
     }
@@ -70,32 +65,26 @@ public class RevisionStatusChangeListener
         RevisionStatusInfo oldInfo = event.getOldState() == null ? null
                 : (RevisionStatusInfo) event.getOldState()[index];
 
-        if (!isStatusDirty(oldInfo, newInfo) || newInfo == null) {
-            return false;
-        }
-        // Preserve an explicitly provided changed timestamp
-        if (newInfo.getChanged() != null && isChangedDirty(oldInfo, newInfo)) {
+        if (!isStatusDirty(oldInfo, newInfo) || newInfo == null || newInfo.getStatus() == null) {
             return false;
         }
 
+        stampChanged(newInfo, event.getState(), index, (Taxon) event.getEntity());
+        return false;
+    }
+
+    private static void stampChanged(RevisionStatusInfo info, Object[] state, int index, Taxon taxon) {
         ZonedDateTime now = ZonedDateTime.now();
-        newInfo.setChanged(now);
-        event.getState()[index] = newInfo;
-        RevisionStatusInfo entityInfo = ((Taxon) event.getEntity()).getRevisionStatus();
+        info.setChanged(now);
+        state[index] = info;
+        RevisionStatusInfo entityInfo = taxon.getRevisionStatus();
         if (entityInfo != null) {
             entityInfo.setChanged(now);
         }
-        return false;
     }
 
     private static boolean isStatusDirty(RevisionStatusInfo oldInfo, RevisionStatusInfo newInfo) {
         return !Objects.equals(statusUuid(oldInfo), statusUuid(newInfo));
-    }
-
-    private static boolean isChangedDirty(RevisionStatusInfo oldInfo, RevisionStatusInfo newInfo) {
-        ZonedDateTime oldChanged = oldInfo == null ? null : oldInfo.getChanged();
-        ZonedDateTime newChanged = newInfo == null ? null : newInfo.getChanged();
-        return !Objects.equals(oldChanged, newChanged);
     }
 
     private static UUID statusUuid(RevisionStatusInfo info) {

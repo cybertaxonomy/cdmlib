@@ -94,14 +94,25 @@ public class RevisionStatusChangeListenerTest extends CdmTransactionalSpringInte
         assertFalse(secondChanged.toInstant().isBefore(beforeSecondChange.toInstant()));
         assertTrue(secondChanged.toInstant().isAfter(firstChanged.toInstant()), "changed must be updated when status changes");
 
-        // explicit changed timestamp must be preserved
+        // even an explicitly provided changed timestamp is overwritten with "now"
+        try {
+            Thread.sleep(1100);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        ZonedDateTime beforeExplicitOverwrite = ZonedDateTime.now().minusMinutes(1);
         ZonedDateTime explicit = ZonedDateTime.parse("2020-01-15T10:00:00+01:00[Europe/Berlin]");
         taxon.setRevisionStatus(RevisionStatusInfo.NewInstance(completed, explicit));
         commitAndStartNewTransaction(null);
 
         taxon = (Taxon) taxonDao.findByUuid(taxon.getUuid());
         assertEquals(completed.getUuid(), taxon.getRevisionStatus().getStatus().getUuid());
-        assertEquals(explicit.toInstant(), taxon.getRevisionStatus().getChanged().toInstant(), "explicitly provided changed must be preserved");
+        ZonedDateTime overwritten = taxon.getRevisionStatus().getChanged();
+        assertNotNull(overwritten);
+        assertFalse(overwritten.toInstant().isBefore(beforeExplicitOverwrite.toInstant()),
+                "changed must be stamped with current time on real status change");
+        assertTrue(overwritten.toInstant().isAfter(explicit.toInstant()),
+                "explicitly provided changed must be overwritten with current time");
     }
 
     @Override
