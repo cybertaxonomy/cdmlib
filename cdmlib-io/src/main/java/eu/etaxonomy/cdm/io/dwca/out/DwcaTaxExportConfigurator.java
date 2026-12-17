@@ -75,8 +75,26 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
 
 
 	public static DwcaTaxExportConfigurator NewInstance(ICdmDataSource source, File destinationFolder, DwcaEmlRecord emlRecord) {
-		return new DwcaTaxExportConfigurator(source, destinationFolder, emlRecord);
+		return new DwcaTaxExportConfigurator(source, destinationFolder, emlRecord, null);
 	}
+
+    public static DwcaTaxExportConfigurator NewInstance(ICdmDataSource source, File destinationFolder,
+            DwcaEmlRecord emlRecord, TaxonNodeFilter taxonNodeFilter) {
+        return new DwcaTaxExportConfigurator(source, destinationFolder, emlRecord, taxonNodeFilter);
+    }
+
+
+    private DwcaTaxExportConfigurator(ICdmDataSource source, File destination,
+            DwcaEmlRecord emlRecord, TaxonNodeFilter taxonNodeFilter) {
+
+        super(destination, source, defaultTransformer);
+        this.resultType = ExportResultType.MAP_BYTE_ARRAY;
+        this.emlRecord = emlRecord;
+        this.setDestination(destination);
+        this.setSource(source);
+        this.setUserFriendlyIOName("DwC-A Export");
+        this.taxonNodeFilter = taxonNodeFilter == null ? TaxonNodeFilter.builder().build() : taxonNodeFilter;
+    }
 
 	@Override
 	@SuppressWarnings("unchecked")
@@ -87,15 +105,6 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
 				,DwcaEmlExport.class
 				,DwcaResultWriter.class
 		};
-	}
-
-	private DwcaTaxExportConfigurator(ICdmDataSource source, File destination, DwcaEmlRecord emlRecord) {
-	    super(destination, source, defaultTransformer);
-		this.resultType = ExportResultType.MAP_BYTE_ARRAY;
-	    this.emlRecord = emlRecord;
-	    this.setDestination(destination);
-	    this.setSource(source);
-	    this.setUserFriendlyIOName("DwC-A Export");
 	}
 
 	@Override
@@ -321,15 +330,15 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
         this.doMisappliedNames = doMisappliedNames;
     }
 
+    //************** TaxonNodeFilter methods ******************************/
+
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
     }
-    //NOTE: use with care, usually the taxonNodeFilter should be defined via setters/adders
-    public void setTaxonNodeFilter(TaxonNodeFilter taxonNodeFilter){
-        this.taxonNodeFilter = taxonNodeFilter;
-    }
 
-    //************** TaxonNodeFilter methods ******************************/
+    public void resetTaxonNodeFilter() {
+        this.taxonNodeFilter = TaxonNodeFilter.builder().build();
+    }
 
     public void setIncludeUnpublishedFilter(boolean includeUnpublished) {
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()

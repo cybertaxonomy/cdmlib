@@ -150,6 +150,11 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
                 .includeRootNodes(includeRootNodes).build();
     }
 
+    public void setIncludeUnpublishedFilter(boolean includeUnpublishedFilter) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .includeUnpublished(includeUnpublishedFilter).build();
+    }
+
     public void addClassificationFilter(UUID classificationUuid) {
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
                 .orClassification(classificationUuid).build();
@@ -173,5 +178,10 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
     public void setRankMin(UUID rankMinUuid) {
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
                 .rankMin(rankMinUuid).build();
+    }
+
+    public void addAreaFilter(UUID areaUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orArea(areaUuid).build();
     }
 }

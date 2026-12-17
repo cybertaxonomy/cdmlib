@@ -385,9 +385,8 @@ public class DwcaExportController
 
         DwcaEmlRecord emlRecord = null;
         DwcaTaxExportConfigurator config = DwcaTaxExportConfigurator.NewInstance(
-                null, cacheFile, emlRecord);
+                null, cacheFile, emlRecord, taxonNodeFilter);
 
-        config.setTaxonNodeFilter(taxonNodeFilter);
         config.setDoSynonyms(doSynonyms);
         config.setDoMisappliedNames(doMisappliedNames);
 
