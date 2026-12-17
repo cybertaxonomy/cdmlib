@@ -65,7 +65,7 @@ public class ChecklistOdsWriter {
             List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, tableData.getTable());
             OdfTable table;
             if (t == 0) {
-                table = document.getTableList().get(0);
+                table = document.getTableList(false).get(0);
             } else {
                 table = OdfTable.newTable(document);
             }

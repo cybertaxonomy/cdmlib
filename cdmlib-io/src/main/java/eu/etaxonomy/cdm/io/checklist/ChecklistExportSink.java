@@ -9,11 +9,12 @@
 package eu.etaxonomy.cdm.io.checklist;
 
 import eu.etaxonomy.cdm.io.common.ExportResult;
+import eu.etaxonomy.cdm.io.common.ExportResultType;
 import eu.etaxonomy.cdm.io.common.IExportTempFileStore;
 
 /**
  * Destination for checklist rows during export. All formats end as
- * {@link eu.etaxonomy.cdm.io.common.ExportResultType#FILE_HANDLE}. CSV/XLSX stream
+ * {@link ExportResultType#FILE_HANDLE}. CSV/XLSX stream
  * rows; ODS still buffers rows (ODFDOM) then writes a temp file.
  *
  * @author muellera

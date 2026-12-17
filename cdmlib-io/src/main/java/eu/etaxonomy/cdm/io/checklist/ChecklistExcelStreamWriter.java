@@ -98,7 +98,6 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
         try (OutputStream out = Files.newOutputStream(tempFile)) {
             workbook.write(out);
         } finally {
-            workbook.dispose();
             workbook.close();
         }
         ExportFileHandle handle = tempFileStore.register(tempFile, "checklist.xlsx",
@@ -111,7 +110,6 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
     public void close() throws Exception {
         if (!finished) {
             try {
-                workbook.dispose();
                 workbook.close();
             } catch (Exception ignore) {
                 // best-effort
