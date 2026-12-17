@@ -115,6 +115,47 @@ public class RevisionStatusChangeListenerTest extends CdmTransactionalSpringInte
                 "explicitly provided changed must be overwritten with current time");
     }
 
+    @Test
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
+    public void testRevertedStatusChangeDoesNotUpdateChanged() {
+
+        RevisionStatus completed = (RevisionStatus) definedTermDao.findByUuid(RevisionStatus.uuidCompleted);
+        RevisionStatus inProcess = (RevisionStatus) definedTermDao.findByUuid(RevisionStatus.uuidInProcess);
+        assertNotNull(completed);
+        assertNotNull(inProcess);
+
+        Taxon taxon = Taxon.NewInstance(null, null);
+        taxon.setRevisionStatus(RevisionStatusInfo.NewInstance(completed, null));
+        taxonDao.save(taxon);
+        commitAndStartNewTransaction(null);
+
+        taxon = (Taxon) taxonDao.findByUuid(taxon.getUuid());
+        ZonedDateTime originalChanged = taxon.getRevisionStatus().getChanged();
+        assertNotNull(originalChanged);
+
+        try {
+            Thread.sleep(1100);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        // Simulate UI edit then revert, including a spurious changed timestamp
+        ZonedDateTime spurious = ZonedDateTime.now();
+        taxon.getRevisionStatus().setStatus(inProcess);
+        taxon.getRevisionStatus().setChanged(spurious);
+        taxon.getRevisionStatus().setStatus(completed);
+        taxon.getRevisionStatus().setChanged(spurious);
+        commitAndStartNewTransaction(null);
+
+        taxon = (Taxon) taxonDao.findByUuid(taxon.getUuid());
+        assertEquals(completed.getUuid(), taxon.getRevisionStatus().getStatus().getUuid());
+        assertEquals(originalChanged.toInstant(), taxon.getRevisionStatus().getChanged().toInstant(),
+                "reverting to the original status must keep the previous changed timestamp");
+    }
+
     @Override
     public void createTestDataSet() throws FileNotFoundException {}
 }

@@ -26,6 +26,10 @@ import eu.etaxonomy.cdm.model.taxon.Taxon;
  * Sets {@link RevisionStatusInfo#getChanged()} to the current {@link ZonedDateTime}
  * whenever the revision status of a {@link Taxon} is inserted or actually changed
  * in the database. Unrelated taxon updates do not touch {@code changed}.
+ * <p>
+ * If only {@code changed} was modified but the status term is unchanged (e.g. UI
+ * edit then revert), the previous {@code changed} value is restored so no new
+ * timestamp is persisted.
  *
  * @see #11040
  * @author muellera
@@ -65,7 +69,12 @@ public class RevisionStatusChangeListener
         RevisionStatusInfo oldInfo = event.getOldState() == null ? null
                 : (RevisionStatusInfo) event.getOldState()[index];
 
-        if (!isStatusDirty(oldInfo, newInfo) || newInfo == null || newInfo.getStatus() == null) {
+        if (!isStatusDirty(oldInfo, newInfo)) {
+            // Status term unchanged → keep persisted changed (ignore UI-only edits).
+            restoreChanged(oldInfo, newInfo, event.getState(), index, (Taxon) event.getEntity());
+            return false;
+        }
+        if (newInfo == null || newInfo.getStatus() == null) {
             return false;
         }
 
@@ -80,6 +89,23 @@ public class RevisionStatusChangeListener
         RevisionStatusInfo entityInfo = taxon.getRevisionStatus();
         if (entityInfo != null) {
             entityInfo.setChanged(now);
+        }
+    }
+
+    private static void restoreChanged(RevisionStatusInfo oldInfo, RevisionStatusInfo newInfo,
+            Object[] state, int index, Taxon taxon) {
+        if (oldInfo == null || newInfo == null) {
+            return;
+        }
+        ZonedDateTime oldChanged = oldInfo.getChanged();
+        if (Objects.equals(oldChanged, newInfo.getChanged())) {
+            return;
+        }
+        newInfo.setChanged(oldChanged);
+        state[index] = newInfo;
+        RevisionStatusInfo entityInfo = taxon.getRevisionStatus();
+        if (entityInfo != null) {
+            entityInfo.setChanged(oldChanged);
         }
     }
 
