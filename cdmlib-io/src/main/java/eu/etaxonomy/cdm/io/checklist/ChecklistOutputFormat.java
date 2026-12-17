@@ -16,8 +16,9 @@ package eu.etaxonomy.cdm.io.checklist;
  */
 public enum ChecklistOutputFormat {
 
-    CSV("csv"),
+    /** Default spreadsheet format. */
     XLSX("xlsx"),
+    CSV("csv"),
     /**
      * LibreOffice Calc spreadsheet. Not recommended for large exports: rows are
      * buffered in memory (ODFDOM) before writing the file.
