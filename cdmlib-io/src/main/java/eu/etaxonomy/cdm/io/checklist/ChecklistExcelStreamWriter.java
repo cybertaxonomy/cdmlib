@@ -40,6 +40,7 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
 
     private static final int SXSSF_WINDOW_SIZE = 100;
 
+    private final ChecklistExportConfigurator config;
     private final IExportTempFileStore tempFileStore;
     private final SXSSFWorkbook workbook;
     private final CellStyle headerStyle;
@@ -54,11 +55,16 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
 
     private ChecklistExcelStreamWriter(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore)
             throws Exception {
+        this.config = config;
         this.tempFileStore = tempFileStore != null ? tempFileStore : ExportTempFileStore.getShared();
         this.tempFile = Files.createTempFile("cdm-checklist-", ".xlsx");
         this.workbook = new SXSSFWorkbook(SXSSF_WINDOW_SIZE);
         this.headerStyle = createHeaderStyle(workbook);
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
+            if (table == ChecklistTable.STATISTICS) {
+                // Created lazily in writeStatistics with the real column layout.
+                continue;
+            }
             List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table);
             Sheet sheet = workbook.createSheet(table.getSheetName());
             int[] widths = ChecklistSpreadsheetLayout.initialColumnWidths(columns, config);
@@ -75,6 +81,9 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
         if (finished || row == null) {
             return;
         }
+        if (table == ChecklistTable.STATISTICS) {
+            throw new IllegalStateException("Statistics rows must be written via writeStatistics");
+        }
         SheetState state = sheets.get(table);
         if (state == null) {
             throw new IllegalStateException("No XLSX sheet opened for table " + table);
@@ -82,6 +91,33 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
         String[] values = ChecklistColumn.values(state.columns, row);
         writeRow(state.sheet.createRow(state.rowIndex++), values, null);
         ChecklistSpreadsheetLayout.noteValues(state.widths, values);
+    }
+
+    @Override
+    public void writeStatistics(ChecklistStatisticsSheet sheet) throws Exception {
+        if (finished || sheet == null) {
+            return;
+        }
+        if (sheets.containsKey(ChecklistTable.STATISTICS)) {
+            throw new IllegalStateException("Statistics sheet already written");
+        }
+        String[] headers = sheet.getHeaders();
+        int[] widths = new int[headers.length];
+        for (int i = 0; i < headers.length; i++) {
+            widths[i] = Math.max(ChecklistSpreadsheetLayout.MIN_COLUMN_CHARS,
+                    headers[i] == null ? 0 : headers[i].length());
+        }
+        Sheet poiSheet = workbook.createSheet(ChecklistTable.STATISTICS.getSheetName());
+        int rowIndex = 0;
+        if (config.isIncludeHeaderLines()) {
+            writeRow(poiSheet.createRow(rowIndex++), headers, headerStyle);
+            ChecklistSpreadsheetLayout.noteValues(widths, headers);
+        }
+        for (String[] values : sheet.getRows()) {
+            writeRow(poiSheet.createRow(rowIndex++), values, null);
+            ChecklistSpreadsheetLayout.noteValues(widths, values);
+        }
+        sheets.put(ChecklistTable.STATISTICS, new SheetState(poiSheet, List.of(), widths, rowIndex));
     }
 
     @Override

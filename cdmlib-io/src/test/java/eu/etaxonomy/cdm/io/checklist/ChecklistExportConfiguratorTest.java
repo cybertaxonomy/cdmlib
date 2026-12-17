@@ -50,6 +50,10 @@ public class ChecklistExportConfiguratorTest {
         assertTrue(config.isIncludeRank());
         assertFalse(config.isIncludeTreeIndex());
         assertFalse(config.isIncludeDistributions());
+        assertFalse(config.isIncludeStatistics());
+        assertFalse(config.isStatisticsByDistributionStatus());
+        assertFalse(config.isStatisticsByDistributionStatusEffective());
+        assertFalse(config.needsStatisticsTable());
         assertTrue(config.isIncludeComputedDistributions());
         assertFalse(config.isIncludeUnpublishedDistributions());
         assertFalse(config.isIncludeUnpublished());
@@ -58,12 +62,27 @@ public class ChecklistExportConfiguratorTest {
         assertTrue(config.isIncludeHeaderLines());
         assertTrue(config.isCreateZipFile());
         assertEquals(ChecklistOutputFormat.XLSX, config.getOutputFormat());
-        assertEquals(ChecklistSynonymLayout.BELOW_TAXON, config.getSynonymLayout());
+        assertEquals(ChecklistSynonymLayout.SEPARATE_TABLE, config.getSynonymLayout());
         assertEquals(ChecklistRelatedNameTableMode.WITH_SYNONYMS, config.getRelatedNameTableMode());
         assertEquals(TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK, config.getTaxonNodeFilter().getSortMode());
         assertEquals(ExportResultType.FILE_HANDLE, config.getResultType());
         assertEquals("UTF-8", config.getEncoding());
         assertEquals(";", config.getFieldsTerminatedBy());
+    }
+
+    @Test
+    public void testStatisticsFlags() {
+        ChecklistExportConfigurator config = ChecklistExportConfigurator.NewInstance();
+        config.setIncludeStatistics(true);
+        assertTrue(config.needsStatisticsTable());
+        assertTrue(config.hasMultipleTables());
+        assertFalse(config.isStatisticsByDistributionStatusEffective());
+
+        config.setStatisticsByDistributionStatus(true);
+        assertFalse(config.isStatisticsByDistributionStatusEffective());
+
+        config.setIncludeDistributions(true);
+        assertTrue(config.isStatisticsByDistributionStatusEffective());
     }
 
     @Test

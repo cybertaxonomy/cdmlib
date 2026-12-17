@@ -28,6 +28,8 @@ public class ChecklistRow {
     private String family;
     private String genus;
     private String rank;
+    /** Rank order for statistics sorting; set whenever the name has a rank. */
+    private Integer rankOrderIndex;
     private String treeIndex;
     private String area;
     private String distributionStatus;
@@ -125,6 +127,14 @@ public class ChecklistRow {
 
     public void setRank(String rank) {
         this.rank = rank;
+    }
+
+    public Integer getRankOrderIndex() {
+        return rankOrderIndex;
+    }
+
+    public void setRankOrderIndex(Integer rankOrderIndex) {
+        this.rankOrderIndex = rankOrderIndex;
     }
 
     public String getTreeIndex() {

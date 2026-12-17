@@ -40,8 +40,13 @@ public class ChecklistOdsWriter {
     private static final String HEADER_BACKGROUND = "#D9D9D9";
 
     public byte[] write(List<ChecklistTableData> tables, ChecklistExportConfigurator config) throws Exception {
+        return write(tables, config, (ChecklistStatisticsSheet) null);
+    }
+
+    public byte[] write(List<ChecklistTableData> tables, ChecklistExportConfigurator config,
+            ChecklistStatisticsSheet statistics) throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        write(tables, config, baos);
+        write(tables, config, baos, statistics);
         return baos.toByteArray();
     }
 
@@ -50,31 +55,49 @@ public class ChecklistOdsWriter {
      */
     public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, Path target)
             throws Exception {
+        write(tables, config, target, null);
+    }
+
+    public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, Path target,
+            ChecklistStatisticsSheet statistics) throws Exception {
         try (OutputStream out = Files.newOutputStream(target)) {
-            write(tables, config, out);
+            write(tables, config, out, statistics);
         }
     }
 
     public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, OutputStream out)
             throws Exception {
+        write(tables, config, out, null);
+    }
+
+    public void write(List<ChecklistTableData> tables, ChecklistExportConfigurator config, OutputStream out,
+            ChecklistStatisticsSheet statistics) throws Exception {
         OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument();
         OdfStyle headerStyle = createHeaderStyle(document);
 
+        int sheetIndex = 0;
         for (int t = 0; t < tables.size(); t++) {
             ChecklistTableData tableData = tables.get(t);
             List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, tableData.getTable());
-            OdfTable table;
-            if (t == 0) {
-                table = document.getTableList(false).get(0);
-            } else {
-                table = OdfTable.newTable(document);
-            }
+            OdfTable table = nextTable(document, sheetIndex++);
             table.setTableName(tableData.getTable().getSheetName());
             fillTable(table, tableData, columns, config, headerStyle);
+        }
+        if (statistics != null) {
+            OdfTable table = nextTable(document, sheetIndex);
+            table.setTableName(ChecklistTable.STATISTICS.getSheetName());
+            fillStatisticsTable(table, statistics, config, headerStyle);
         }
 
         document.save(out);
         document.close();
+    }
+
+    private static OdfTable nextTable(OdfSpreadsheetDocument document, int sheetIndex) {
+        if (sheetIndex == 0) {
+            return document.getTableList(false).get(0);
+        }
+        return OdfTable.newTable(document);
     }
 
     private OdfStyle createHeaderStyle(OdfSpreadsheetDocument document) throws Exception {
@@ -97,6 +120,27 @@ public class ChecklistOdsWriter {
         applyColumnWidths(table,
                 ChecklistSpreadsheetLayout.columnWidthsInChars(columns, tableData,
                         config.isIncludeHeaderLines(), config));
+    }
+
+    private void fillStatisticsTable(OdfTable table, ChecklistStatisticsSheet statistics,
+            ChecklistExportConfigurator config, OdfStyle headerStyle) {
+        int rowIndex = 0;
+        String[] headers = statistics.getHeaders();
+        if (config.isIncludeHeaderLines()) {
+            writeRow(table, rowIndex++, headers, headerStyle);
+        }
+        for (String[] row : statistics.getRows()) {
+            writeRow(table, rowIndex++, row, null);
+        }
+        int[] widths = new int[headers.length];
+        java.util.Arrays.fill(widths, ChecklistSpreadsheetLayout.MIN_COLUMN_CHARS);
+        if (config.isIncludeHeaderLines()) {
+            ChecklistSpreadsheetLayout.noteValues(widths, headers);
+        }
+        for (String[] row : statistics.getRows()) {
+            ChecklistSpreadsheetLayout.noteValues(widths, row);
+        }
+        applyColumnWidths(table, widths);
     }
 
     private void writeRow(OdfTable table, int rowIndex, String[] values, OdfStyle headerStyle) {

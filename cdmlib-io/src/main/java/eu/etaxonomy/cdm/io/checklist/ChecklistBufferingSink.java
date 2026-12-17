@@ -33,11 +33,15 @@ class ChecklistBufferingSink implements ChecklistExportSink {
     private final ChecklistExportConfigurator config;
     private final IExportTempFileStore tempFileStore;
     private final Map<ChecklistTable, ChecklistTableData> tables = new EnumMap<>(ChecklistTable.class);
+    private ChecklistStatisticsSheet statisticsSheet;
     private boolean finished;
 
     static ChecklistBufferingSink open(ChecklistExportConfigurator config, IExportTempFileStore tempFileStore) {
         ChecklistBufferingSink sink = new ChecklistBufferingSink(config, tempFileStore);
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
+            if (table == ChecklistTable.STATISTICS) {
+                continue;
+            }
             sink.tables.put(table, new ChecklistTableData(table));
         }
         return sink;
@@ -53,11 +57,25 @@ class ChecklistBufferingSink implements ChecklistExportSink {
         if (finished || row == null) {
             return;
         }
+        if (table == ChecklistTable.STATISTICS) {
+            throw new IllegalStateException("Statistics rows must be written via writeStatistics");
+        }
         ChecklistTableData data = tables.get(table);
         if (data == null) {
             throw new IllegalStateException("No buffer opened for table " + table);
         }
         data.add(row);
+    }
+
+    @Override
+    public void writeStatistics(ChecklistStatisticsSheet sheet) {
+        if (finished || sheet == null) {
+            return;
+        }
+        if (statisticsSheet != null) {
+            throw new IllegalStateException("Statistics sheet already written");
+        }
+        statisticsSheet = sheet;
     }
 
     @Override
@@ -68,6 +86,9 @@ class ChecklistBufferingSink implements ChecklistExportSink {
         finished = true;
         List<ChecklistTableData> ordered = new ArrayList<>();
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
+            if (table == ChecklistTable.STATISTICS) {
+                continue;
+            }
             ChecklistTableData data = tables.get(table);
             if (data != null) {
                 ordered.add(data);
@@ -75,17 +96,19 @@ class ChecklistBufferingSink implements ChecklistExportSink {
         }
 
         Path tempFile = Files.createTempFile("cdm-checklist-", ".ods");
-        new ChecklistOdsWriter().write(ordered, config, tempFile);
+        new ChecklistOdsWriter().write(ordered, config, tempFile, statisticsSheet);
         ExportFileHandle handle = tempFileStore.register(tempFile, "checklist.ods",
                 "application/vnd.oasis.opendocument.spreadsheet");
         result.setExportFileHandle(handle);
         result.setExportType(ExportType.CHECKLIST);
         tables.clear();
+        statisticsSheet = null;
     }
 
     @Override
     public void close() {
         finished = true;
         tables.clear();
+        statisticsSheet = null;
     }
 }

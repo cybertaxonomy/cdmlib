@@ -25,6 +25,11 @@ public interface ChecklistExportSink extends AutoCloseable {
     void write(ChecklistTable table, ChecklistRow row) throws Exception;
 
     /**
+     * Writes the optional statistics sheet. Call at most once, before {@link #finish}.
+     */
+    void writeStatistics(ChecklistStatisticsSheet sheet) throws Exception;
+
+    /**
      * Completes the export payload and stores it on {@code result}.
      * Safe to call once; subsequent writes must not occur.
      */

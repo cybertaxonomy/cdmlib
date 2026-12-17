@@ -280,8 +280,34 @@ public class ChecklistClassificationExport
             state.addRelatedName(related);
         }
 
+        List<ChecklistRow> distributionRows = List.of();
         if (config.isIncludeDistributions()) {
-            state.addDistributions(rowFactory.createDistributionRows(taxon, config));
+            distributionRows = rowFactory.createDistributionRows(taxon, config);
+            state.addDistributions(distributionRows);
+        }
+
+        if (config.isIncludeStatistics()) {
+            recordStatistics(state, accepted, synonymRows, relatedRows, distributionRows);
+        }
+    }
+
+    private static void recordStatistics(ChecklistExportState state, ChecklistRow accepted,
+            List<ChecklistRow> synonymRows, List<ChecklistRow> relatedRows,
+            List<ChecklistRow> distributionRows) {
+        ChecklistStatisticsCollector collector = state.getStatisticsCollector();
+        if (collector == null) {
+            return;
+        }
+        collector.recordAccepted(accepted, distributionRows);
+        if (synonymRows != null) {
+            for (ChecklistRow syn : synonymRows) {
+                collector.recordSynonym(syn);
+            }
+        }
+        if (relatedRows != null) {
+            for (ChecklistRow related : relatedRows) {
+                collector.recordRelated(related);
+            }
         }
     }
 

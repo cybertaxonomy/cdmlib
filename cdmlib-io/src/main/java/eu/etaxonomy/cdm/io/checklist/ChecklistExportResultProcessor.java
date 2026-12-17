@@ -43,6 +43,7 @@ public class ChecklistExportResultProcessor {
 
             ChecklistExportSink sink = state.getSink();
             if (sink != null) {
+                state.writeStatisticsIfNeeded();
                 sink.finish(state.getResult());
             }
         } catch (Exception e) {

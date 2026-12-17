@@ -57,10 +57,12 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
 
     private void openTables() throws Exception {
         for (ChecklistTable table : tablesToOpen(config)) {
-            List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table);
+            List<ChecklistColumn> columns = table == ChecklistTable.STATISTICS
+                    ? List.of()
+                    : ChecklistColumn.activeColumns(config, table);
             Path path = Files.createTempFile("cdm-checklist-" + table.getFileBaseName() + "-", ".csv");
             TableStream stream = new TableStream(columns, path);
-            if (config.isIncludeHeaderLines()) {
+            if (config.isIncludeHeaderLines() && table != ChecklistTable.STATISTICS) {
                 ChecklistCsvWriter.writeLine(stream.writer, ChecklistColumn.headers(columns, config), config);
             }
             streams.put(table, stream);
@@ -81,6 +83,9 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
         if (config.needsDistributionTable()) {
             tables.add(ChecklistTable.DISTRIBUTIONS);
         }
+        if (config.needsStatisticsTable()) {
+            tables.add(ChecklistTable.STATISTICS);
+        }
         return tables;
     }
 
@@ -89,12 +94,32 @@ class ChecklistCsvStreamWriter implements ChecklistExportSink {
         if (finished || row == null) {
             return;
         }
+        if (table == ChecklistTable.STATISTICS) {
+            throw new IllegalStateException("Statistics rows must be written via writeStatistics");
+        }
         TableStream stream = streams.get(table);
         if (stream == null) {
             throw new IllegalStateException("No CSV stream opened for table " + table);
         }
         ChecklistCsvWriter.writeLine(stream.writer,
                 ChecklistColumn.values(stream.columns, row), config);
+    }
+
+    @Override
+    public void writeStatistics(ChecklistStatisticsSheet sheet) throws Exception {
+        if (finished || sheet == null) {
+            return;
+        }
+        TableStream stream = streams.get(ChecklistTable.STATISTICS);
+        if (stream == null) {
+            throw new IllegalStateException("No CSV stream opened for statistics");
+        }
+        if (config.isIncludeHeaderLines()) {
+            ChecklistCsvWriter.writeLine(stream.writer, sheet.getHeaders(), config);
+        }
+        for (String[] row : sheet.getRows()) {
+            ChecklistCsvWriter.writeLine(stream.writer, row, config);
+        }
     }
 
     @Override

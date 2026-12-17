@@ -30,7 +30,7 @@ public class ChecklistExportConfigurator
     private static final long serialVersionUID = -4182917741055221841L;
 
     private ChecklistOutputFormat outputFormat = ChecklistOutputFormat.XLSX;
-    private ChecklistSynonymLayout synonymLayout = ChecklistSynonymLayout.BELOW_TAXON;
+    private ChecklistSynonymLayout synonymLayout = ChecklistSynonymLayout.SEPARATE_TABLE;
     private ChecklistRelatedNameTableMode relatedNameTableMode = ChecklistRelatedNameTableMode.WITH_SYNONYMS;
 
     private boolean includeTaxonUuid = true;
@@ -64,6 +64,16 @@ public class ChecklistExportConfigurator
     private boolean includeRank = true;
     private boolean includeTreeIndex = false;
     private boolean includeDistributions = false;
+    /**
+     * Optional statistics sheet/table in Print Publication by-rank layout
+     * (ranks as rows, entity kinds as columns).
+     */
+    private boolean includeStatistics = false;
+    /**
+     * When {@link #includeStatistics} and {@link #includeDistributions} are both on,
+     * split accepted-taxon counts by distribution status as a third dimension.
+     */
+    private boolean statisticsByDistributionStatus = false;
     /** When distributions are exported, include computed/aggregated distribution descriptions (default {@code true}). */
     private boolean includeComputedDistributions = true;
     /** When distributions are exported, also include unpublished distribution descriptions (default {@code false}). */
@@ -165,11 +175,24 @@ public class ChecklistExportConfigurator
     }
 
     public boolean hasMultipleTables() {
-        return needsSynonymTable() || needsRelatedNameTable() || needsDistributionTable();
+        return needsSynonymTable() || needsRelatedNameTable() || needsDistributionTable()
+                || needsStatisticsTable();
     }
 
     public boolean needsDistributionTable() {
         return includeDistributions;
+    }
+
+    public boolean needsStatisticsTable() {
+        return includeStatistics;
+    }
+
+    /**
+     * {@code true} when statistics should be split by distribution status
+     * (requires both statistics and distributions).
+     */
+    public boolean isStatisticsByDistributionStatusEffective() {
+        return includeStatistics && includeDistributions && statisticsByDistributionStatus;
     }
 
     public boolean needsSynonymTable() {
@@ -214,7 +237,7 @@ public class ChecklistExportConfigurator
     }
 
     public void setSynonymLayout(ChecklistSynonymLayout synonymLayout) {
-        this.synonymLayout = synonymLayout == null ? ChecklistSynonymLayout.BELOW_TAXON : synonymLayout;
+        this.synonymLayout = synonymLayout == null ? ChecklistSynonymLayout.SEPARATE_TABLE : synonymLayout;
         refreshResultType();
     }
 
@@ -445,6 +468,23 @@ public class ChecklistExportConfigurator
     public void setIncludeDistributions(boolean includeDistributions) {
         this.includeDistributions = includeDistributions;
         refreshResultType();
+    }
+
+    public boolean isIncludeStatistics() {
+        return includeStatistics;
+    }
+
+    public void setIncludeStatistics(boolean includeStatistics) {
+        this.includeStatistics = includeStatistics;
+        refreshResultType();
+    }
+
+    public boolean isStatisticsByDistributionStatus() {
+        return statisticsByDistributionStatus;
+    }
+
+    public void setStatisticsByDistributionStatus(boolean statisticsByDistributionStatus) {
+        this.statisticsByDistributionStatus = statisticsByDistributionStatus;
     }
 
     public boolean isIncludeComputedDistributions() {

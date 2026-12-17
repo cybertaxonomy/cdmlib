@@ -235,9 +235,13 @@ public class ChecklistRowFactory {
             if (config.isIncludeNameUuid()) {
                 row.setNameUuid(name.getUuid());
             }
-            if (config.isIncludeRank()) {
-                Rank rank = name.getRank();
-                row.setRank(rank == null ? "" : rank.getLabel());
+            Rank rank = name.getRank();
+            if (rank != null) {
+                row.setRankOrderIndex(rank.getOrderIndex());
+                // Always store label for statistics; RANK column still gated by config.
+                row.setRank(rank.getLabel());
+            } else if (config.isIncludeRank()) {
+                row.setRank("");
             }
             if (config.isIncludeNameCache()) {
                 row.setNameCache(name.getNameCache());

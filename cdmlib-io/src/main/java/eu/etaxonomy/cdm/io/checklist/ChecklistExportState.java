@@ -32,6 +32,7 @@ public class ChecklistExportState
     private final ChecklistExportResultProcessor processor;
 
     private ChecklistExportSink sink;
+    private ChecklistStatisticsCollector statisticsCollector;
     private IExportTempFileStore tempFileStore = ExportTempFileStore.getShared();
 
     /**
@@ -67,10 +68,30 @@ public class ChecklistExportState
             sink.close();
         }
         sink = ChecklistExportSink.open(getConfig(), tempFileStore);
+        if (getConfig().isIncludeStatistics()) {
+            statisticsCollector = new ChecklistStatisticsCollector(
+                    getConfig().isStatisticsByDistributionStatusEffective());
+        } else {
+            statisticsCollector = null;
+        }
     }
 
     ChecklistExportSink getSink() {
         return sink;
+    }
+
+    public ChecklistStatisticsCollector getStatisticsCollector() {
+        return statisticsCollector;
+    }
+
+    /**
+     * Writes collected statistics to the sink when statistics were requested.
+     */
+    public void writeStatisticsIfNeeded() throws Exception {
+        if (statisticsCollector == null || sink == null) {
+            return;
+        }
+        sink.writeStatistics(statisticsCollector.toSheet());
     }
 
     public void addAccepted(ChecklistRow row) throws Exception {
