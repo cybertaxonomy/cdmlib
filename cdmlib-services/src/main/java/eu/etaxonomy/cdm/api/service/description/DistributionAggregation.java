@@ -628,11 +628,11 @@ public class DistributionAggregation
         }
 
         if (localStatusOrder.isInstanceOf(TermTree.class)){
-            statusOrder = CdmBase.deproxy(statusOrder, TermTree.class).asTermList();
+            statusOrder = CdmBase.deproxy(localStatusOrder, TermTree.class).asTermList();
         }else if (localStatusOrder.isInstanceOf(OrderedTermVocabulary.class)){
-            statusOrder = new ArrayList<>(CdmBase.deproxy(statusOrder, OrderedTermVocabulary.class).getOrderedTerms());
+            statusOrder = new ArrayList<>(CdmBase.deproxy(localStatusOrder, OrderedTermVocabulary.class).getOrderedTerms());
         }else{
-            throw new RuntimeException("TermCollection type for status order not supported: " + statusOrder.getClass().getSimpleName());
+            throw new RuntimeException("TermCollection type for status order not supported: " + localStatusOrder.getClass().getSimpleName());
         }
 
         commitTransaction(txStatus);
