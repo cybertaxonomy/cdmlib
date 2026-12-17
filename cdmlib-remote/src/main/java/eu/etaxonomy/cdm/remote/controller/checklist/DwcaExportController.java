@@ -42,6 +42,7 @@ import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.common.DocUtils;
 import eu.etaxonomy.cdm.common.monitor.IRestServiceProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.io.common.CdmApplicationAwareDefaultExport;
 import eu.etaxonomy.cdm.io.dwca.out.DwcaEmlRecord;
 import eu.etaxonomy.cdm.io.dwca.out.DwcaTaxExportConfigurator;
@@ -262,7 +263,7 @@ public class DwcaExportController
                             IRestServiceProgressMonitor monitor = progressMonitorController.getMonitor(
                                     indexMonitorUuid);
 
-                            TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                            TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                                     .orClassifications(classificationUuids)
                                     .orSubtrees(subtreeUuids)
                                     .orTaxonNodes(taxonNodeUuids)

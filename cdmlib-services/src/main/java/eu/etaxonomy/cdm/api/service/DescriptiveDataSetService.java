@@ -41,6 +41,7 @@ import eu.etaxonomy.cdm.api.service.dto.TaxonRowWrapperDTO;
 import eu.etaxonomy.cdm.common.CdmUtils;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.format.description.DefaultCategoricalDescriptionBuilder;
 import eu.etaxonomy.cdm.format.description.DefaultQuantitativeDescriptionBuilder;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
@@ -224,7 +225,7 @@ public class DescriptiveDataSetService
 
     @Override
     public List<UUID> findFilteredTaxonNodes(DescriptiveDataSet descriptiveDataSet, UUID subtreeNodeUuid){
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(descriptiveDataSet.getMinRank())
                 .rankMax(descriptiveDataSet.getMaxRank())
                ;

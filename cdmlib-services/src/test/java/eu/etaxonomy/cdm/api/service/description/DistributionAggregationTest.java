@@ -44,6 +44,7 @@ import eu.etaxonomy.cdm.common.JvmLimitsException;
 import eu.etaxonomy.cdm.common.monitor.DefaultProgressMonitor;
 import eu.etaxonomy.cdm.common.monitor.IProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.description.DescriptionElementBase;
 import eu.etaxonomy.cdm.model.description.DescriptionElementSource;
@@ -207,7 +208,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
                })
             );
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -265,7 +266,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         Set<UUID> classificationUuids = new HashSet<>();
         classificationUuids.add(CLASSIFICATION_UUID);
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .orClassifications(classificationUuids)
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
@@ -319,7 +320,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
         //configure aggregation
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -485,7 +486,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         addDistributions(T_LAPSANA_COMMUNIS_ALPINA_UUID, distributions_LCA);
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -543,7 +544,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -598,7 +599,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         distributions_LC.add(newDistribution(book_a, yug, PresenceAbsenceTerm.NATIVE(), "2")); //  should succeed
         addDistributions(T_LAPSANA_COMMUNIS_UUID, distributions_LC);
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -651,7 +652,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
 
         TaxonDescription descLCAD = addDistributions(T_LAPSANA_COMMUNIS_ADENOPHORA_UUID, distributions_LCAD);
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(
@@ -694,7 +695,7 @@ public class DistributionAggregationTest extends CdmServicesTransactionalSpringI
         addDistributions(T_LAPSANA_COMMUNIS_ALPINA_UUID, distributions_LCA);
 
         //aggregate
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .rankMin(lowerRank.getUuid())
                 .rankMax(upperRank.getUuid());
         DistributionAggregationConfiguration config = DistributionAggregationConfiguration.NewInstance(

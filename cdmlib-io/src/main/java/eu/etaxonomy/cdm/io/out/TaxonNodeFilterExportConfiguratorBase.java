@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter.TaxonNodeFilterSortMode;
 import eu.etaxonomy.cdm.io.common.ExportConfiguratorBase;
 import eu.etaxonomy.cdm.io.common.mapping.out.IExportTransformer;
@@ -51,7 +52,7 @@ public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonN
     /**
      * Applies changes via {@link TaxonNodeFilter#toBuilder()} and stores the built filter.
      */
-    private void updateTaxonNodeFilter(UnaryOperator<TaxonNodeFilter.Builder> updater) {
+    private void updateTaxonNodeFilter(UnaryOperator<TaxonNodeFilterBuilder> updater) {
         this.taxonNodeFilter = updater.apply(this.taxonNodeFilter.toBuilder()).build();
     }
 

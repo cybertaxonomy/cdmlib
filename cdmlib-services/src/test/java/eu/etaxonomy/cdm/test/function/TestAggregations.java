@@ -27,6 +27,7 @@ import eu.etaxonomy.cdm.database.CdmDataSource;
 import eu.etaxonomy.cdm.database.DbSchemaValidation;
 import eu.etaxonomy.cdm.database.ICdmDataSource;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.model.location.NamedArea;
 import eu.etaxonomy.cdm.model.location.NamedAreaLevel;
 import eu.etaxonomy.cdm.model.location.NamedAreaType;
@@ -119,7 +120,7 @@ public class TestAggregations {
 		//E+M
 		UUID uuidPlantae = UUID.fromString("d049b868-941a-4f07-8110-d506abcc2bb5");
 
-		TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+		TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
 		        .orSubtree(uuidPlantae)
 		        .rankMax(Rank.uuidGenus);
 

@@ -49,6 +49,7 @@ import eu.etaxonomy.cdm.api.service.pager.Pager;
 import eu.etaxonomy.cdm.api.service.portal.format.CondensedDistributionRecipe;
 import eu.etaxonomy.cdm.common.monitor.IRestServiceProgressMonitor;
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.model.common.MarkerType;
 import eu.etaxonomy.cdm.model.description.DescriptionBase;
 import eu.etaxonomy.cdm.model.location.NamedArea;
@@ -194,7 +195,7 @@ public class DescriptionListController
                     Pager<NamedArea> areaPager = termService.list(targetAreaLevel, (NamedAreaType) null,
                             null, null, (List<OrderHint>) null, term_init_strategy);
                     try {
-                        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+                        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                                 .orClassifications(classificationUuids)
                                 .orSubtrees(subtreeUuids)
                                 .orTaxonNodes(taxonNodeUuids)

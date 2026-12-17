@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import eu.etaxonomy.cdm.filter.TaxonNodeFilter;
+import eu.etaxonomy.cdm.filter.TaxonNodeFilterBuilder;
 import eu.etaxonomy.cdm.hibernate.HibernateProxyHelper;
 import eu.etaxonomy.cdm.model.common.CdmBase;
 import eu.etaxonomy.cdm.model.description.DescriptionBase;
@@ -168,7 +169,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
         List<UUID> listUuid;
 
         //UUID
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orClassification(classification);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orClassification(classification);
         builder = builder.sortMode(TaxonNodeFilter.TaxonNodeFilterSortMode.TREEINDEX);
         listUuid = filterDao.listUuids(builder.build());
         assertEquals(5, listUuid.size(), "All 5 children but not root node should be returned");
@@ -217,7 +218,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
         Classification classification = classificationDao.findByUuid(classification1.getUuid());
 
         //Sort by rank and name
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .orClassification(classification)
                 .sortMode(TaxonNodeFilter.TaxonNodeFilterSortMode.ALPHABETIC_WITH_RANK);
 
@@ -266,7 +267,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
         List<UUID> listUuid;
 
         //europe
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orArea(europe);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orArea(europe);
         listUuid = filterDao.listUuids(builder.build());
         assertEquals(2, listUuid.size(), message);
         assertTrue(listUuid.contains(node2.getUuid()));
@@ -350,7 +351,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
     @CdmDataSet(cleanSweep = true, value = "/eu/etaxonomy/cdm/database/ClearDBDataSet.xml")
     public void testListUuidsByRank() {
         String message = "wrong number of nodes filtered";
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder();
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder();
         List<UUID> listUuid = filterDao.listUuids(builder.build());
         assertEquals(5, listUuid.size(), message);  //test start condition without rank filter
 
@@ -413,7 +414,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
     @Test
     public void testListUuidsBySubtree() {
         Classification classification = classificationDao.findByUuid(classification1.getUuid());
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .orSubtree(node1);
         List<UUID> listUuid = filterDao.listUuids(builder.build());
 //      List<TaxonNode> children = taxonNodeDao.listChildrenOf(node1, null, null, null, true);
@@ -462,7 +463,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
 
         Classification classification = classificationDao.findByUuid(classification1.getUuid());
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder()
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder()
                 .orSubtree(classification.getRootNode());
         List<UUID> listUuid = filterDao.listUuids(builder.build());
         assertEquals(5, listUuid.size(), "All 5 children but not root node should be returned");
@@ -483,7 +484,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
 
         List<UUID> listUuid;
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orClassification(classification);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orClassification(classification);
         listUuid = filterDao.listUuids(builder.build());
         assertEquals(5, listUuid.size(), "All 5 children but not root node should be returned");
 
@@ -507,7 +508,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
 
         List<UUID> listUuid;
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orTaxon(taxon1);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orTaxon(taxon1);
         listUuid = filterDao.listUuids(builder.build());
         assertEquals(1, listUuid.size(), "The 1 taxon should be returned");
 
@@ -555,7 +556,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
 
         Classification classification = classificationDao.findByUuid(classification1.getUuid());
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orSubtree(node1);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orSubtree(node1);
         List<UUID> listUuid = filterDao.listUuids(builder.build());
         assertEquals(4, listUuid.size(), "All 4 children should be returned");
 
@@ -600,7 +601,7 @@ public class TaxonNodeFilterDaoHibernateImplTest extends CdmTransactionalSpringI
 
         Classification classification = classificationDao.findByUuid(classification1.getUuid());
 
-        TaxonNodeFilter.Builder builder = TaxonNodeFilter.builder().orSubtree(node1);
+        TaxonNodeFilterBuilder builder = TaxonNodeFilter.builder().orSubtree(node1);
         long n = filterDao.count(builder.build());
         assertEquals(4, n, "All 4 children should be returned");
 
