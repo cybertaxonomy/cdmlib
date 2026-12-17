@@ -265,7 +265,7 @@ public record TaxonNodeFilter(
         private final List<LogicFilter<PresenceAbsenceTerm>> distributionStatusFilter = new ArrayList<>();
 
         private boolean includeAbsentDistributions = false;
-        private boolean propagateDistributionToHigherTaxa = false;
+        private boolean propagateDistributionToHigherTaxa = true;
         private boolean includeRootNodes = false;
         private boolean includeUnpublished = false;
         private TaxonNodeFilterSortMode sortMode = null;
