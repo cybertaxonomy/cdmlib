@@ -74,7 +74,6 @@ public class TaxonNodeFilterDaoHibernateImpl
     public long count(TaxonNodeFilter filter){
         String selectPart = "count(distinct tn.id) as n ";
         String queryStr = query(filter, selectPart);
-        System.out.println(queryStr);
         SelectionQuery<Long> query = getSession().createSelectionQuery(queryStr, Long.class);
         long result = query.uniqueResult();
 
@@ -102,7 +101,7 @@ public class TaxonNodeFilterDaoHibernateImpl
         if (filter.hasTaxonomicSortMode()) {
             return listTaxonomicallySorted(filter, false);
         }else {
-            String queryStr = query(filter, "tn.id");
+            String queryStr = query(filter, "distinct tn.id");
             SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
             List<Integer> list = query.list();
             list = deduplicate(list);
@@ -112,7 +111,7 @@ public class TaxonNodeFilterDaoHibernateImpl
 
     private Set<Integer> collectParentIds(TaxonNodeFilter filter){
 
-        String queryStr = query(filter, "tn.treeIndex");
+        String queryStr = query(filter, "distinct tn.treeIndex");
         SelectionQuery<String> query = getSession().createSelectionQuery(queryStr, String.class);
         List<String> list = query.list();
         Set<Integer> idSet = list.stream()
