@@ -88,8 +88,12 @@ public class ChecklistExportState
      * Writes collected statistics to the sink when statistics were requested.
      */
     public void writeStatisticsIfNeeded() throws Exception {
-        if (statisticsCollector == null || sink == null) {
+        if (sink == null || !getConfig().isIncludeStatistics()) {
             return;
+        }
+        if (statisticsCollector == null) {
+            statisticsCollector = new ChecklistStatisticsCollector(
+                    getConfig().isStatisticsByDistributionStatusEffective());
         }
         sink.writeStatistics(statisticsCollector.toSheet());
     }

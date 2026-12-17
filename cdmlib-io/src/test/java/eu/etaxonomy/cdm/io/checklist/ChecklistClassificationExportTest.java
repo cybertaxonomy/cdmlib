@@ -12,11 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.nio.charset.StandardCharsets;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -81,6 +83,31 @@ public class ChecklistClassificationExportTest
         assertNotNull(data);
         assertTrue(data.length > 0);
         assertTrue(result.getExportType().equals(ExportType.CHECKLIST));
+    }
+
+    @Test
+    @CdmDataSet(cleanSweep = true, value = {
+            "/eu/etaxonomy/cdm/database/ClearDB_with_Terms_DataSet.xml",
+            "/eu/etaxonomy/cdm/database/TermsDataSet-with_auditing_info.xml"
+    })
+    public void testExcelExportWithStatistics() throws Exception {
+        ChecklistExportConfigurator config = newConfigurator();
+        config.setOutputFormat(ChecklistOutputFormat.XLSX);
+        config.setIncludeStatistics(true);
+
+        ExportResult result = defaultExport.invoke(config);
+        testExceptionsErrorsWarnings(result);
+        byte[] data = readExportPayload(result);
+        assertNotNull(data);
+        assertTrue(data.length > 0);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(data))) {
+            assertTrue(workbook.getNumberOfSheets() >= 2,
+                    "Expected checklist data sheet plus Statistics");
+            assertNotNull(workbook.getSheet("Statistics"), "Statistics sheet missing");
+            assertTrue(workbook.getSheet("Statistics").getPhysicalNumberOfRows() >= 2,
+                    "Statistics sheet should have header and data/total rows");
+        }
     }
 
     private byte[] readExportPayload(ExportResult result) {

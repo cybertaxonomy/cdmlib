@@ -62,7 +62,9 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
         this.headerStyle = createHeaderStyle(workbook);
         for (ChecklistTable table : ChecklistCsvStreamWriter.tablesToOpen(config)) {
             if (table == ChecklistTable.STATISTICS) {
-                // Created lazily in writeStatistics with the real column layout.
+                // Column layout is dynamic; sheet is created here, rows written in writeStatistics.
+                Sheet sheet = workbook.createSheet(table.getSheetName());
+                sheets.put(table, new SheetState(sheet, List.of(), new int[0], 0));
                 continue;
             }
             List<ChecklistColumn> columns = ChecklistColumn.activeColumns(config, table);
@@ -98,7 +100,11 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
         if (finished || sheet == null) {
             return;
         }
-        if (sheets.containsKey(ChecklistTable.STATISTICS)) {
+        SheetState state = sheets.get(ChecklistTable.STATISTICS);
+        if (state == null) {
+            throw new IllegalStateException("No XLSX sheet opened for statistics");
+        }
+        if (state.rowIndex > 0 || state.widths.length > 0) {
             throw new IllegalStateException("Statistics sheet already written");
         }
         String[] headers = sheet.getHeaders();
@@ -107,17 +113,17 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
             widths[i] = Math.max(ChecklistSpreadsheetLayout.MIN_COLUMN_CHARS,
                     headers[i] == null ? 0 : headers[i].length());
         }
-        Sheet poiSheet = workbook.createSheet(ChecklistTable.STATISTICS.getSheetName());
         int rowIndex = 0;
         if (config.isIncludeHeaderLines()) {
-            writeRow(poiSheet.createRow(rowIndex++), headers, headerStyle);
+            writeRow(state.sheet.createRow(rowIndex++), headers, headerStyle);
             ChecklistSpreadsheetLayout.noteValues(widths, headers);
         }
         for (String[] values : sheet.getRows()) {
-            writeRow(poiSheet.createRow(rowIndex++), values, null);
+            writeRow(state.sheet.createRow(rowIndex++), values, null);
             ChecklistSpreadsheetLayout.noteValues(widths, values);
         }
-        sheets.put(ChecklistTable.STATISTICS, new SheetState(poiSheet, List.of(), widths, rowIndex));
+        state.widths = widths;
+        state.rowIndex = rowIndex;
     }
 
     @Override
@@ -182,7 +188,7 @@ class ChecklistExcelStreamWriter implements ChecklistExportSink {
     private static final class SheetState {
         private final Sheet sheet;
         private final List<ChecklistColumn> columns;
-        private final int[] widths;
+        private int[] widths;
         private int rowIndex;
 
         private SheetState(Sheet sheet, List<ChecklistColumn> columns, int[] widths, int rowIndex) {
