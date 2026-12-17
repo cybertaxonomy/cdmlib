@@ -101,7 +101,7 @@ public class TaxonNodeFilterDaoHibernateImpl
         if (filter.hasTaxonomicSortMode()) {
             return listTaxonomicallySorted(filter, false);
         }else {
-            String queryStr = query(filter, "distinct tn.id");
+            String queryStr = query(filter, "tn.id");
             SelectionQuery<Integer> query = getSession().createSelectionQuery(queryStr, Integer.class);
             List<Integer> list = query.list();
             list = deduplicate(list);
@@ -111,7 +111,7 @@ public class TaxonNodeFilterDaoHibernateImpl
 
     private Set<Integer> collectParentIds(TaxonNodeFilter filter){
 
-        String queryStr = query(filter, "distinct tn.treeIndex");
+        String queryStr = query(filter, "tn.treeIndex");
         SelectionQuery<String> query = getSession().createSelectionQuery(queryStr, String.class);
         List<String> list = query.list();
         Set<Integer> idSet = list.stream()
@@ -119,6 +119,7 @@ public class TaxonNodeFilterDaoHibernateImpl
             .map(TreeIndex::NewInstance)
             .flatMap(ti-> ti.parentNodeIds(false).stream())
             .collect(Collectors.toSet());
+        list = deduplicate(list);
         return idSet;
     }
 
