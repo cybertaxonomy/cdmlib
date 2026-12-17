@@ -135,15 +135,20 @@ public class CsvNameExportConfigurator extends XmlExportConfiguratorBase<CsvName
     public UUID getStatusTree() {
         return statusTree;
     }
-    public void setStatusTree(UUID statusTree) {
-        this.statusTree = statusTree;
-    }
 
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
     }
 
     //*************** TaxonNodeFilter *********************************
+
+    public void setStatusTree(UUID statusTree) {
+        this.statusTree = statusTree;
+    }
+
+    public void resetTaxonNodeFilter() {
+        this.taxonNodeFilter = TaxonNodeFilter.builder().build();
+    }
 
     public void addClassificationFilter(UUID classificationUuid) {
         this.taxonNodeFilter = taxonNodeFilter.toBuilder().orClassification(classificationUuid).build();

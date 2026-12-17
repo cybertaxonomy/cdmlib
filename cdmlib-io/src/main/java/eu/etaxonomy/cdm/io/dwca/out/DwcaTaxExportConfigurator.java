@@ -340,4 +340,9 @@ public class DwcaTaxExportConfigurator extends XmlExportConfiguratorBase<DwcaTax
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
                 .orSubtree(subtreeUuid).build();
     }
+
+    public void addClassificationFilter(UUID classificationUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orClassification(classificationUuid).build();
+    }
 }

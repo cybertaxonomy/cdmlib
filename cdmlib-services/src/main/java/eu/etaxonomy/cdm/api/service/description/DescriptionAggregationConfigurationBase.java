@@ -154,4 +154,24 @@ public abstract class DescriptionAggregationConfigurationBase<TASK extends Descr
         this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
                 .orClassification(classificationUuid).build();
     }
+
+    public void addSubtreeFilter(UUID subtreeUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orSubtree(subtreeUuid).build();
+    }
+
+    public void addTaxonFilter(UUID taxonUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .orTaxon(taxonUuid).build();
+    }
+
+    public void setRankMax(UUID rankMaxUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .rankMax(rankMaxUuid).build();
+    }
+
+    public void setRankMin(UUID rankMinUuid) {
+        this.taxonNodeFilter = this.taxonNodeFilter.toBuilder()
+                .rankMin(rankMinUuid).build();
+    }
 }

@@ -38,10 +38,14 @@ public abstract class TaxonNodeFilterExportConfiguratorBase<STATE extends TaxonN
         super(transformer);
     }
 
-    // ******************* GETTER / SETTER ***********************************/
+    // ******************* TaxonNodeFilter ***********************************/
 
     public TaxonNodeFilter getTaxonNodeFilter() {
         return taxonNodeFilter;
+    }
+
+    public void resetTaxonNodeFilter() {
+        this.taxonNodeFilter = TaxonNodeFilter.builder().build();
     }
 
     /**
